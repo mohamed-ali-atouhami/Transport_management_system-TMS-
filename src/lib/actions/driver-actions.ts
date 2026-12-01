@@ -4,7 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
-import { createNotification } from "@/lib/actions/notification-management";
+import { createNotification } from "@/lib/create-notification";
+import { revalidatePath } from "next/cache";
+import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 
 /**
  * Update trip status (driver can only update their own trips)
@@ -22,12 +24,22 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
     // Get driver profile
     const driverProfile = await prisma.driverProfile.findUnique({
       where: { userId },
+      include: {
+        user: { select: { isActive: true } },
+      },
     });
 
     if (!driverProfile) {
       return {
         success: false,
         error: "Driver profile not found",
+      };
+    }
+
+    if (!driverProfile.user.isActive || driverProfile.status !== "ACTIVE") {
+      return {
+        success: false,
+        error: "This driver account is not active, so the trip cannot be updated",
       };
     }
 
@@ -80,12 +92,16 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
     await prisma.$transaction(async (tx) => {
       const updateData: any = { status };
 
-      // If completing trip, set actual duration if not set
-      if (status === "COMPLETED" && !trip.actualDuration && trip.dateEnd) {
+      if (status === "COMPLETED" && !trip.dateEnd) {
+        updateData.dateEnd = new Date();
+      }
+
+      if (status === "COMPLETED" && !trip.actualDuration) {
+        const end = updateData.dateEnd ?? trip.dateEnd ?? new Date();
         const duration = Math.round(
-          (new Date(trip.dateEnd).getTime() - new Date(trip.dateStart).getTime()) / (1000 * 60)
+          (new Date(end).getTime() - new Date(trip.dateStart).getTime()) / (1000 * 60)
         );
-        updateData.actualDuration = duration;
+        updateData.actualDuration = Math.max(duration, 0);
       }
 
       // Update trip status
@@ -129,25 +145,22 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           updatedShipmentsCount = assignedShipments.length;
         }
       } else if (status === "COMPLETED" && trip.status === "ONGOING") {
-        // Rule 2: Trip ONGOING → COMPLETED: Update IN_TRANSIT shipments to DELIVERED
-        const inTransitShipments = trip.shipments.filter(
-          (s) => s.status === "IN_TRANSIT"
+        const deliverableShipments = trip.shipments.filter(
+          (s) => s.status === "IN_TRANSIT" || s.status === "ASSIGNED"
         );
 
-        if (inTransitShipments.length > 0) {
-          // Update status to DELIVERED
+        if (deliverableShipments.length > 0) {
           await tx.shipment.updateMany({
             where: {
-              id: { in: inTransitShipments.map((s) => s.id) },
-              status: "IN_TRANSIT",
+              id: { in: deliverableShipments.map((s) => s.id) },
+              status: { in: ["IN_TRANSIT", "ASSIGNED"] },
             },
             data: {
               status: "DELIVERED",
             },
           });
 
-          // Set deliveryDate for shipments that don't have it
-          for (const shipment of inTransitShipments) {
+          for (const shipment of deliverableShipments) {
             if (!shipment.deliveryDate) {
               await tx.shipment.update({
                 where: { id: shipment.id },
@@ -156,7 +169,7 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
             }
           }
 
-          updatedShipmentsCount = inTransitShipments.length;
+          updatedShipmentsCount = deliverableShipments.length;
         }
       } else if (status === "CANCELLED") {
         // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
@@ -177,6 +190,8 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
 
           updatedShipmentsCount = cancellableShipments.length;
         }
+
+        await syncTripTotalCost(tripId, tx);
       }
     });
 
@@ -235,6 +250,8 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
       }
     }
 
+    revalidateTransportData();
+
     return {
       success: true,
     };
@@ -270,7 +287,7 @@ export async function reportTripIssue(
       where: { userId },
       include: {
         user: {
-          select: { id: true, name: true },
+          select: { id: true, name: true, isActive: true },
         },
       },
     });
@@ -282,10 +299,17 @@ export async function reportTripIssue(
       };
     }
 
+    if (!driverProfile.user.isActive || driverProfile.status !== "ACTIVE") {
+      return {
+        success: false,
+        error: "This driver account is not active, so an issue cannot be reported",
+      };
+    }
+
     // Verify driver owns this trip
     const trip = await prisma.trip.findUnique({
       where: { id: tripId },
-      select: { driverId: true },
+      select: { driverId: true, status: true },
     });
 
     if (!trip) {
@@ -299,6 +323,13 @@ export async function reportTripIssue(
       return {
         success: false,
         error: "You can only report issues for your own trips",
+      };
+    }
+
+    if (trip.status !== "PLANNED" && trip.status !== "ONGOING") {
+      return {
+        success: false,
+        error: "Issues can only be reported while the trip is planned or ongoing",
       };
     }
 
@@ -337,6 +368,10 @@ export async function reportTripIssue(
         link: `/list/issues`,
       });
     }
+
+    revalidatePath("/list/issues");
+    revalidatePath("/admin");
+    revalidatePath(`/list/trips/${tripId}`);
 
     return {
       success: true,

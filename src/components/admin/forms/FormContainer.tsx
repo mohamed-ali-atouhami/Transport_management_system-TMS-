@@ -14,9 +14,10 @@ export type FormContainerProps = {
   data?: Record<string, unknown> | null;
   id?: string;
   relatedData?: RelatedData;
+  initialOpen?: boolean;
 };
 
-export default async function FormContainer({ table, type, data, id, relatedData }: FormContainerProps) {
+export default async function FormContainer({ table, type, data, id, relatedData, initialOpen }: FormContainerProps) {
   let fetchedRelatedData: RelatedData = relatedData || {};
 
   if (type !== "delete") {
@@ -177,6 +178,6 @@ export default async function FormContainer({ table, type, data, id, relatedData
     }
   }
 
-  return <FormModal table={table} type={type} data={data} id={id} relatedData={fetchedRelatedData} />;
+  return <FormModal table={table} type={type} data={data} id={id} relatedData={fetchedRelatedData} initialOpen={initialOpen} />;
 }
 

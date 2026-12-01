@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { clientShipmentRequestSchema, ClientShipmentRequestSchema } from "@/lib/FormValidationSchema";
+import { toDateTimeLocalValue } from "@/lib/date-input";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { requestShipment } from "@/lib/actions/shipment-management";
@@ -220,7 +221,7 @@ export default function ClientShipmentRequestForm({
                     <Input
                       type="datetime-local"
                       {...rest}
-                      value={value instanceof Date ? new Date(value).toISOString().slice(0, 16) : ""}
+                      value={toDateTimeLocalValue(value)}
                       onChange={(e) => onChange(e.target.value ? new Date(e.target.value) : null)}
                     />
                   </FormControl>

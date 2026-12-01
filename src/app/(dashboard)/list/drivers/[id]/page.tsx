@@ -176,10 +176,10 @@ export default async function DriverDetailPage({ params }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/list/drivers">
+          <Link href={isAdmin ? "/list/drivers" : "/driver"}>
             <Button variant="ghost" size="sm">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Drivers
+              {isAdmin ? "Back to Drivers" : "Back to Dashboard"}
             </Button>
           </Link>
           <div>
@@ -188,7 +188,7 @@ export default async function DriverDetailPage({ params }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <EditDriverButton driverData={driverData} />
+          {isAdmin && <EditDriverButton driverData={driverData} />}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -233,9 +233,9 @@ export default async function DriverDetailPage({ params }: Props) {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <h1 className="text-2xl font-bold text-gray-900">
+                  <p className="text-2xl font-bold text-gray-900">
                     {driver.user.name}
-                  </h1>
+                  </p>
                   {/* <p className="text-sm text-gray-500 mt-1">Professional Driver</p> */}
                 </div>
               </div>
@@ -284,7 +284,7 @@ export default async function DriverDetailPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <Route className="w-6 h-6 text-blue-500" />
                 <div>
-                  <h1 className="text-xl font-semibold">{totalTrips}</h1>
+                  <p className="text-xl font-semibold">{totalTrips}</p>
                   <span className="text-sm text-gray-400">Total Trips</span>
                 </div>
               </div>
@@ -295,7 +295,7 @@ export default async function DriverDetailPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <Clock className="w-6 h-6 text-yellow-500" />
                 <div>
-                  <h1 className="text-xl font-semibold">{activeTrips}</h1>
+                  <p className="text-xl font-semibold">{activeTrips}</p>
                   <span className="text-sm text-gray-400">Active Trips</span>
                 </div>
               </div>
@@ -306,7 +306,7 @@ export default async function DriverDetailPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-6 h-6 text-green-500" />
                 <div>
-                  <h1 className="text-xl font-semibold">{completedTrips}</h1>
+                  <p className="text-xl font-semibold">{completedTrips}</p>
                   <span className="text-sm text-gray-400">Completed</span>
                 </div>
               </div>
@@ -317,7 +317,7 @@ export default async function DriverDetailPage({ params }: Props) {
               <div className="flex items-center gap-2">
                 <XCircle className="w-6 h-6 text-red-500" />
                 <div>
-                  <h1 className="text-xl font-semibold">{cancelledTrips}</h1>
+                  <p className="text-xl font-semibold">{cancelledTrips}</p>
                   <span className="text-sm text-gray-400">Cancelled</span>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default async function DriverDetailPage({ params }: Props) {
         {/* Bottom - Trips List */}
         <div className="mt-4 bg-white rounded-md p-4">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-lg font-semibold">Driver&apos;s Trips</h1>
+            <h2 className="text-lg font-semibold">Driver&apos;s Trips</h2>
             <Link href={`/list/trips?driverId=${driver.id}`}>
               <Button variant="outline" size="sm">
                 View All Trips

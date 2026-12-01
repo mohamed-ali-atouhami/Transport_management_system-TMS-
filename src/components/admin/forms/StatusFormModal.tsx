@@ -24,6 +24,7 @@ import { updateTripStatus } from "@/lib/actions/trip-management";
 import { updateVehicleStatus } from "@/lib/actions/vehicle-management";
 import { updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { updateDriverStatus } from "@/lib/actions/profile-management";
+import { manualShipmentStatusChoices } from "@/lib/shipment-status";
 
 type TripStatus = "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
 type VehicleStatus = "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";
@@ -89,30 +90,9 @@ const getValidStatuses = (table: "trips" | "vehicles" | "shipments" | "drivers",
       // Vehicles can change to any status (including current, so user can see current status)
       return ["ACTIVE", "IN_MAINTENANCE", "INACTIVE"];
     case "shipments":
-      const shipmentStatus = currentStatus as ShipmentStatus;
-      let shipmentStatuses: ShipmentStatus[] = [];
-      switch (shipmentStatus) {
-        case "PENDING":
-          shipmentStatuses = ["ASSIGNED", "CANCELLED"];
-          break;
-        case "ASSIGNED":
-          shipmentStatuses = ["IN_TRANSIT", "CANCELLED"];
-          break;
-        case "IN_TRANSIT":
-          shipmentStatuses = ["DELIVERED", "CANCELLED"];
-          break;
-        case "DELIVERED":
-        case "CANCELLED":
-          shipmentStatuses = [];
-          break;
-        default:
-          shipmentStatuses = [];
-      }
-      // Include current status so it can be pre-selected
-      if (shipmentStatuses.length > 0 && !shipmentStatuses.includes(shipmentStatus)) {
-        shipmentStatuses.unshift(shipmentStatus);
-      }
-      return shipmentStatuses;
+      // Assigning a trip sets Assigned or In Transit. This menu only offers Cancel,
+      // because picking Assigned here has no trip and the server rejects it.
+      return manualShipmentStatusChoices(currentStatus);
     default:
       return [];
   }
@@ -141,6 +121,7 @@ export function StatusFormModal({
   const [error, setError] = useState<string | null>(null);
 
   const validStatuses = getValidStatuses(table, currentStatus);
+  const canChange = validStatuses.some((status) => status !== currentStatus);
 
   useEffect(() => {
     if (open) {
@@ -219,7 +200,7 @@ export function StatusFormModal({
               </div>
             )}
 
-            {validStatuses.length === 0 ? (
+            {!canChange ? (
               <div className="p-3 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-md">
                 This {table.slice(0, -1)} cannot be updated further. Status: <strong>{formatStatus(currentStatus)}</strong>
               </div>
@@ -254,8 +235,8 @@ export function StatusFormModal({
             >
               Cancel
             </Button>
-            {validStatuses.length > 0 && (
-              <Button type="submit" disabled={isUpdating || !selectedStatus}>
+            {canChange && (
+              <Button type="submit" disabled={isUpdating || !selectedStatus || selectedStatus === currentStatus}>
                 {isUpdating ? "Updating..." : "Update Status"}
               </Button>
             )}

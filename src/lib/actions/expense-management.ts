@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { ExpenseSchema } from "@/lib/FormValidationSchema";
 import { auth } from "@clerk/nextjs/server";
+import { oneOf, sortDirection } from "@/lib/list-query";
+import { revalidateTransportData } from "@/lib/trip-rules";
 
 // ==================== Types ====================
 
@@ -72,6 +74,8 @@ export async function createExpense(currentState: CurrentState, formData: Expens
       },
     });
 
+    revalidateTransportData();
+
     return {
       success: true,
       error: false,
@@ -139,6 +143,8 @@ export async function updateExpense(currentState: CurrentState, formData: Expens
       },
     });
 
+    revalidateTransportData();
+
     return {
       success: true,
       error: false,
@@ -158,8 +164,7 @@ export async function deleteExpense(formData: FormData) {
   const id = formData.get("id") as string;
 
   if (!id) {
-    console.error("No expense ID provided");
-    return false;
+    return { success: false, error: "No expense was selected" };
   }
 
   try {
@@ -169,10 +174,12 @@ export async function deleteExpense(formData: FormData) {
       where: { id },
     });
 
-    return true;
+    revalidateTransportData();
+
+    return { success: true };
   } catch (error: any) {
     console.error("Error deleting expense:", error);
-    return false;
+    return { success: false, error: error.message || "Failed to delete expense" };
   }
 }
 
@@ -218,19 +225,21 @@ export async function getExpenses({
       where.vehicleId = vehicleId;
     }
 
-    if (type) {
-      where.type = type;
+    const expenseType = oneOf(type, ["FUEL", "TOLL", "REPAIR", "MAINTENANCE", "OTHER"] as const);
+    if (expenseType) {
+      where.type = expenseType;
     }
 
+    const direction = sortDirection(order);
     const orderBy: any = {};
     if (sort === "amount") {
-      orderBy.amount = order;
+      orderBy.amount = direction;
     } else if (sort === "date") {
-      orderBy.date = order;
+      orderBy.date = direction;
     } else if (sort === "type") {
-      orderBy.type = order;
+      orderBy.type = direction;
     } else {
-      orderBy.createdAt = order;
+      orderBy.createdAt = direction;
     }
 
     const [expenses, count] = await Promise.all([
@@ -271,6 +280,7 @@ export async function getExpenses({
       expenses,
       count,
       totalPages: Math.ceil(count / limit),
+      error: null as string | null,
     };
   } catch (error: any) {
     console.error("Error fetching expenses:", error);
@@ -278,6 +288,7 @@ export async function getExpenses({
       expenses: [],
       count: 0,
       totalPages: 0,
+      error: error.message || "Failed to load expenses",
     };
   }
 }

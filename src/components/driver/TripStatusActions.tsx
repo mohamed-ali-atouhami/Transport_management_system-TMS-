@@ -45,7 +45,11 @@ export default function TripStatusActions({ tripId, currentStatus }: TripStatusA
             Start Trip
           </Button>
           <Button
-            onClick={() => handleStatusUpdate("CANCELLED")}
+            onClick={() => {
+              if (window.confirm("Cancel this trip? Shipments that are not delivered will be cancelled too.")) {
+                handleStatusUpdate("CANCELLED");
+              }
+            }}
             disabled={isPending}
             variant="destructive"
             size="sm"
@@ -67,7 +71,11 @@ export default function TripStatusActions({ tripId, currentStatus }: TripStatusA
             Complete Trip
           </Button>
           <Button
-            onClick={() => handleStatusUpdate("CANCELLED")}
+            onClick={() => {
+              if (window.confirm("Cancel this trip? Shipments that are not delivered will be cancelled too.")) {
+                handleStatusUpdate("CANCELLED");
+              }
+            }}
             disabled={isPending}
             variant="destructive"
             size="sm"

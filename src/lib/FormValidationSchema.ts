@@ -51,6 +51,28 @@ export const userSchema = z.object({
   companyName: z.string().optional(),
   address: z.string().optional(),
   vatNumber: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.role === "DRIVER" && !data.licenseNumber?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      message: "License number is required for a driver",
+      path: ["licenseNumber"],
+    });
+  }
+  if (data.role === "CLIENT" && !data.companyName?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Company name is required for a client",
+      path: ["companyName"],
+    });
+  }
+  if (data.role === "CLIENT" && !data.address?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Address is required for a client",
+      path: ["address"],
+    });
+  }
 });
 
 export type UserSchema = z.infer<typeof userSchema>;

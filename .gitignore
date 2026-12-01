@@ -11,7 +11,18 @@
 !.yarn/versions
 
 # testing
+# Test source (vitest, playwright, e2e) is committed.
+# These folders are generated output and stay local.
 /coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# local notes
+/docs/
+/LINKEDIN_POST.md
+/DEPLOYMENT_CHECKLIST.md
 
 # next.js
 /.next/

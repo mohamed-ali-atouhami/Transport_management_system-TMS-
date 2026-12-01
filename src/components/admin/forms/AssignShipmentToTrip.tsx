@@ -145,6 +145,13 @@ export default function AssignShipmentToTrip({
               <div className="text-center p-8 text-gray-500">
                 <p className="text-sm">No available trips found.</p>
                 <p className="text-xs mt-1">Create a new trip to assign this shipment.</p>
+                <Button
+                  type="button"
+                  onClick={() => setWizardOpen(true)}
+                  className="mt-4"
+                >
+                  Open Trip Creation Wizard
+                </Button>
               </div>
             ) : (
               <Select value={selectedTripId} onValueChange={setSelectedTripId}>
@@ -279,9 +286,19 @@ export default function AssignShipmentToTrip({
                   });
               }
             }}
-            onSuccess={() => {
+            onSuccess={async (tripId) => {
               setWizardOpen(false);
-              // Refresh trips list
+              if (tripId) {
+                const assigned = await assignShipmentToTrip(shipmentId, tripId);
+                if (assigned.success) {
+                  toast.success("Trip created and shipment assigned");
+                  onOpenChange(false);
+                  onSuccess?.();
+                  router.refresh();
+                  return;
+                }
+                toast.error(assigned.error || "The trip was created, but the shipment was not assigned. Choose it from the list.");
+              }
               getAvailableTripsForAssignment(shipmentId)
                 .then((fetchedTrips) => {
                   setTrips(fetchedTrips as Trip[]);

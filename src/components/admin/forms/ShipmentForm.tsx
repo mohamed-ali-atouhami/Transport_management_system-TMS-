@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { shipmentSchema, ShipmentSchema } from "@/lib/FormValidationSchema";
+import { toDateTimeLocalValue } from "@/lib/date-input";
+import { manualShipmentStatusChoices } from "@/lib/shipment-status";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createShipment, updateShipment } from "@/lib/actions/shipment-management";
@@ -22,7 +24,7 @@ import { useRouter } from "next/navigation";
 
 type RelatedData = {
   clients?: { id: string; companyName: string; user: { name: string; email: string } }[];
-  trips?: { id: string; departure: string; destination: string; dateStart: Date }[];
+  trips?: { id: string; departure: string; destination: string; dateStart: Date; status?: string }[];
 };
 
 export default function ShipmentForm({
@@ -93,6 +95,14 @@ export default function ShipmentForm({
 
   const clients = relatedData?.clients || [];
   const trips = relatedData?.trips || [];
+  const statusChoices = manualShipmentStatusChoices(typeof data?.status === "string" ? data.status : undefined);
+  const statusLabels: Record<string, string> = {
+    PENDING: "Pending",
+    ASSIGNED: "Assigned",
+    IN_TRANSIT: "In Transit",
+    DELIVERED: "Delivered",
+    CANCELLED: "Cancelled",
+  };
 
   return (
     <Form {...form}>
@@ -154,7 +164,15 @@ export default function ShipmentForm({
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="none">No Trip</SelectItem>
-                    {trips.map((trip) => (
+                    {trips
+                      .filter(
+                        (trip) =>
+                          !trip.status ||
+                          trip.status === "PLANNED" ||
+                          trip.status === "ONGOING" ||
+                          trip.id === field.value
+                      )
+                      .map((trip) => (
                       <SelectItem key={trip.id} value={trip.id}>
                         {trip.departure} → {trip.destination} ({new Date(trip.dateStart).toLocaleDateString("en-US")})
                       </SelectItem>
@@ -336,30 +354,37 @@ export default function ShipmentForm({
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }: { field: any }) => (
-              <FormItem>
-                <FormLabel>Status</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || "PENDING"}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="PENDING">Pending</SelectItem>
-                    <SelectItem value="ASSIGNED">Assigned</SelectItem>
-                    <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
-                    <SelectItem value="DELIVERED">Delivered</SelectItem>
-                    <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {statusChoices.length > 1 ? (
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }: { field: any }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || "PENDING"}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {statusChoices.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {statusLabels[status]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : (
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Status</label>
+              <Input value={statusLabels[statusChoices[0]]} disabled />
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -372,16 +397,9 @@ export default function ShipmentForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().slice(0, 16)
-                          : new Date(field.value).toISOString().slice(0, 16)
-                        : ""
-                    }
+                    value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
-                      field.onChange(date);
+                      field.onChange(e.target.value ? new Date(e.target.value) : null);
                     }}
                   />
                 </FormControl>
@@ -399,16 +417,9 @@ export default function ShipmentForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().slice(0, 16)
-                          : new Date(field.value).toISOString().slice(0, 16)
-                        : ""
-                    }
+                    value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
-                      field.onChange(date);
+                      field.onChange(e.target.value ? new Date(e.target.value) : null);
                     }}
                   />
                 </FormControl>

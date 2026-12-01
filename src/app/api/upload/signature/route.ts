@@ -20,16 +20,19 @@ export async function GET(request: NextRequest) {
 
     // Get query parameters
     const { searchParams } = new URL(request.url);
-    const folder = searchParams.get("folder") || undefined;
-    const publicId = searchParams.get("publicId") || undefined;
+    const requestedFolder = searchParams.get("folder") || "transport-management";
+    // The folder comes from the browser. Restrict it so a signed upload cannot
+    // target another path or overwrite an existing file by public id.
+    if (!/^transport-management(\/[a-z0-9_-]+)*$/i.test(requestedFolder)) {
+      return NextResponse.json({ error: "Invalid upload folder" }, { status: 400 });
+    }
 
     // Generate timestamp (required for signed uploads)
     const timestamp = Math.round(new Date().getTime() / 1000);
 
     // Generate signature and get API key
     const { signature, apiKey } = generateUploadSignature({
-      folder,
-      publicId,
+      folder: requestedFolder,
       timestamp,
     });
 
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
       signature,
       api_key: apiKey,
       timestamp,
-      folder: folder || "transport-management",
+      folder: requestedFolder,
     });
   } catch (error: any) {
     console.error("Error generating upload signature:", error);

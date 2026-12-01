@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/rbac";
+import { redirect } from "next/navigation";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,7 @@ import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { Suspense } from "react";
 import { getExpenses } from "@/lib/actions/expense-management";
+import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
 
 type Expense = {
   id: string;
@@ -96,34 +98,43 @@ interface Props {
 }
 
 export default async function ExpensesPage({ searchParams }: Props) {
-  await requireRole("admin");
+  try {
+    await requireRole("admin");
+  } catch {
+    redirect("/onboarding");
+  }
 
   const params = await searchParams;
   const search = params.search || "";
-  const page = parseInt(params.page || "1", 10);
+  const page = listPage(params.page);
   const sort = params.sort || "date";
-  const order = (params.order || "desc") as "asc" | "desc";
-  const type = params.type || "";
+  const order = sortDirection(params.order);
+  const type = oneOf(params.type, ["FUEL", "TOLL", "REPAIR", "MAINTENANCE", "OTHER"] as const) || "";
+  const tripId = params.tripId || undefined;
 
-  const pageNumber = Math.max(1, page);
+  const pageNumber = page;
   const limit = ITEMS_PER_PAGE;
 
   // Fetch expenses
-  const { expenses, count, totalPages } = await getExpenses({
+  const { expenses, count, error: expensesError } = await getExpenses({
     search,
     page: pageNumber,
     limit,
     sort,
     order,
-    type: type && type !== "ALL" ? type : undefined,
+    tripId,
+    type: type || undefined,
   });
+
+  const statsWhere: Prisma.ExpenseWhereInput = tripId ? { tripId } : {};
 
   // Calculate stats
   const [totalExpenses, fuelExpenses, repairExpenses, totalAmount] = await Promise.all([
-    prisma.expense.count(),
-    prisma.expense.count({ where: { type: "FUEL" } }),
-    prisma.expense.count({ where: { type: { in: ["REPAIR", "MAINTENANCE"] } } }),
+    prisma.expense.count({ where: statsWhere }),
+    prisma.expense.count({ where: { ...statsWhere, type: "FUEL" } }),
+    prisma.expense.count({ where: { ...statsWhere, type: { in: ["REPAIR", "MAINTENANCE"] } } }),
     prisma.expense.aggregate({
+      where: statsWhere,
       _sum: {
         amount: true,
       },
@@ -174,6 +185,8 @@ export default async function ExpensesPage({ searchParams }: Props) {
     type: vehicle.type,
   }));
 
+  redirectIfPagePastEnd("/list/expenses", params, pageNumber, count, ITEMS_PER_PAGE);
+
   // Serialize expenses
   const serializedExpenses = expenses.map((expense) => ({
     ...expense,
@@ -187,7 +200,9 @@ export default async function ExpensesPage({ searchParams }: Props) {
       <div className="flex justify-between items-center mb-4">
         <div>
           <h1 className="text-3xl font-bold">Expense Management</h1>
-          <p className="text-gray-500 mt-1">Track and manage expenses</p>
+          <p className="text-gray-500 mt-1">
+            {tripId ? "Expenses for the selected trip" : "Track and manage expenses"}
+          </p>
         </div>
       </div>
 
@@ -215,11 +230,17 @@ export default async function ExpensesPage({ searchParams }: Props) {
         />
       </div>
 
+      {expensesError && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          The expense list could not be loaded. {expensesError}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white p-4 rounded-md flex-1">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">All Expenses</h1>
+          <h2 className="hidden md:block text-lg font-semibold">All Expenses</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder="Search by notes..." />
             <div className="flex items-center gap-4 self-end">

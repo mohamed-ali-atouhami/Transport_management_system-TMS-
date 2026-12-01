@@ -46,6 +46,7 @@ export default async function DriverPage() {
   // Get current date for filtering
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   // Get today at midnight for date comparison (not time comparison)
   // This allows trips scheduled for today to be included
   const today = new Date(now);
@@ -181,6 +182,7 @@ export default async function DriverPage() {
         driverId: driverProfile.id,
         dateStart: {
           gte: startOfMonth,
+          lt: startOfNextMonth,
         },
       },
     }),

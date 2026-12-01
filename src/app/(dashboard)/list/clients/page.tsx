@@ -8,6 +8,7 @@ import { TableColumn } from "@/components/admin/tables/Table";
 import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
+import { listPage, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
 
 type Client = {
   id: string;
@@ -67,7 +68,7 @@ export default async function ClientsPage({ searchParams }: Props) {
 
   const resolvedParams = await searchParams;
   const { page, search, sort, order, ...queryparams } = resolvedParams;
-  const pageNumber = page ? Number(page) : 1;
+  const pageNumber = listPage(page);
 
   // Build query conditions
   const query: Prisma.ClientProfileWhereInput = {
@@ -88,7 +89,7 @@ export default async function ClientsPage({ searchParams }: Props) {
 
   // Handle sorting
   const sortColumn = sort || "createdAt";
-  const sortOrder = order || "desc";
+  const sortOrder = sortDirection(order);
   let orderBy: any = { createdAt: "desc" };
 
   if (sortColumn === "name") {
@@ -124,6 +125,8 @@ export default async function ClientsPage({ searchParams }: Props) {
       where: query,
     }),
   ]);
+
+  redirectIfPagePastEnd("/list/clients", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
 
   const serializedClients = clientsData.map((client) => ({
     id: client.id,
@@ -161,7 +164,7 @@ export default async function ClientsPage({ searchParams }: Props) {
       {/* Table */}
       <div className="bg-white p-4 rounded-md flex-1">
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">All Clients</h1>
+          <h2 className="hidden md:block text-lg font-semibold">All Clients</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder="Search by name, email, company, or address..." />
           </div>

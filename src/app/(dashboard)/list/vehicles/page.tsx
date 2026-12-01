@@ -9,6 +9,7 @@ import { TableColumn } from "@/components/admin/tables/Table";
 import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
+import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 import { Badge } from "@/components/ui/badge";
 import { VehicleActions } from "@/components/admin/tables/VehicleActions";
 import { TableRow, TableCell } from "@/components/ui/table";
@@ -80,7 +81,7 @@ export default async function VehiclesPage({ searchParams }: Props) {
 
   const resolvedParams = await searchParams;
   const { page, search, status, ...queryparams } = resolvedParams;
-  const pageNumber = page ? Number(page) : 1;
+  const pageNumber = listPage(page);
 
   // Build query conditions
   const query: Prisma.VehicleWhereInput = {};
@@ -94,8 +95,9 @@ export default async function VehiclesPage({ searchParams }: Props) {
     ];
   }
 
-  if (status && status !== "ALL") {
-    query.status = status as "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";
+  const vehicleStatus = oneOf(status, ["ACTIVE", "IN_MAINTENANCE", "INACTIVE"] as const);
+  if (vehicleStatus) {
+    query.status = vehicleStatus;
   }
 
   // Fetch stats and vehicles
@@ -118,6 +120,8 @@ export default async function VehiclesPage({ searchParams }: Props) {
     ]);
 
   // Convert Decimal to number for serialization
+  redirectIfPagePastEnd("/list/vehicles", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
+
   const serializedVehicles = vehiclesData.map((vehicle) => ({
     ...vehicle,
     capacityWeight: vehicle.capacityWeight ? Number(vehicle.capacityWeight) : null,
@@ -163,11 +167,11 @@ export default async function VehiclesPage({ searchParams }: Props) {
       <div className="bg-white p-4 rounded-md flex-1">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">All Vehicles</h1>
+          <h2 className="hidden md:block text-lg font-semibold">All Vehicles</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder="Search by plate number, brand, model, or type..." />
             <div className="flex items-center gap-4 self-end">
-              <FormContainer table="vehicles" type="create" />
+              <FormContainer table="vehicles" type="create" initialOpen={resolvedParams.action === "create"} />
             </div>
           </div>
         </div>

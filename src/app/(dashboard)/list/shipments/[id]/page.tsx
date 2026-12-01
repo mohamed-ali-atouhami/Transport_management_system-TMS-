@@ -162,7 +162,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
     const driverProfile = await prisma.driverProfile.findUnique({
       where: { userId },
     });
-    if (driverProfile && (!shipment.trip || shipment.trip.driverId !== driverProfile.id)) {
+    if (!driverProfile || !shipment.trip || shipment.trip.driverId !== driverProfile.id) {
       redirect("/driver");
     }
   }
@@ -365,7 +365,11 @@ export default async function ShipmentDetailPage({ params }: Props) {
                 )}
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Price</p>
-                  <p className="text-xl font-bold">{formatCurrency(Number(shipment.price))}</p>
+                  <p className="text-xl font-bold">
+                    {Number(shipment.price) === 0 && shipment.status === "PENDING"
+                      ? "Not set"
+                      : formatCurrency(Number(shipment.price))}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -389,7 +393,10 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   <p className="font-medium">{shipment.pickupAddress}</p>
                   {shipment.pickupDate && (
                     <p className="text-xs text-gray-500">
-                      Picked up: {format(new Date(shipment.pickupDate), "PPP p")}
+                      {shipment.status === "PENDING" || shipment.status === "ASSIGNED"
+                        ? "Scheduled pickup: "
+                        : "Picked up: "}
+                      {format(new Date(shipment.pickupDate), "PPP p")}
                     </p>
                   )}
                 </div>
@@ -401,7 +408,8 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   <p className="font-medium">{shipment.deliveryAddress}</p>
                   {shipment.deliveryDate && (
                     <p className="text-xs text-gray-500">
-                      Delivered: {format(new Date(shipment.deliveryDate), "PPP p")}
+                      {shipment.status === "DELIVERED" ? "Delivered: " : "Scheduled delivery: "}
+                      {format(new Date(shipment.deliveryDate), "PPP p")}
                     </p>
                   )}
                 </div>
@@ -448,10 +456,12 @@ export default async function ShipmentDetailPage({ params }: Props) {
                             <p className="font-semibold">{item.label}</p>
                             {item.date && (
                               <p className="text-sm text-gray-500">
-                                {format(new Date(item.date), "PPP p")}
+                                {item.completed
+                                  ? format(new Date(item.date), "PPP p")
+                                  : `Scheduled for ${format(new Date(item.date), "PPP p")}`}
                               </p>
                             )}
-                            {!item.date && item.status !== "PENDING" && (
+                            {!item.date && !item.completed && item.status !== "PENDING" && (
                               <p className="text-sm text-gray-400">Not yet</p>
                             )}
                           </div>
@@ -489,7 +499,9 @@ export default async function ShipmentDetailPage({ params }: Props) {
                       <div>
                         <p className="text-sm text-gray-600 mb-1">Driver</p>
                         <p className="font-medium">{shipment.trip.driver.user.name}</p>
-                        <p className="text-xs text-gray-500">{shipment.trip.driver.user.email}</p>
+                        {user?.role !== "CLIENT" && shipment.trip.driver.user.email && (
+                          <p className="text-xs text-gray-500">{shipment.trip.driver.user.email}</p>
+                        )}
                       </div>
                     )}
                     {shipment.trip.vehicle && (
@@ -585,7 +597,11 @@ export default async function ShipmentDetailPage({ params }: Props) {
               <Separator />
               <div>
                 <p className="text-sm text-gray-600 mb-1">Price</p>
-                <p className="text-2xl font-bold">{formatCurrency(Number(shipment.price))}</p>
+                <p className="text-2xl font-bold">
+                  {Number(shipment.price) === 0 && shipment.status === "PENDING"
+                    ? "Not set"
+                    : formatCurrency(Number(shipment.price))}
+                </p>
               </div>
               <Separator />
               {shipment.weight && (
@@ -636,12 +652,14 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   </Button>
                 </Link>
               )}
-              <Link href={`/list/clients/${shipment.client.id}`}>
-                <Button variant="outline" className="w-full justify-start" size="sm">
-                  <User className="mr-2 h-4 w-4" />
-                  View Client Profile
-                </Button>
-              </Link>
+              {(isAdmin || user?.role === "CLIENT") && (
+                <Link href={`/list/clients/${shipment.client.id}`}>
+                  <Button variant="outline" className="w-full justify-start" size="sm">
+                    <User className="mr-2 h-4 w-4" />
+                    View Client Profile
+                  </Button>
+                </Link>
+              )}
               {isAdmin && shipment.status === "PENDING" && (
                 <Link href={`/list/shipments?status=PENDING`}>
                   <Button variant="outline" className="w-full justify-start" size="sm">

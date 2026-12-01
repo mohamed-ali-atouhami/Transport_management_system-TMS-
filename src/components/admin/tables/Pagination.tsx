@@ -6,6 +6,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function Pagination({page, totalCount}: {page: number, totalCount: number}) {
     const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+    const rawStart = totalCount === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
+    const pastEnd = rawStart > totalCount;
+    const start = pastEnd ? 0 : rawStart;
+    const end = pastEnd ? 0 : Math.min(page * ITEMS_PER_PAGE, totalCount);
     const router = useRouter();
     const handlePageClick = (page: number) => {
         const params = new URLSearchParams(window.location.search);
@@ -15,7 +19,7 @@ export default function Pagination({page, totalCount}: {page: number, totalCount
     return (
         <div className="flex items-center justify-between px-2 py-4">
             <div className="flex-1 text-sm text-muted-foreground">
-                Showing {((page - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(page * ITEMS_PER_PAGE, totalCount)} of {totalCount} results
+                Showing {start} to {end} of {totalCount} results
             </div>
             <div className="flex items-center space-x-2">
                 <Button

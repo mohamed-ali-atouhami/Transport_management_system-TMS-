@@ -9,21 +9,19 @@ import {
   Route,
   Package,
   DollarSign,
-  FileText,
-  Settings,
   LayoutDashboard,
   UserCheck,
   Building2,
   AlertCircle,
   Bell,
 } from "lucide-react";
-import { useUser } from "@clerk/nextjs";
+type Role = "admin" | "driver" | "client";
 
 type NavigationItem = {
   name: string;
   href: string | ((role: string | undefined) => string);
   icon: React.ComponentType<{ className?: string }>;
-  visible: ("admin" | "driver" | "client")[];
+  visible: Role[];
 };
 
 const navigation: NavigationItem[] = [
@@ -35,24 +33,17 @@ const navigation: NavigationItem[] = [
   { name: "Trips", href: "/list/trips", icon: Route, visible: ["admin", "driver", "client"] },
   { name: "Shipments", href: "/list/shipments", icon: Package, visible: ["admin", "driver", "client"] },
   { name: "Issues", href: "/list/issues", icon: AlertCircle, visible: ["admin"] },
-  { name: "Expenses", href: "/list/expenses", icon: DollarSign, visible: ["admin", "driver"] },
+  { name: "Expenses", href: "/list/expenses", icon: DollarSign, visible: ["admin"] },
   { name: "Notifications", href: "/notifications", icon: Bell, visible: ["admin", "driver", "client"] },
-  { name: "Reports", href: "/admin/reports", icon: FileText, visible: ["admin", "driver", "client"] },
-  { name: "Settings", href: "/admin/settings", icon: Settings, visible: ["admin", "driver", "client"] },
 ];
 
-export function Sidebar() {
+export function Sidebar({ role }: { role?: Role }) {
   const pathname = usePathname();
-  const { user, isLoaded } = useUser();
-  
-  // Normalize role to lowercase (Clerk stores it as lowercase in metadata)
-  const role = typeof user?.publicMetadata?.role === "string" 
-    ? user.publicMetadata.role.toLowerCase() as "admin" | "driver" | "client"
-    : undefined;
 
-  // Get role-specific title
+  // The role comes from the server session. Reading it from Clerk's client hook
+  // left the menu empty on the first paint, then swapped the title and links in
+  // after the browser finished loading Clerk.
   const getTitle = () => {
-    if (!isLoaded) return "TMS";
     switch (role) {
       case "admin":
         return "TMS Admin";
@@ -85,7 +76,7 @@ export function Sidebar() {
         </Link>
       </div>
       <nav className="flex-1 space-y-1 px-3 py-4">
-        {isLoaded && visibleItems.map((item) => {
+        {visibleItems.map((item) => {
           // Handle dynamic href (function) or static href (string)
           const href = typeof item.href === "function" ? item.href(role) : item.href;
           const isActive = pathname === href || pathname?.startsWith(href + "/");
@@ -106,13 +97,6 @@ export function Sidebar() {
             </Link>
           );
         })}
-        {!isLoaded && (
-          <div className="space-y-1">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-10 rounded-lg bg-gray-100 animate-pulse" />
-            ))}
-          </div>
-        )}
       </nav>
     </div>
   );

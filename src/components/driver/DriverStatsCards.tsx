@@ -31,7 +31,7 @@ export default function DriverStatsCards({
     {
       title: "Active Trips",
       value: activeTrips,
-      description: "Currently ongoing",
+      description: "Planned or ongoing",
       icon: Clock,
       color: "orange",
       gradient: "from-orange-500 to-orange-600",

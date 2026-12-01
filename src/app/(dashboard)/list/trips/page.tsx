@@ -11,6 +11,7 @@ import { Prisma } from "@prisma/client";
 import { TripsTable } from "@/components/admin/tables/TripsTable";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
 
 type Trip = {
   id: string;
@@ -47,7 +48,7 @@ type Trip = {
   };
 };
 
-const getColumns = (isAdmin: boolean): TableColumn[] => {
+const getColumns = (isAdmin: boolean, showCost: boolean): TableColumn[] => {
   const baseColumns: TableColumn[] = [
     {
       header: "Route",
@@ -85,12 +86,15 @@ const getColumns = (isAdmin: boolean): TableColumn[] => {
         ],
       },
     },
-    {
+  ];
+
+  if (showCost) {
+    baseColumns.push({
       header: "Cost",
       accessor: "cost",
       className: "hidden lg:table-cell",
-    },
-  ];
+    });
+  }
 
   // Add View/Actions column for all users
   baseColumns.push({
@@ -153,7 +157,7 @@ export default async function TripsPage({ searchParams }: Props) {
 
   const resolvedParams = await searchParams;
   const { page, search, status, driverId, vehicleId, ...queryparams } = resolvedParams;
-  const pageNumber = page ? Number(page) : 1;
+  const pageNumber = listPage(page);
 
   // Build query conditions
   const query: Prisma.TripWhereInput = {};
@@ -185,13 +189,14 @@ export default async function TripsPage({ searchParams }: Props) {
     ];
   }
 
-  if (status && status !== "ALL") {
-    query.status = status as "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
+  const tripStatus = oneOf(status, ["PLANNED", "ONGOING", "COMPLETED", "CANCELLED"] as const);
+  if (tripStatus) {
+    query.status = tripStatus;
   }
 
   // Handle sorting
   const sort = resolvedParams.sort || "dateStart";
-  const order = resolvedParams.order || "desc";
+  const order = sortDirection(resolvedParams.order);
   let orderBy: any = { dateStart: "desc" };
   if (sort === "dateStart") {
     orderBy = { dateStart: order };
@@ -226,7 +231,8 @@ export default async function TripsPage({ searchParams }: Props) {
         where: query,
         include: {
           driver: {
-            include: {
+            select: {
+              id: true,
               user: {
                 select: {
                   id: true,
@@ -303,10 +309,26 @@ export default async function TripsPage({ searchParams }: Props) {
     ]);
 
   // Convert Decimal to number for serialization
+  redirectIfPagePastEnd("/list/trips", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
+
   const serializedTrips = tripsData.map((trip) => ({
     ...trip,
     distance: trip.distance ? Number(trip.distance) : null,
-    totalCost: Number(trip.totalCost),
+    // totalCost is the sum of every shipment price on the trip, so a client must not receive it.
+    totalCost: isClient ? 0 : Number(trip.totalCost),
+    notes: isClient ? null : trip.notes,
+    driver: {
+      id: trip.driver.id,
+      user: {
+        id: trip.driver.user.id,
+        name: trip.driver.user.name,
+        email: isClient ? "" : trip.driver.user.email || "",
+      },
+    },
+    _count: {
+      shipments: trip._count.shipments,
+      expenses: isClient ? 0 : trip._count.expenses,
+    },
   })) as Trip[];
 
   const driversData = drivers.map((driver) => ({
@@ -366,12 +388,12 @@ export default async function TripsPage({ searchParams }: Props) {
       <div className="bg-white p-4 rounded-md flex-1">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">{isAdmin ? "All Trips" : isDriver ? "My Trips" : "My Shipment Trips"}</h1>
+          <h2 className="hidden md:block text-lg font-semibold">{isAdmin ? "All Trips" : isDriver ? "My Trips" : "My Shipment Trips"}</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder={isAdmin ? "Search by route, driver, or vehicle..." : "Search by route..."} />
             {isAdmin && (
               <div className="flex items-center gap-4 self-end">
-                <FormContainer table="trips" type="create" />
+                <FormContainer table="trips" type="create" initialOpen={resolvedParams.action === "create"} />
               </div>
             )}
           </div>
@@ -381,7 +403,7 @@ export default async function TripsPage({ searchParams }: Props) {
           trips={serializedTrips}
           drivers={driversData}
           vehicles={vehiclesData}
-          columns={getColumns(isAdmin)}
+          columns={getColumns(isAdmin, !isClient)}
           isAdmin={isAdmin}
         />
         {/* pagination */}

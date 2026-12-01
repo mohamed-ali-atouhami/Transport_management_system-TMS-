@@ -150,15 +150,16 @@ Quick deployment to Vercel:
 
 - [Requirements](docs/REQUIREMENTS.md) - Project requirements and specifications
 - [Roadmap](docs/ROADMAP.md) - Development roadmap and milestones
-- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) - Production deployment instructions
-- [QA Testing Checklist](docs/QA_TESTING_CHECKLIST.md) - Pre-launch testing guide
-- [GitHub Setup Guide](docs/GITHUB_SETUP_GUIDE.md) - Repository setup instructions
+- [Deployment guide](docs/DEPLOYMENT_GUIDE.md) - Vercel and Neon
+- [Deployment steps](docs/DEPLOYMENT_STEP_BY_STEP.md) - Click-by-click production setup
+- [Browser test steps](docs/BROWSER_TEST_STEPS.md) - Click-through checks
+- [User guide](docs/USER_GUIDE.md) - How each role uses the app
 
 ## 🎯 Tech Stack
 
 - **Framework**: Next.js 16 (App Router)
 - **Language**: TypeScript
-- **Database**: PostgreSQL with Prisma ORM
+- **Database**: PostgreSQL with Prisma ORM (Docker locally, Neon in production)
 - **Authentication**: Clerk
 - **UI**: shadcn/ui + Tailwind CSS
 - **Image Storage**: Cloudinary

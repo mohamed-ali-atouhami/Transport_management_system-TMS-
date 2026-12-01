@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { tripSchema, TripSchema } from "@/lib/FormValidationSchema";
+import { toDateTimeLocalValue } from "@/lib/date-input";
 import { toast } from "sonner";
 import { useActionState } from "react";
 import { createTrip, getSmartDriverSuggestions, getSmartVehicleSuggestions } from "@/lib/actions/trip-management";
@@ -26,7 +27,7 @@ import { cn } from "@/lib/utils";
 
 interface TripCreationWizardProps {
   setOpen: (open: boolean) => void;
-  onSuccess?: () => void;
+  onSuccess?: (tripId?: string) => void;
   prefillData?: {
     departure?: string;
     destination?: string;
@@ -132,8 +133,9 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
     if (state?.success === true) {
       toast.success("Trip created successfully!");
       setOpen(false);
+      const tripId = "tripId" in state && typeof state.tripId === "string" ? state.tripId : undefined;
       if (onSuccess) {
-        onSuccess();
+        onSuccess(tripId);
       } else {
         router.refresh();
       }
@@ -185,6 +187,10 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
       if (!isValid) return;
 
       const values = form.getValues();
+      if (values.dateEnd && values.dateStart && values.dateEnd < values.dateStart) {
+        form.setError("dateEnd", { message: "End date must be after the start date" });
+        return;
+      }
       setFormData({
         ...formData,
         departure: values.departure as string,
@@ -369,16 +375,12 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                         <FormControl>
                           <Input
                             type="datetime-local"
-                            {...field}
-                            value={
-                              field.value && field.value instanceof Date
-                                ? new Date(field.value).toISOString().slice(0, 16)
-                                : field.value
-                                ? new Date(field.value as string | number | Date).toISOString().slice(0, 16)
-                                : ""
-                            }
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={toDateTimeLocalValue(field.value)}
                             onChange={(e) => {
-                              field.onChange(e.target.value ? new Date(e.target.value) : new Date());
+                              field.onChange(e.target.value ? new Date(e.target.value) : undefined);
                             }}
                           />
                         </FormControl>
@@ -395,14 +397,10 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                         <FormControl>
                           <Input
                             type="datetime-local"
-                            {...field}
-                            value={
-                              field.value && field.value instanceof Date
-                                ? new Date(field.value).toISOString().slice(0, 16)
-                                : field.value
-                                ? new Date(field.value as string | number | Date).toISOString().slice(0, 16)
-                                : ""
-                            }
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={toDateTimeLocalValue(field.value)}
                             onChange={(e) => {
                               field.onChange(e.target.value ? new Date(e.target.value) : null);
                             }}

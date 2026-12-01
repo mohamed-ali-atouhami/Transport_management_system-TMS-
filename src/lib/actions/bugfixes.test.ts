@@ -1,0 +1,357 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { auth, createUser } = vi.hoisted(() => ({
+  auth: vi.fn(),
+  createUser: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock("@clerk/nextjs/server", () => ({
+  auth,
+  clerkClient: async () => ({
+    users: { createUser },
+  }),
+}));
+
+import { prisma } from "@/lib/prisma";
+import { assignShipmentToTrip, updateShipmentStatus } from "@/lib/actions/shipment-management";
+import { createTrip, getSmartDriverSuggestions, updateTripStatus } from "@/lib/actions/trip-management";
+import { inviteUser, updateUser } from "@/lib/actions/user-management";
+
+const state = { success: false, error: false as const };
+
+function stamp() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function cleanup(ids: { users?: string[]; vehicles?: string[]; trips?: string[] }) {
+  const users = ids.users ?? [];
+  const vehicles = ids.vehicles ?? [];
+  const trips = ids.trips ?? [];
+
+  if (users.length > 0) {
+    await prisma.notification.deleteMany({ where: { userId: { in: users } } });
+  }
+  if (trips.length > 0 || users.length > 0) {
+    await prisma.shipment.deleteMany({
+      where: {
+        OR: [
+          trips.length > 0 ? { tripId: { in: trips } } : { id: "__none__" },
+          users.length > 0 ? { client: { userId: { in: users } } } : { id: "__none__" },
+        ],
+      },
+    });
+    await prisma.trip.deleteMany({
+      where: {
+        OR: [
+          trips.length > 0 ? { id: { in: trips } } : { id: "__none__" },
+          users.length > 0 ? { driver: { userId: { in: users } } } : { id: "__none__" },
+        ],
+      },
+    });
+  }
+  if (users.length > 0) {
+    await prisma.driverProfile.deleteMany({ where: { userId: { in: users } } });
+    await prisma.clientProfile.deleteMany({ where: { userId: { in: users } } });
+    await prisma.user.deleteMany({ where: { id: { in: users } } });
+  }
+  if (vehicles.length > 0) {
+    await prisma.vehicle.deleteMany({ where: { id: { in: vehicles } } });
+  }
+}
+
+beforeEach(() => {
+  auth.mockResolvedValue({
+    userId: "test-admin",
+    sessionClaims: { metadata: { role: "admin" } },
+  });
+  createUser.mockReset();
+});
+
+describe("shipment workflow", () => {
+  it("moves a shipment assigned to an ongoing trip through to delivered and keeps the trip total in sync", async () => {
+    const id = stamp();
+    const driverUserId = `test-driver-${id}`;
+    const clientUserId = `test-client-${id}`;
+    let vehicleId = "";
+    let tripId = "";
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: driverUserId,
+          name: "Test Driver",
+          username: `driver-${id}`,
+          password: "clerk_managed",
+          role: "DRIVER",
+        },
+      });
+      const driver = await prisma.driverProfile.create({
+        data: {
+          userId: driverUserId,
+          licenseNumber: `LIC-${id}`,
+          status: "ACTIVE",
+        },
+      });
+      await prisma.user.create({
+        data: {
+          id: clientUserId,
+          name: "Test Client",
+          username: `client-${id}`,
+          password: "clerk_managed",
+          role: "CLIENT",
+        },
+      });
+      const client = await prisma.clientProfile.create({
+        data: {
+          userId: clientUserId,
+          companyName: `Company ${id}`,
+          address: "1 Test Street",
+        },
+      });
+      const vehicle = await prisma.vehicle.create({
+        data: {
+          plateNumber: `TST-${id}`.slice(0, 20),
+          type: "Truck",
+          brand: "Test",
+          model: "T",
+          status: "ACTIVE",
+        },
+      });
+      vehicleId = vehicle.id;
+      const trip = await prisma.trip.create({
+        data: {
+          driverId: driver.id,
+          vehicleId: vehicle.id,
+          departure: "Warehouse",
+          destination: "Port",
+          dateStart: new Date("2026-05-01T08:00:00.000Z"),
+          dateEnd: null,
+          status: "ONGOING",
+          totalCost: 0,
+        },
+      });
+      tripId = trip.id;
+      const shipment = await prisma.shipment.create({
+        data: {
+          clientId: client.id,
+          trackingNumber: `TRK-${id}`,
+          description: "Pallets",
+          price: 125.5,
+          pickupAddress: "Warehouse dock",
+          deliveryAddress: "Port gate",
+          status: "PENDING",
+        },
+      });
+
+      const assigned = await assignShipmentToTrip(shipment.id, trip.id);
+      expect(assigned.success).toBe(true);
+
+      const inTransit = await prisma.shipment.findUniqueOrThrow({ where: { id: shipment.id } });
+      expect(inTransit.status).toBe("IN_TRANSIT");
+      expect(inTransit.pickupDate).not.toBeNull();
+
+      const priced = await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } });
+      expect(Number(priced.totalCost)).toBe(125.5);
+
+      const completed = await updateTripStatus(trip.id, "COMPLETED");
+      expect(completed.success).toBe(true);
+
+      const delivered = await prisma.shipment.findUniqueOrThrow({ where: { id: shipment.id } });
+      const finishedTrip = await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } });
+      expect(delivered.status).toBe("DELIVERED");
+      expect(delivered.deliveryDate).not.toBeNull();
+      expect(finishedTrip.status).toBe("COMPLETED");
+      expect(finishedTrip.dateEnd).not.toBeNull();
+      expect(Number(finishedTrip.totalCost)).toBe(125.5);
+
+      const cancelled = await updateShipmentStatus(shipment.id, "CANCELLED");
+      expect(cancelled.success).toBe(false);
+    } finally {
+      await cleanup({ users: [driverUserId, clientUserId], vehicles: vehicleId ? [vehicleId] : [], trips: tripId ? [tripId] : [] });
+    }
+  });
+});
+
+describe("trip scheduling", () => {
+  it("refuses a second assignment when the driver already has an open-ended trip", async () => {
+    const id = stamp();
+    const driverUserId = `test-driver-${id}`;
+    let vehicleId = "";
+    let extraVehicleId = "";
+    const tripIds: string[] = [];
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: driverUserId,
+          name: "Busy Driver",
+          username: `busy-${id}`,
+          password: "clerk_managed",
+          role: "DRIVER",
+        },
+      });
+      const driver = await prisma.driverProfile.create({
+        data: {
+          userId: driverUserId,
+          licenseNumber: `LIC-${id}`,
+          status: "ACTIVE",
+        },
+      });
+      const vehicle = await prisma.vehicle.create({
+        data: {
+          plateNumber: `AAA-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "A",
+          status: "ACTIVE",
+        },
+      });
+      vehicleId = vehicle.id;
+      const otherVehicle = await prisma.vehicle.create({
+        data: {
+          plateNumber: `BBB-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "B",
+          status: "ACTIVE",
+        },
+      });
+      extraVehicleId = otherVehicle.id;
+      const openTrip = await prisma.trip.create({
+        data: {
+          driverId: driver.id,
+          vehicleId: vehicle.id,
+          departure: "City",
+          destination: "Depot",
+          dateStart: new Date("2026-04-01T08:00:00.000Z"),
+          dateEnd: null,
+          status: "PLANNED",
+        },
+      });
+      tripIds.push(openTrip.id);
+
+      const blocked = await createTrip(state, {
+        driverId: driver.id,
+        vehicleId: otherVehicle.id,
+        departure: `Later ${id}`,
+        destination: "Airport",
+        dateStart: new Date("2026-04-10T08:00:00.000Z"),
+        dateEnd: new Date("2026-04-11T08:00:00.000Z"),
+      });
+
+      expect(blocked.success).toBe(false);
+      expect(String(blocked.error)).toContain("already assigned");
+
+      const suggestions = await getSmartDriverSuggestions(new Date("2026-04-10T08:00:00.000Z"), new Date("2026-04-11T08:00:00.000Z"));
+      const suggestion = suggestions.find((driverSuggestion) => driverSuggestion.id === driver.id);
+      expect(suggestion?.availabilityStatus).toBe("Unavailable");
+    } finally {
+      await cleanup({
+        users: [driverUserId],
+        vehicles: [vehicleId, extraVehicleId].filter(Boolean),
+        trips: tripIds,
+      });
+    }
+  });
+});
+
+describe("user roles", () => {
+  it("refuses to change a client role while shipments still exist", async () => {
+    const id = stamp();
+    const clientUserId = `test-client-${id}`;
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: clientUserId,
+          name: "Shipping Client",
+          username: `shipper-${id}`,
+          password: "clerk_managed",
+          role: "CLIENT",
+        },
+      });
+      const client = await prisma.clientProfile.create({
+        data: {
+          userId: clientUserId,
+          companyName: `Keep ${id}`,
+          address: "2 Test Street",
+        },
+      });
+      await prisma.shipment.create({
+        data: {
+          clientId: client.id,
+          trackingNumber: `KEEP-${id}`,
+          description: "Do not delete",
+          price: 10,
+          pickupAddress: "A",
+          deliveryAddress: "B",
+          status: "PENDING",
+        },
+      });
+
+      const result = await updateUser(state, {
+        id: clientUserId,
+        name: "Shipping Client",
+        role: "ADMIN",
+        email: null,
+        username: `shipper-${id}`,
+        phone: null,
+        image: null,
+      });
+
+      expect(result.success).toBe(false);
+      expect(String(result.error)).toContain("shipments");
+
+      const stillClient = await prisma.user.findUniqueOrThrow({ where: { id: clientUserId } });
+      const stillThere = await prisma.shipment.count({ where: { clientId: client.id } });
+      expect(stillClient.role).toBe("CLIENT");
+      expect(stillThere).toBe(1);
+      expect(createUser).not.toHaveBeenCalled();
+    } finally {
+      await cleanup({ users: [clientUserId] });
+    }
+  });
+
+  it("shows the same password that was stored when a user is created without an email", async () => {
+    createUser.mockResolvedValue({
+      id: `clerk-${stamp()}`,
+      username: "temp-user",
+    });
+
+    const result = await inviteUser({
+      name: "Temp User",
+      username: `temp-${stamp()}`,
+      role: "ADMIN",
+    });
+
+    expect(result.success).toBe(true);
+    const sentPassword = createUser.mock.calls[0][0].password as string;
+    expect(result.message).toContain(sentPassword);
+    expect(result.message).not.toContain("password1234");
+
+    if (result.userId) {
+      await prisma.user.deleteMany({ where: { id: result.userId } });
+    }
+  });
+
+  it("blocks a non-admin from inviting users", async () => {
+    auth.mockResolvedValue({
+      userId: "test-client",
+      sessionClaims: { metadata: { role: "client" } },
+    });
+
+    const result = await inviteUser({
+      name: "Should Fail",
+      username: `nope-${stamp()}`,
+      role: "ADMIN",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain("admin");
+    expect(createUser).not.toHaveBeenCalled();
+  });
+});

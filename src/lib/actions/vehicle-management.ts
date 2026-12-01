@@ -99,6 +99,22 @@ export async function updateVehicle(currentState: CurrentState, formData: Vehicl
       }
     }
 
+    // The status menu refuses this. The edit form has its own status list and used to skip the check.
+    if (formData.status && formData.status !== "ACTIVE" && formData.status !== existing.status) {
+      const openTrips = await prisma.trip.count({
+        where: {
+          vehicleId: formData.id,
+          status: { in: ["PLANNED", "ONGOING"] },
+        },
+      });
+      if (openTrips > 0) {
+        return {
+          success: false,
+          error: "This vehicle is assigned to a planned or ongoing trip. Finish or reassign that trip before changing its status.",
+        };
+      }
+    }
+
     const updateData: any = {};
 
     if (formData.plateNumber !== undefined) updateData.plateNumber = formData.plateNumber;
@@ -145,8 +161,7 @@ export async function deleteVehicle(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No vehicle ID provided");
-    return false;
+    return { success: false, error: "No vehicle was selected" };
   }
 
   try {
@@ -167,23 +182,30 @@ export async function deleteVehicle(formData: FormData) {
     });
 
     if (!vehicle) {
-      console.error("Vehicle not found");
-      return false;
+      return { success: false, error: "Vehicle not found" };
     }
 
     if (vehicle.trips.length > 0) {
-      console.error("Cannot delete vehicle with active or planned trips");
-      return false;
+      return {
+        success: false,
+        error: "This vehicle is on a planned or ongoing trip. Finish or reassign that trip first.",
+      };
     }
 
     await prisma.vehicle.delete({
       where: { id },
     });
 
-    return true;
+    return { success: true };
   } catch (error: any) {
     console.error("Error deleting vehicle:", error);
-    return false;
+    if (error?.code === "P2003" || error?.code === "P2014") {
+      return {
+        success: false,
+        error: "This vehicle is still linked to older trips. Those trips have to stay, so the vehicle cannot be deleted.",
+      };
+    }
+    return { success: false, error: error.message || "Failed to delete vehicle" };
   }
 }
 
@@ -202,6 +224,21 @@ export async function updateVehicleStatus(vehicleId: string, status: "ACTIVE" | 
         success: false,
         error: "Vehicle not found",
       };
+    }
+
+    if (status !== "ACTIVE") {
+      const openTrips = await prisma.trip.count({
+        where: {
+          vehicleId,
+          status: { in: ["PLANNED", "ONGOING"] },
+        },
+      });
+      if (openTrips > 0) {
+        return {
+          success: false,
+          error: "This vehicle is assigned to a planned or ongoing trip. Finish or reassign that trip before changing its status.",
+        };
+      }
     }
 
     await prisma.vehicle.update({

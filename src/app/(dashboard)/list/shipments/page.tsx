@@ -1,8 +1,7 @@
-import { requireRole } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
-import { Package, Clock, Truck, CheckCircle, XCircle } from "lucide-react";
+import { Package, Clock, Truck, CheckCircle, XCircle, ClipboardList } from "lucide-react";
 import { ITEMS_PER_PAGE } from "@/lib/settings";
 import { ShipmentsTable } from "@/components/admin/tables/ShipmentsTable";
 import { TableColumn } from "@/components/admin/tables/Table";
@@ -12,6 +11,7 @@ import { Prisma } from "@prisma/client";
 import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 
 type Shipment = {
   id: string;
@@ -35,7 +35,6 @@ type Shipment = {
     user: {
       id: string;
       name: string;
-      email: string;
     };
   };
   trip: {
@@ -168,8 +167,8 @@ export default async function ShipmentsPage({ searchParams }: Props) {
   }
 
   const resolvedParams = await searchParams;
-  const { page, search, status, priority, sort, order, clientId } = resolvedParams;
-  const pageNumber = page ? Number(page) : 1;
+  const { page, search, status, priority, sort, order, clientId, tripId } = resolvedParams;
+  const pageNumber = listPage(page);
 
   // Build query conditions
   const query: Prisma.ShipmentWhereInput = {};
@@ -189,6 +188,10 @@ export default async function ShipmentsPage({ searchParams }: Props) {
     };
   }
 
+  if (tripId) {
+    query.tripId = tripId;
+  }
+
   if (search) {
     query.OR = [
       { trackingNumber: { contains: search, mode: "insensitive" } },
@@ -199,12 +202,14 @@ export default async function ShipmentsPage({ searchParams }: Props) {
     ];
   }
 
-  if (status && status !== "ALL") {
-    query.status = status as "PENDING" | "ASSIGNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
+  const shipmentStatus = oneOf(status, ["PENDING", "ASSIGNED", "IN_TRANSIT", "DELIVERED", "CANCELLED"] as const);
+  if (shipmentStatus) {
+    query.status = shipmentStatus;
   }
 
-  if (priority && priority !== "ALL") {
-    query.priority = priority as "LOW" | "NORMAL" | "HIGH" | "URGENT";
+  const shipmentPriority = oneOf(priority, ["LOW", "NORMAL", "HIGH", "URGENT"] as const);
+  if (shipmentPriority) {
+    query.priority = shipmentPriority;
   }
 
   // Build orderBy
@@ -231,12 +236,16 @@ export default async function ShipmentsPage({ searchParams }: Props) {
       driverId: driverProfile.id,
     };
   }
+  if (tripId) {
+    statsQuery.tripId = tripId;
+  }
 
   // Fetch stats and shipments
-  const [totalShipments, pendingShipments, inTransitShipments, deliveredShipments, cancelledShipments, shipmentsData, count, clients, trips] =
+  const [totalShipments, pendingShipments, assignedShipments, inTransitShipments, deliveredShipments, cancelledShipments, shipmentsData, count, clients, trips] =
     await Promise.all([
       prisma.shipment.count({ where: statsQuery }),
       prisma.shipment.count({ where: { ...statsQuery, status: "PENDING" } }),
+      prisma.shipment.count({ where: { ...statsQuery, status: "ASSIGNED" } }),
       prisma.shipment.count({ where: { ...statsQuery, status: "IN_TRANSIT" } }),
       prisma.shipment.count({ where: { ...statsQuery, status: "DELIVERED" } }),
       prisma.shipment.count({ where: { ...statsQuery, status: "CANCELLED" } }),
@@ -247,8 +256,15 @@ export default async function ShipmentsPage({ searchParams }: Props) {
         orderBy,
         include: {
           client: {
-            include: {
-              user: true,
+            select: {
+              id: true,
+              companyName: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
             },
           },
           trip: {
@@ -267,7 +283,12 @@ export default async function ShipmentsPage({ searchParams }: Props) {
       isAdmin
         ? prisma.clientProfile.findMany({
             include: {
-              user: true,
+              user: {
+                select: {
+                  name: true,
+                  email: true,
+                },
+              },
             },
           })
         : Promise.resolve([]),
@@ -278,6 +299,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
               departure: true,
               destination: true,
               dateStart: true,
+              status: true,
             },
             orderBy: {
               dateStart: "desc",
@@ -285,6 +307,8 @@ export default async function ShipmentsPage({ searchParams }: Props) {
           })
         : Promise.resolve([]),
     ]);
+
+  redirectIfPagePastEnd("/list/shipments", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
 
   // Convert Decimal to number for serialization
   const serializedShipments = shipmentsData.map((shipment) => ({
@@ -311,6 +335,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
         departure: trip.departure,
         destination: trip.destination,
         dateStart: trip.dateStart,
+        status: trip.status,
       }))
     : [];
 
@@ -329,7 +354,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
 
       {/* Stats Cards - Only show for admins (drivers/clients have dashboards) */}
       {isAdmin && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <StatsCard
             title="Total Shipments"
             value={totalShipments.toString()}
@@ -339,6 +364,11 @@ export default async function ShipmentsPage({ searchParams }: Props) {
             title="Pending"
             value={pendingShipments.toString()}
             icon={Clock}
+          />
+          <StatsCard
+            title="Assigned"
+            value={assignedShipments.toString()}
+            icon={ClipboardList}
           />
           <StatsCard
             title="In Transit"
@@ -362,9 +392,9 @@ export default async function ShipmentsPage({ searchParams }: Props) {
       <div className="bg-white p-4 rounded-md flex-1">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">
+          <h2 className="hidden md:block text-lg font-semibold">
             {isAdmin ? "All Shipments" : isDriver ? "My Trip Shipments" : "My Shipments"}
-          </h1>
+          </h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder={
               isAdmin 
@@ -375,7 +405,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
             } />
             {isAdmin && (
               <div className="flex items-center gap-4 self-end">
-                <FormContainer table="shipments" type="create" relatedData={{ clients: clientsData, trips: tripsData }} />
+                <FormContainer table="shipments" type="create" relatedData={{ clients: clientsData, trips: tripsData }} initialOpen={resolvedParams.action === "create"} />
               </div>
             )}
           </div>

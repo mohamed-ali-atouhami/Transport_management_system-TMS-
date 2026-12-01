@@ -1,4 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 
 /**
  * Normalized role values - always lowercase
@@ -13,6 +15,37 @@ export async function getCurrentUserRole(): Promise<UserRole | undefined> {
   const { sessionClaims } = await auth();
   const role = (sessionClaims?.metadata as { role?: string })?.role;
   return typeof role === "string" ? (role.toLowerCase() as UserRole) : undefined;
+}
+
+/**
+ * Deactivation used to update only the database. Clerk still issued a session,
+ * and nothing on the request path read isActive, so the person kept working.
+ * Block them when a user row exists and is marked inactive. A missing row is
+ * left alone so a brand-new Clerk user can still reach onboarding.
+ */
+async function assertAccountActive() {
+  const { userId } = await auth();
+  if (!userId) return;
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true },
+  });
+
+  if (user && !user.isActive) {
+    throw new Error("This account is deactivated");
+  }
+}
+
+export async function redirectIfDeactivated() {
+  try {
+    await assertAccountActive();
+  } catch (error) {
+    if (error instanceof Error && error.message === "This account is deactivated") {
+      redirect("/account-disabled");
+    }
+    throw error;
+  }
 }
 
 /**
@@ -43,6 +76,7 @@ export function getRoleDashboardPath(role: UserRole): string {
  * Use in server components and API routes
  */
 export async function requireRole(requiredRole: UserRole): Promise<UserRole> {
+  await assertAccountActive();
   const userRole = await getCurrentUserRole();
   
   if (!userRole) {
@@ -60,6 +94,7 @@ export async function requireRole(requiredRole: UserRole): Promise<UserRole> {
  * Require any of the specified roles - throws if user doesn't have one
  */
 export async function requireAnyRole(requiredRoles: UserRole[]): Promise<UserRole> {
+  await assertAccountActive();
   const userRole = await getCurrentUserRole();
   
   if (!userRole) {

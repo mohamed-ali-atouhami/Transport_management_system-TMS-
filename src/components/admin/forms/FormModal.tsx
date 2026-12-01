@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { Loader, Plus, Trash2, Edit } from "lucide-react";
 import { deleteTrip } from "@/lib/actions/trip-management";
@@ -128,7 +128,17 @@ const formMap: Record<
   }>,
 };
 
-type DeleteFunction = (formData: FormData) => Promise<boolean>;
+type DeleteResult = boolean | { success: boolean; error?: string };
+type DeleteFunction = (formData: FormData) => Promise<DeleteResult>;
+
+function deleteSucceeded(result: DeleteResult) {
+  return result === true || (typeof result === "object" && result.success);
+}
+
+function deleteFailureMessage(result: DeleteResult, table: string) {
+  if (typeof result === "object" && result.error) return result.error;
+  return `Failed to delete ${table}`;
+}
 
 const deleteMap: Partial<Record<"trips" | "users" | "vehicles" | "shipments" | "expenses", DeleteFunction>> = {
   trips: deleteTrip,
@@ -138,122 +148,138 @@ const deleteMap: Partial<Record<"trips" | "users" | "vehicles" | "shipments" | "
   expenses: deleteExpense,
 };
 
-export default function FormModal({ table, type, data, id, relatedData, onSuccess }: FormContainerProps & { relatedData?: RelatedData; onSuccess?: () => void }) {
-  const [open, setOpen] = useState(false);
+export default function FormModal({ table, type, data, id, relatedData, onSuccess, initialOpen }: FormContainerProps & { relatedData?: RelatedData; onSuccess?: () => void }) {
+  const [open, setOpen] = useState(initialOpen ?? false);
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  // Closing used to update only React state. A refresh still saw ?action=create
+  // and opened a fresh wizard. Remember that this close already changed the URL.
+  const removedCreateAction = useRef(false);
+  const closedByUser = useRef(false);
 
-  const Form = () => {
-    const [isPending, startTransition] = useTransition();
+  useEffect(() => {
+    if (initialOpen && !closedByUser.current) setOpen(true);
+  }, [initialOpen]);
 
-    const handleDelete = async () => {
-      const formData = new FormData();
-      if (id) {
-        formData.append("id", String(id));
+  function setDialogOpen(next: boolean) {
+    closedByUser.current = !next;
+    setOpen(next);
+    if (next || typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("action") !== "create") return;
+    url.searchParams.delete("action");
+    const nextUrl = url.pathname + (url.searchParams.toString() ? `?${url.searchParams.toString()}` : "");
+    removedCreateAction.current = true;
+    router.replace(nextUrl, { scroll: false });
+  }
+
+  const handleDelete = async () => {
+    const formData = new FormData();
+    if (id) {
+      formData.append("id", String(id));
+    }
+
+    startTransition(async () => {
+      const deleteAction = deleteMap[table];
+      if (!deleteAction) {
+        toast.error(`Delete action not implemented for ${table}`);
+        return;
       }
-
-      startTransition(async () => {
-        const deleteAction = deleteMap[table];
-        if (!deleteAction) {
-          toast.error(`Delete action not implemented for ${table}`);
-          return;
+      const result = await deleteAction(formData);
+      if (deleteSucceeded(result)) {
+        toast.success(`${table} deleted successfully!`);
+        setDialogOpen(false);
+        if (onSuccess) {
+          onSuccess();
+        } else if (!removedCreateAction.current) {
+          router.refresh();
         }
-        const success = await deleteAction(formData);
-        if (success) {
-          toast.success(`${table} deleted successfully!`);
-          setOpen(false);
-          if (onSuccess) {
-            onSuccess();
-          } else {
-            router.refresh();
-          }
-        } else {
-          toast.error(`Failed to delete ${table}!`);
-        }
-      });
-    };
-
-    return type === "delete" && id ? (
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogTrigger asChild>
-          <Button variant="ghost" size="sm" className="w-full justify-start">
-            <Trash2 className="mr-2 h-4 w-4 text-red-500" />
-             <span className="text-red-500 font-medium">Delete</span>
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent className="max-w-sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete the {table} from our servers.
-          </AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {isPending ? "Deleting..." : "Continue"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    ) : type === "create" || type === "edit" ? (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={table === "trips" && type === "create" ? "max-w-5xl max-h-[95vh] overflow-y-auto" : "max-w-3xl max-h-[90vh] overflow-y-auto"}>
-          {table === "trips" && type === "create" ? (
-            // Use wizard for trip creation
-            <>
-              <DialogHeader>
-                <DialogTitle></DialogTitle>
-                <DialogDescription></DialogDescription>
-              </DialogHeader>
-              <TripCreationWizard
-                setOpen={setOpen}
-                onSuccess={() => {
-                  if (onSuccess) {
-                    onSuccess();
-                  } else {
-                    router.refresh();
-                  }
-                }}
-              />
-            </>
-          ) : (
-            // Use regular form for editing or other tables
-            <>
-              <DialogHeader>
-                <DialogTitle>{type === "create" ? "Create" : "Edit"} {table.slice(0, -1)}</DialogTitle>
-                <DialogDescription></DialogDescription>
-              </DialogHeader>
-              {React.createElement(formMap[table], {
-                type,
-                data,
-                setOpen,
-                relatedData: relatedData,
-                onSuccess: onSuccess,
-              })}
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-    ) : null;
+        removedCreateAction.current = false;
+      } else {
+        toast.error(deleteFailureMessage(result, table));
+      }
+    });
   };
+
   return (
     <>
       {type !== "delete" && (
         <>
           {type === "create" ? (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => setDialogOpen(true)}>
               <Plus className=" h-4 w-4" />
               Create {table.slice(0, -1)}
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setOpen(true)}>
+            <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setDialogOpen(true)}>
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </Button>
           )}
         </>
       )}
-      <Form />
+      {type === "delete" && id ? (
+        <AlertDialog open={open} onOpenChange={setDialogOpen}>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="sm" className="w-full justify-start">
+              <Trash2 className="mr-2 h-4 w-4 text-red-500" />
+               <span className="text-red-500 font-medium">Delete</span>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="max-w-sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            </AlertDialogHeader>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this {table.endsWith("s") ? table.slice(0, -1) : table}.
+            </AlertDialogDescription>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} disabled={isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                {isPending ? "Deleting..." : "Continue"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : type === "create" || type === "edit" ? (
+        <Dialog open={open} onOpenChange={setDialogOpen}>
+          <DialogContent className={table === "trips" && type === "create" ? "max-w-5xl max-h-[95vh] overflow-y-auto" : "max-w-3xl max-h-[90vh] overflow-y-auto"}>
+            {table === "trips" && type === "create" ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle></DialogTitle>
+                  <DialogDescription></DialogDescription>
+                </DialogHeader>
+                <TripCreationWizard
+                  setOpen={setDialogOpen}
+                  onSuccess={() => {
+                    if (onSuccess) {
+                      onSuccess();
+                    } else if (!removedCreateAction.current) {
+                      router.refresh();
+                    }
+                    removedCreateAction.current = false;
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <DialogHeader>
+                  <DialogTitle>{type === "create" ? "Create" : "Edit"} {table.slice(0, -1)}</DialogTitle>
+                  <DialogDescription></DialogDescription>
+                </DialogHeader>
+                {React.createElement(formMap[table], {
+                  type,
+                  data,
+                  setOpen: setDialogOpen,
+                  relatedData: relatedData,
+                  onSuccess: onSuccess,
+                })}
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </>
   );
 }

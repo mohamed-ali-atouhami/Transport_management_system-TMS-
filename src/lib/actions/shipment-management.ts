@@ -4,7 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { ShipmentSchema, ClientShipmentRequestSchema } from "@/lib/FormValidationSchema";
 import { auth } from "@clerk/nextjs/server";
-import { createNotification } from "@/lib/actions/notification-management";
+import { createNotification } from "@/lib/create-notification";
+import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
+import {
+  canTransitionShipmentStatus,
+  resolveShipmentStatus,
+  statusForNewShipment,
+} from "@/lib/shipment-status";
 
 // ==================== Types ====================
 
@@ -18,7 +24,16 @@ type CurrentState = {
 // ==================== Create Shipment ====================
 
 export async function createShipment(currentState: CurrentState, formData: ShipmentSchema) {
-  if (!formData || !formData.clientId || !formData.trackingNumber || !formData.description || !formData.price || !formData.pickupAddress || !formData.deliveryAddress) {
+  if (
+    !formData ||
+    !formData.clientId ||
+    !formData.trackingNumber ||
+    !formData.description ||
+    formData.price === undefined ||
+    formData.price === null ||
+    !formData.pickupAddress ||
+    !formData.deliveryAddress
+  ) {
     console.error('Invalid form data received:', formData);
     return { success: false, error: 'Missing required fields' };
   }
@@ -51,7 +66,9 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
       };
     }
 
-    // Validate trip if provided
+    // The trip decides the starting status. The form status is not trusted,
+    // because it lists every status and would let a new shipment be created as delivered.
+    let tripStatus: string | null = null;
     if (formData.tripId) {
       const trip = await prisma.trip.findUnique({
         where: { id: formData.tripId },
@@ -63,6 +80,15 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
           error: "Trip not found",
         };
       }
+      tripStatus = trip.status;
+    }
+
+    const initialStatus = statusForNewShipment(tripStatus);
+    if (initialStatus.error) {
+      return {
+        success: false,
+        error: initialStatus.error,
+      };
     }
 
     const shipment = await prisma.shipment.create({
@@ -77,11 +103,18 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
         pickupAddress: formData.pickupAddress,
         deliveryAddress: formData.deliveryAddress,
         priority: formData.priority || "NORMAL",
-        status: formData.status || "PENDING",
-        pickupDate: formData.pickupDate || null,
+        status: initialStatus.status,
+        pickupDate:
+          initialStatus.status === "IN_TRANSIT"
+            ? formData.pickupDate || new Date()
+            : formData.pickupDate || null,
         deliveryDate: formData.deliveryDate || null,
       },
     });
+
+    if (shipment.tripId) {
+      await syncTripTotalCost(shipment.tripId);
+    }
 
     // Notify client about shipment creation
     await createNotification({
@@ -91,6 +124,8 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
       type: "SHIPMENT",
       link: `/list/shipments/${shipment.id}`,
     });
+
+    revalidateTransportData();
 
     return {
       success: true,
@@ -164,18 +199,32 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
       }
     }
 
-    // Validate trip if provided
-    if (processedFormData.tripId !== undefined && processedFormData.tripId !== null) {
-      const trip = await prisma.trip.findUnique({
-        where: { id: processedFormData.tripId },
-      });
+    const nextTripId =
+      processedFormData.tripId !== undefined ? processedFormData.tripId : existingShipment.tripId;
+    const trip = nextTripId
+      ? await prisma.trip.findUnique({
+          where: { id: nextTripId },
+        })
+      : null;
 
-      if (!trip) {
-        return {
-          success: false,
-          error: "Trip not found",
-        };
-      }
+    if (nextTripId && !trip) {
+      return {
+        success: false,
+        error: "Trip not found",
+      };
+    }
+
+    const resolvedStatus = resolveShipmentStatus({
+      currentStatus: existingShipment.status,
+      requestedStatus: processedFormData.status || existingShipment.status,
+      nextTripStatus: trip?.status ?? null,
+    });
+
+    if (resolvedStatus.error) {
+      return {
+        success: false,
+        error: resolvedStatus.error,
+      };
     }
 
     // Check if tracking number is being changed and if it already exists
@@ -204,17 +253,28 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
     if (processedFormData.pickupAddress) updateData.pickupAddress = processedFormData.pickupAddress;
     if (processedFormData.deliveryAddress) updateData.deliveryAddress = processedFormData.deliveryAddress;
     if (processedFormData.priority) updateData.priority = processedFormData.priority;
-    if (processedFormData.status) updateData.status = processedFormData.status;
+    updateData.status = resolvedStatus.status;
     if (processedFormData.pickupDate !== undefined) updateData.pickupDate = processedFormData.pickupDate;
     if (processedFormData.deliveryDate !== undefined) updateData.deliveryDate = processedFormData.deliveryDate;
+    if (resolvedStatus.status === "IN_TRANSIT" && !updateData.pickupDate && !existingShipment.pickupDate) {
+      updateData.pickupDate = new Date();
+    }
+    if (resolvedStatus.status === "DELIVERED" && !updateData.deliveryDate && !existingShipment.deliveryDate) {
+      updateData.deliveryDate = new Date();
+    }
 
     // Check if status is changing
-    const statusChanged = processedFormData.status && processedFormData.status !== existingShipment.status;
+    const statusChanged = resolvedStatus.status !== existingShipment.status;
 
     await prisma.shipment.update({
       where: { id: processedFormData.id },
       data: updateData,
     });
+
+    await syncTripTotalCost(existingShipment.tripId);
+    if (nextTripId !== existingShipment.tripId) {
+      await syncTripTotalCost(nextTripId);
+    }
 
     // Notify client if status changed
     if (statusChanged) {
@@ -233,9 +293,9 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
 
       if (updatedShipment) {
         let title = "Shipment Status Updated";
-        let message = `Shipment ${updatedShipment.trackingNumber} is now ${processedFormData.status}`;
+        let message = `Shipment ${updatedShipment.trackingNumber} is now ${resolvedStatus.status}`;
 
-        if (processedFormData.status === "DELIVERED") {
+        if (resolvedStatus.status === "DELIVERED") {
           title = "Shipment Delivered";
           message = `Your shipment ${updatedShipment.trackingNumber} has been delivered`;
         }
@@ -249,6 +309,8 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
         });
       }
     }
+
+    revalidateTransportData();
 
     return {
       success: true,
@@ -269,8 +331,7 @@ export async function deleteShipment(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No shipment ID provided");
-    return false;
+    return { success: false, error: "No shipment was selected" };
   }
 
   try {
@@ -281,24 +342,28 @@ export async function deleteShipment(formData: FormData) {
     });
 
     if (!shipment) {
-      console.error("Shipment not found");
-      return false;
+      return { success: false, error: "Shipment not found" };
     }
 
     // Only allow deletion of pending or cancelled shipments
     if (shipment.status !== "PENDING" && shipment.status !== "CANCELLED") {
-      console.error("Cannot delete shipment that is not pending or cancelled");
-      return false;
+      return {
+        success: false,
+        error: "Only a pending or cancelled shipment can be deleted.",
+      };
     }
 
     await prisma.shipment.delete({
       where: { id },
     });
 
-    return true;
+    await syncTripTotalCost(shipment.tripId);
+    revalidateTransportData();
+
+    return { success: true };
   } catch (error: any) {
     console.error("Error deleting shipment:", error);
-    return false;
+    return { success: false, error: error.message || "Failed to delete shipment" };
   }
 }
 
@@ -319,23 +384,38 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
       };
     }
 
-    // Validate status transition
-    const validTransitions: Record<string, string[]> = {
-      PENDING: ["ASSIGNED", "CANCELLED"],
-      ASSIGNED: ["IN_TRANSIT", "CANCELLED"],
-      IN_TRANSIT: ["DELIVERED", "CANCELLED"],
-      DELIVERED: [],
-      CANCELLED: [],
-    };
-
-    if (!validTransitions[shipment.status].includes(status)) {
+    if (!canTransitionShipmentStatus(shipment.status, status) || shipment.status === status) {
       return {
         success: false,
         error: `Cannot change status from ${shipment.status} to ${status}`,
       };
     }
 
+    if ((status === "ASSIGNED" || status === "IN_TRANSIT" || status === "DELIVERED") && !shipment.tripId) {
+      return {
+        success: false,
+        error: "Assign a trip before moving this shipment past pending",
+      };
+    }
+
+    if (status === "IN_TRANSIT") {
+      const trip = await prisma.trip.findUnique({
+        where: { id: shipment.tripId! },
+        select: { status: true },
+      });
+      if (trip?.status !== "ONGOING") {
+        return {
+          success: false,
+          error: "Start the trip before marking the shipment in transit",
+        };
+      }
+    }
+
     const updateData: any = { status };
+
+    if (status === "IN_TRANSIT" && !shipment.pickupDate) {
+      updateData.pickupDate = new Date();
+    }
 
     // If delivering shipment, set delivery date if not set
     if (status === "DELIVERED" && !shipment.deliveryDate) {
@@ -346,6 +426,8 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
       where: { id: shipmentId },
       data: updateData,
     });
+
+    await syncTripTotalCost(shipment.tripId);
 
     // Notify client about status change
     const updatedShipment = await prisma.shipment.findUnique({
@@ -378,6 +460,8 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
         link: `/list/shipments/${shipmentId}`,
       });
     }
+
+    revalidateTransportData();
 
     return {
       success: true,
@@ -484,6 +568,23 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
       link: `/list/shipments/${shipment.id}`,
     });
 
+    const admins = await prisma.user.findMany({
+      where: { role: "ADMIN", isActive: true },
+      select: { id: true },
+    });
+
+    for (const admin of admins) {
+      await createNotification({
+        userId: admin.id,
+        title: "New Shipment Request",
+        message: `${clientProfile.user.name} requested shipment ${shipment.trackingNumber}`,
+        type: "SHIPMENT",
+        link: `/list/shipments/${shipment.id}`,
+      });
+    }
+
+    revalidateTransportData();
+
     return {
       success: true,
       error: false,
@@ -545,26 +646,23 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
       };
     }
 
-    // Use transaction to ensure data consistency
+    // A shipment put on a trip that is already moving must enter IN_TRANSIT.
+    // Leaving it ASSIGNED means trip completion never marks it delivered.
+    const assignedStatus = trip.status === "ONGOING" ? "IN_TRANSIT" : "ASSIGNED";
+
     await prisma.$transaction(async (tx) => {
-      // Update shipment: assign to trip and change status to ASSIGNED
       await tx.shipment.update({
         where: { id: shipmentId },
         data: {
           tripId: tripId,
-          status: "ASSIGNED",
+          status: assignedStatus,
+          ...(assignedStatus === "IN_TRANSIT" && !shipment.pickupDate
+            ? { pickupDate: new Date() }
+            : {}),
         },
       });
 
-      // Update trip total cost (add shipment price)
-      await tx.trip.update({
-        where: { id: tripId },
-        data: {
-          totalCost: {
-            increment: Number(shipment.price),
-          },
-        },
-      });
+      await syncTripTotalCost(tripId, tx);
     });
 
     // Notify client about shipment assignment
@@ -590,6 +688,8 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
         link: `/list/shipments/${shipmentId}`,
       });
     }
+
+    revalidateTransportData();
 
     return {
       success: true,

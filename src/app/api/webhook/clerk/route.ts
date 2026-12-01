@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Webhook } from "svix";
-import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 
 type ClerkEvent = {
@@ -112,25 +111,17 @@ async function handleUserCreated(userData: any) {
 }
 
 /**
- * Handle user.updated event - Clear requiresPasswordChange flag when password is enabled
+ * Handle user.updated event - sync role changes into Prisma.
  */
 async function handleUserUpdated(userData: any) {
   try {
     const userId: string | undefined = userData?.id;
-    // Heuristic: if the user has password enabled, clear the requiresPasswordChange flag
-    const passwordEnabled: boolean | undefined = userData?.password_enabled;
 
-    if (userId && passwordEnabled) {
-      const clerk = await clerkClient();
-      await clerk.users.updateUserMetadata(userId, {
-        publicMetadata: {
-          requiresPasswordChange: false,
-        },
-      });
-      console.log(`user.updated: Cleared requiresPasswordChange for user ${userId}`);
-    }
+    // Do not clear requiresPasswordChange here. Invited users are created with
+    // a password already enabled, so this event fires immediately and used to
+    // remove the flag before they ever signed in.
 
-    // Also sync role changes to Prisma if role was updated
+    // Sync role changes to Prisma if role was updated
     const roleMetadata = userData.public_metadata?.role;
     if (userId && roleMetadata) {
       const normalizedRole = String(roleMetadata).toUpperCase();

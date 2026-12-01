@@ -1,10 +1,9 @@
 "use server";
 
-import { clerkClient } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { UserSchema } from "@/lib/FormValidationSchema";
-import { auth } from "@clerk/nextjs/server";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
 
 // ==================== Types ====================
@@ -13,6 +12,41 @@ type CurrentState = {
   success: boolean;
   error: boolean | string;
 };
+
+/**
+ * Changing a client to another role deletes ClientProfile, and shipments
+ * cascade-delete with it. Changing a driver deletes DriverProfile, which
+ * fails or orphans trips. Block the change while those records exist.
+ */
+async function getRoleChangeBlockReason(
+  userId: string,
+  oldRole: string,
+  newRole: string
+): Promise<string | null> {
+  if (oldRole === newRole) return null;
+
+  if (oldRole === "DRIVER") {
+    const profile = await prisma.driverProfile.findUnique({
+      where: { userId },
+      include: { _count: { select: { trips: true } } },
+    });
+    if (profile && profile._count.trips > 0) {
+      return "Cannot change this role yet. The driver still has trips. Reassign those trips first.";
+    }
+  }
+
+  if (oldRole === "CLIENT") {
+    const profile = await prisma.clientProfile.findUnique({
+      where: { userId },
+      include: { _count: { select: { shipments: true } } },
+    });
+    if (profile && profile._count.shipments > 0) {
+      return "Cannot change this role yet. The client still has shipments, and removing the client profile would delete them.";
+    }
+  }
+
+  return null;
+}
 
 // ==================== Update User ====================
 
@@ -26,6 +60,28 @@ export async function updateUser(currentState: CurrentState, formData: UserSchem
     await requireRole("admin");
 
     const { id: userId, ...updateData } = formData;
+
+    const currentUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (updateData.role && currentUser?.role && updateData.role !== currentUser.role) {
+      const blockReason = await getRoleChangeBlockReason(userId, currentUser.role, updateData.role);
+      if (blockReason) {
+        return { success: false, error: blockReason };
+      }
+    }
+
+    // The form marks these as required, but the schema left them optional, so the role
+    // was saved and the profile was never created. The dashboard then had nobody to load.
+    if (updateData.role === "DRIVER" && !updateData.licenseNumber?.trim()) {
+      return { success: false, error: "A license number is required for a driver." };
+    }
+    if (updateData.role === "CLIENT" && (!updateData.companyName?.trim() || !updateData.address?.trim())) {
+      return { success: false, error: "A company name and address are required for a client." };
+    }
+
     const clerk = await clerkClient();
     const clerkUpdate: any = {};
 
@@ -48,8 +104,22 @@ export async function updateUser(currentState: CurrentState, formData: UserSchem
       }
     }
 
+    if (updateData.username !== undefined && !updateData.username?.trim()) {
+      const email = updateData.email?.trim() || "";
+      if (!email) {
+        return {
+          success: false,
+          error: "Keep a username or an email. Removing both leaves this user with no way to sign in.",
+        };
+      }
+    }
+
     if (updateData.role) {
+      // updateUser replaces publicMetadata. Sending only the role used to erase
+      // requiresPasswordChange and any other keys stored on the account.
+      const existingClerkUser = await clerk.users.getUser(userId);
       clerkUpdate.publicMetadata = {
+        ...existingClerkUser.publicMetadata,
         role: updateData.role.toLowerCase(),
       };
     }
@@ -68,12 +138,6 @@ export async function updateUser(currentState: CurrentState, formData: UserSchem
         console.error("Error fetching updated username:", error);
       }
     }
-
-    // Get current user to check role change
-    const currentUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
 
     const oldRole = currentUser?.role;
     const newRole = updateData.role;
@@ -186,20 +250,35 @@ export async function deleteUser(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No user ID provided");
-    return false;
+    return { success: false, error: "No user was selected" };
   }
 
   try {
     await requireRole("admin");
 
+    const { userId } = await auth();
+    if (userId === id) {
+      return { success: false, error: "You cannot delete your own account" };
+    }
+
     const user = await prisma.user.findUnique({
       where: { id },
+      include: {
+        driverProfile: {
+          include: { _count: { select: { trips: true } } },
+        },
+      },
     });
 
     if (!user) {
-      console.error("User not found");
-      return false;
+      return { success: false, error: "User not found" };
+    }
+
+    if (user.driverProfile && user.driverProfile._count.trips > 0) {
+      return {
+        success: false,
+        error: "This driver still has trips. Reassign those trips before deleting the user.",
+      };
     }
 
     // Delete from Prisma first
@@ -213,13 +292,22 @@ export async function deleteUser(formData: FormData) {
       await clerk.users.deleteUser(id);
     } catch (clerkError) {
       console.error("Error deleting user from Clerk:", clerkError);
-      // Continue even if Clerk deletion fails
+      return {
+        success: false,
+        error: "The user was removed from the database, but Clerk still has the account. Delete that account in Clerk.",
+      };
     }
 
-    return true;
+    return { success: true };
   } catch (error: any) {
     console.error("Error deleting user:", error);
-    return false;
+    if (error?.code === "P2003" || error?.code === "P2014") {
+      return {
+        success: false,
+        error: "This user still has records that must be removed first.",
+      };
+    }
+    return { success: false, error: error.message || "Failed to delete user" };
   }
 }
 
@@ -229,22 +317,30 @@ export async function deactivateUser(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No user ID provided");
-    return false;
+    return { success: false, error: "No user was selected" };
   }
 
   try {
     await requireRole("admin");
+
+    const { userId } = await auth();
+    if (userId === id) {
+      return { success: false, error: "You cannot deactivate your own account" };
+    }
 
     await prisma.user.update({
       where: { id },
       data: { isActive: false },
     });
 
-    return true;
+    // The database flag alone does not stop Clerk from signing the user in.
+    const clerk = await clerkClient();
+    await clerk.users.banUser(id);
+
+    return { success: true };
   } catch (error: any) {
     console.error("Error deactivating user:", error);
-    return false;
+    return { success: false, error: error.message || "Failed to deactivate user" };
   }
 }
 
@@ -254,22 +350,32 @@ export async function activateUser(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No user ID provided");
-    return false;
+    return { success: false, error: "No user was selected" };
   }
 
   try {
     await requireRole("admin");
+
+    const clerk = await clerkClient();
+    try {
+      await clerk.users.unbanUser(id);
+    } catch (clerkError: any) {
+      const message = String(clerkError?.errors?.[0]?.message || clerkError?.message || "");
+      // A user who was never banned is already allowed to sign in.
+      if (!/not banned|unban/i.test(message)) {
+        throw clerkError;
+      }
+    }
 
     await prisma.user.update({
       where: { id },
       data: { isActive: true },
     });
 
-    return true;
+    return { success: true };
   } catch (error: any) {
     console.error("Error activating user:", error);
-    return false;
+    return { success: false, error: error.message || "Failed to activate user" };
   }
 }
 
@@ -292,14 +398,18 @@ type InviteUserInput = {
 
 export async function inviteUser(input: InviteUserInput) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    await requireRole("admin");
 
     // Validate username is provided
     if (!input.username || input.username.trim().length === 0) {
       throw new Error("Username is required");
+    }
+
+    if (input.role === "DRIVER" && !input.licenseNumber?.trim()) {
+      return { success: false, message: "A license number is required for a driver." };
+    }
+    if (input.role === "CLIENT" && (!input.companyName?.trim() || !input.address?.trim())) {
+      return { success: false, message: "A company name and address are required for a client." };
     }
 
     // Use default password if email is not provided, otherwise generate temporary password
@@ -364,7 +474,16 @@ export async function inviteUser(input: InviteUserInput) {
 
     // Only send email if email is provided
     if (input.email && input.email.trim().length > 0) {
-      await sendTemporaryPasswordEmail(input.email, input.name, password);
+      try {
+        await sendTemporaryPasswordEmail(input.email, input.name, password);
+      } catch (emailError) {
+        console.error("Invite succeeded but the welcome email failed:", emailError);
+        return {
+          success: true,
+          message: `User ${input.name} was created, but the welcome email could not be sent. Temporary password: ${password}. They must change it on first sign-in.`,
+          userId: clerkUser.id,
+        };
+      }
       return {
         success: true,
         message: `User ${input.name} has been invited successfully. They will receive an email with their temporary password.`,
@@ -373,7 +492,7 @@ export async function inviteUser(input: InviteUserInput) {
     } else {
       return {
         success: true,
-        message: `User ${input.name} has been created successfully. Default password: password1234. They will be required to change it on first login.`,
+        message: `User ${input.name} has been created successfully. Default password: ${password}. They will be required to change it on first login.`,
         userId: clerkUser.id,
       };
     }
@@ -419,10 +538,7 @@ type AssignUserRoleInput = {
 
 export async function assignUserRole(input: AssignUserRoleInput) {
   try {
-    const { userId: adminId } = await auth();
-    if (!adminId) {
-      throw new Error("Unauthorized");
-    }
+    await requireRole("admin");
 
     const clerk = await clerkClient();
 
@@ -437,17 +553,31 @@ export async function assignUserRole(input: AssignUserRoleInput) {
 
     const normalizedRole = input.role.toLowerCase();
 
-    await clerk.users.updateUserMetadata(target.id, {
-      publicMetadata: {
-        role: normalizedRole,
-      },
-    });
-
     const existing = await prisma.user.findUnique({ where: { id: target.id } });
     const fullName = [target.firstName, target.lastName].filter(Boolean).join(" ") || target.username || "User";
     const email = target.emailAddresses?.[0]?.emailAddress || null;
 
     const oldRole = existing?.role;
+
+    if (existing && oldRole && input.role !== oldRole) {
+      const blockReason = await getRoleChangeBlockReason(target.id, oldRole, input.role);
+      if (blockReason) {
+        return { success: false, message: blockReason };
+      }
+    }
+
+    if (input.role === "DRIVER" && !input.licenseNumber?.trim()) {
+      return { success: false, message: "A license number is required for a driver." };
+    }
+    if (input.role === "CLIENT" && (!input.companyName?.trim() || !input.address?.trim())) {
+      return { success: false, message: "A company name and address are required for a client." };
+    }
+
+    await clerk.users.updateUserMetadata(target.id, {
+      publicMetadata: {
+        role: normalizedRole,
+      },
+    });
 
     // If role is changing, delete the old profile
     if (existing && oldRole && input.role !== oldRole) {

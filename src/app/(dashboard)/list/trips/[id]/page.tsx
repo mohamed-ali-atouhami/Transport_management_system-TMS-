@@ -28,6 +28,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Separator } from "@/components/ui/separator";
 import TripStatusActions from "@/components/driver/TripStatusActions";
 import IssueReportForm from "@/components/driver/IssueReportForm";
+import LocalDateTime from "@/components/LocalDateTime";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -142,6 +143,8 @@ export default async function TripDetailPage({ params }: Props) {
     select: { role: true },
   });
 
+  let clientProfileId: string | null = null;
+
   if (user?.role === "DRIVER") {
     const driverProfile = await prisma.driverProfile.findUnique({
       where: { userId },
@@ -153,13 +156,18 @@ export default async function TripDetailPage({ params }: Props) {
     const clientProfile = await prisma.clientProfile.findUnique({
       where: { userId },
     });
-    if (clientProfile && !trip.shipments.some((s) => s.clientId === clientProfile.id)) {
+    if (!clientProfile || !trip.shipments.some((s) => s.clientId === clientProfile.id)) {
       redirect("/client");
     }
+    clientProfileId = clientProfile.id;
   }
 
   const isAdmin = user?.role === "ADMIN";
   const isDriver = user?.role === "DRIVER";
+  const isClient = user?.role === "CLIENT";
+  const visibleShipments = isClient
+    ? trip.shipments.filter((shipment) => shipment.clientId === clientProfileId)
+    : trip.shipments;
   const totalExpenses = trip.expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
 
   // Prepare related data for forms
@@ -262,12 +270,14 @@ export default async function TripDetailPage({ params }: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/list/expenses?tripId=${trip.id}`}>
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  View All Expenses
-                </Link>
-              </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem asChild>
+                  <Link href={`/list/expenses?tripId=${trip.id}`}>
+                    <DollarSign className="mr-2 h-4 w-4" />
+                    View All Expenses
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link href={`/list/shipments?tripId=${trip.id}`}>
                   <Package className="mr-2 h-4 w-4" />
@@ -323,16 +333,23 @@ export default async function TripDetailPage({ params }: Props) {
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Start Date</p>
                   <p className="font-medium">
-                    {format(new Date(trip.dateStart), "PPP p")}
+                    <LocalDateTime value={trip.dateStart} />
                   </p>
                 </div>
                 {trip.dateEnd && (
                   <div>
                     <p className="text-sm text-gray-600 mb-1">End Date</p>
                     <p className="font-medium">
-                      {format(new Date(trip.dateEnd), "PPP p")}
+                      <LocalDateTime value={trip.dateEnd} />
                     </p>
                   </div>
+                )}
+                {trip.dateEnd && new Date(trip.dateEnd) < new Date(trip.dateStart) && (
+                  <p className="text-sm text-amber-700 md:col-span-2">
+                    {isAdmin
+                      ? "The end date is before the start date. Edit the trip and set an end that comes after the start."
+                      : "The recorded end date is before the start date."}
+                  </p>
                 )}
                 {trip.estimatedDuration && (
                   <div>
@@ -369,16 +386,24 @@ export default async function TripDetailPage({ params }: Props) {
                 <div className="space-y-3">
                   <div>
                     <p className="font-semibold text-lg">{trip.driver.user.name}</p>
-                    <p className="text-sm text-gray-600">{trip.driver.user.email}</p>
-                    {trip.driver.user.phone && (
-                      <p className="text-sm text-gray-600">{trip.driver.user.phone}</p>
+                    {!isClient && (
+                      <>
+                        <p className="text-sm text-gray-600">{trip.driver.user.email}</p>
+                        {trip.driver.user.phone && (
+                          <p className="text-sm text-gray-600">{trip.driver.user.phone}</p>
+                        )}
+                      </>
                     )}
                   </div>
-                  <Separator />
-                  <div>
-                    <p className="text-sm text-gray-600">License Number</p>
-                    <p className="font-medium">{trip.driver.licenseNumber}</p>
-                  </div>
+                  {!isClient && (
+                    <>
+                      <Separator />
+                      <div>
+                        <p className="text-sm text-gray-600">License Number</p>
+                        <p className="font-medium">{trip.driver.licenseNumber}</p>
+                      </div>
+                    </>
+                  )}
                   {isAdmin && (
                     <Link href={`/list/drivers/${trip.driver.id}`}>
                       <Button variant="outline" size="sm" className="w-full">
@@ -411,7 +436,7 @@ export default async function TripDetailPage({ params }: Props) {
                     <p className="text-sm text-gray-600">Plate Number</p>
                     <p className="font-medium">{trip.vehicle.plateNumber}</p>
                   </div>
-                  {trip.vehicle.mileage && (
+                  {!isClient && trip.vehicle.mileage && (
                     <div>
                       <p className="text-sm text-gray-600">Mileage</p>
                       <p className="font-medium">
@@ -438,7 +463,7 @@ export default async function TripDetailPage({ params }: Props) {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <Package className="h-5 w-5" />
-                  Assigned Shipments ({trip.shipments.length})
+                  Assigned Shipments ({visibleShipments.length})
                 </CardTitle>
                 {isAdmin && (
                   <Link href={`/list/shipments?tripId=${trip.id}`}>
@@ -450,11 +475,11 @@ export default async function TripDetailPage({ params }: Props) {
               </div>
             </CardHeader>
             <CardContent>
-              {trip.shipments.length === 0 ? (
+              {visibleShipments.length === 0 ? (
                 <p className="text-gray-500 text-center py-4">No shipments assigned to this trip</p>
               ) : (
                 <div className="space-y-3">
-                  {trip.shipments.map((shipment) => (
+                  {visibleShipments.map((shipment) => (
                     <div
                       key={shipment.id}
                       className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
@@ -492,7 +517,8 @@ export default async function TripDetailPage({ params }: Props) {
             </CardContent>
           </Card>
 
-          {/* Expenses */}
+          {/* Expenses are internal. Clients only see their own cargo. */}
+          {!isClient && (
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -540,9 +566,10 @@ export default async function TripDetailPage({ params }: Props) {
               )}
             </CardContent>
           </Card>
+          )}
 
-          {/* Notes */}
-          {trip.notes && (
+          {/* Notes are operational. Clients see the route and their own cargo. */}
+          {!isClient && trip.notes && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -569,33 +596,41 @@ export default async function TripDetailPage({ params }: Props) {
                 <p className="text-sm text-gray-600 mb-1">Status</p>
                 <Badge className={getStatusColor(trip.status)}>{trip.status}</Badge>
               </div>
-              <Separator />
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Total Cost</p>
-                <p className="text-2xl font-bold">{formatCurrency(Number(trip.totalCost))}</p>
-              </div>
+              {!isClient && (
+                <>
+                  <Separator />
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Total Cost</p>
+                    <p className="text-2xl font-bold">{formatCurrency(Number(trip.totalCost))}</p>
+                  </div>
+                </>
+              )}
               <Separator />
               <div>
                 <p className="text-sm text-gray-600 mb-1">Shipments</p>
-                <p className="text-xl font-semibold">{trip._count.shipments} assigned</p>
+                <p className="text-xl font-semibold">{visibleShipments.length} assigned</p>
               </div>
-              <Separator />
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Expenses</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalExpenses)}</p>
-              </div>
+              {!isClient && (
+                <>
+                  <Separator />
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Expenses</p>
+                    <p className="text-xl font-semibold">{formatCurrency(totalExpenses)}</p>
+                  </div>
+                </>
+              )}
               <Separator />
               <div>
                 <p className="text-sm text-gray-600 mb-1">Created</p>
                 <p className="text-sm font-medium">
-                  {format(new Date(trip.createdAt), "PPP")}
+                  <LocalDateTime value={trip.createdAt} withTime={false} />
                 </p>
               </div>
               <Separator />
               <div>
                 <p className="text-sm text-gray-600 mb-1">Last Updated</p>
                 <p className="text-sm font-medium">
-                  {format(new Date(trip.updatedAt), "PPP p")}
+                  <LocalDateTime value={trip.updatedAt} />
                 </p>
               </div>
             </CardContent>
@@ -623,12 +658,14 @@ export default async function TripDetailPage({ params }: Props) {
                   </Link>
                 </>
               )}
-              <Link href={`/list/expenses?tripId=${trip.id}`}>
-                <Button variant="outline" className="w-full justify-start" size="sm">
-                  <DollarSign className="mr-2 h-4 w-4" />
-                  All Trip Expenses
-                </Button>
-              </Link>
+              {isAdmin && (
+                <Link href={`/list/expenses?tripId=${trip.id}`}>
+                  <Button variant="outline" className="w-full justify-start" size="sm">
+                    <DollarSign className="mr-2 h-4 w-4" />
+                    All Trip Expenses
+                  </Button>
+                </Link>
+              )}
               <Link href={`/list/shipments?tripId=${trip.id}`}>
                 <Button variant="outline" className="w-full justify-start" size="sm">
                   <Package className="mr-2 h-4 w-4" />
@@ -639,7 +676,7 @@ export default async function TripDetailPage({ params }: Props) {
           </Card>
 
           {/* Issue Reporting - For Drivers */}
-          {isDriver && (
+          {isDriver && (trip.status === "PLANNED" || trip.status === "ONGOING") && (
             <IssueReportForm
               trip={{
                 id: trip.id,

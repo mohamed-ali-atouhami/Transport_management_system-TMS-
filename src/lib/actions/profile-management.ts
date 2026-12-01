@@ -63,6 +63,22 @@ export async function updateDriverProfile(currentState: CurrentState, formData: 
       }
     }
 
+    // The status menu refuses this. The profile form has its own status list and used to skip the check.
+    if (formData.status !== "ACTIVE" && formData.status !== existing.status) {
+      const openTrips = await prisma.trip.count({
+        where: {
+          driverId: formData.id,
+          status: { in: ["PLANNED", "ONGOING"] },
+        },
+      });
+      if (openTrips > 0) {
+        return {
+          success: false,
+          error: "This driver still has a planned or ongoing trip. Reassign that trip before changing their status.",
+        };
+      }
+    }
+
     await prisma.driverProfile.update({
       where: { id: formData.id },
       data: {
@@ -100,6 +116,21 @@ export async function updateDriverStatus(driverId: string, status: "ACTIVE" | "I
         success: false,
         error: "Driver profile not found",
       };
+    }
+
+    if (status !== "ACTIVE") {
+      const openTrips = await prisma.trip.count({
+        where: {
+          driverId,
+          status: { in: ["PLANNED", "ONGOING"] },
+        },
+      });
+      if (openTrips > 0) {
+        return {
+          success: false,
+          error: "This driver still has a planned or ongoing trip. Reassign that trip before changing their status.",
+        };
+      }
     }
 
     await prisma.driverProfile.update({

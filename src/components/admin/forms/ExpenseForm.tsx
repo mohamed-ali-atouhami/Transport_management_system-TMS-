@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { expenseSchema, ExpenseSchema } from "@/lib/FormValidationSchema";
+import { parseDateInput, toDateInputValue } from "@/lib/date-input";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createExpense, updateExpense } from "@/lib/actions/expense-management";
@@ -152,14 +153,9 @@ export default function ExpenseForm({
                 <FormControl>
                   <Input
                     type="date"
-                    value={field.value && field.value instanceof Date && !isNaN(field.value.getTime()) 
-                      ? field.value.toISOString().split("T")[0] 
-                      : field.value && typeof field.value === 'string'
-                      ? field.value
-                      : ""}
+                    value={toDateInputValue(field.value)}
                     onChange={(e) => {
-                      const dateValue = e.target.value ? new Date(e.target.value) : new Date();
-                      field.onChange(dateValue);
+                      field.onChange(e.target.value ? parseDateInput(e.target.value) : undefined);
                     }}
                     onBlur={field.onBlur}
                     name={field.name}

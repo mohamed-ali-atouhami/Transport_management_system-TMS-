@@ -30,7 +30,6 @@ type Shipment = {
     user: {
       id: string;
       name: string;
-      email: string;
     };
   };
   trip: {
@@ -116,7 +115,9 @@ export function ShipmentsTable({ shipments, clients, trips, columns, isAdmin = t
         <TableCell className="hidden lg:table-cell">
           <Badge variant={getPriorityBadgeVariant(shipment.priority)}>{shipment.priority}</Badge>
         </TableCell>
-        <TableCell className="hidden lg:table-cell">${shipment.price.toFixed(2)}</TableCell>
+        <TableCell className="hidden lg:table-cell">
+          {shipment.price === 0 && shipment.status === "PENDING" ? "Not set" : `$${shipment.price.toFixed(2)}`}
+        </TableCell>
         <TableCell className="hidden lg:table-cell">
           {shipment.trip ? (
             <div>

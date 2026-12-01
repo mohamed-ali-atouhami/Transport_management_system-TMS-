@@ -145,7 +145,10 @@ export default async function ClientDetailPage({ params }: Props) {
   const cancelledShipments = client.shipments.filter(
     (shipment) => shipment.status === "CANCELLED"
   ).length;
-  const totalRevenue = client.shipments.reduce((sum, shipment) => sum + Number(shipment.price), 0);
+  const totalRevenue = client.shipments.reduce(
+    (sum, shipment) => (shipment.status === "CANCELLED" ? sum : sum + Number(shipment.price)),
+    0
+  );
 
   // Prepare client data for forms
   const clientData = {
@@ -225,9 +228,9 @@ export default async function ClientDetailPage({ params }: Props) {
                     </Avatar>
                   </div>
                   <div className="flex-1">
-                    <h1 className="text-2xl font-bold text-gray-900">
+                    <p className="text-2xl font-bold text-gray-900">
                       {client.user.name}
-                    </h1>
+                    </p>
                     <p className="text-sm text-gray-500 mt-1">{client.companyName}</p>
                   </div>
                 </div>
@@ -286,7 +289,7 @@ export default async function ClientDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   <Package className="w-6 h-6 text-blue-500" />
                   <div>
-                    <h1 className="text-xl font-semibold">{totalShipments}</h1>
+                    <p className="text-xl font-semibold">{totalShipments}</p>
                     <span className="text-sm text-gray-400">Total Shipments</span>
                   </div>
                 </div>
@@ -297,7 +300,7 @@ export default async function ClientDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   <Clock className="w-6 h-6 text-yellow-500" />
                   <div>
-                    <h1 className="text-xl font-semibold">{activeShipments}</h1>
+                    <p className="text-xl font-semibold">{activeShipments}</p>
                     <span className="text-sm text-gray-400">Active Shipments</span>
                   </div>
                 </div>
@@ -308,7 +311,7 @@ export default async function ClientDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-6 h-6 text-green-500" />
                   <div>
-                    <h1 className="text-xl font-semibold">{deliveredShipments}</h1>
+                    <p className="text-xl font-semibold">{deliveredShipments}</p>
                     <span className="text-sm text-gray-400">Delivered</span>
                   </div>
                 </div>
@@ -319,7 +322,7 @@ export default async function ClientDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-6 h-6 text-green-500" />
                   <div>
-                    <h1 className="text-xl font-semibold">{formatCurrency(totalRevenue)}</h1>
+                    <p className="text-xl font-semibold">{formatCurrency(totalRevenue)}</p>
                     <span className="text-sm text-gray-400">Total Revenue</span>
                   </div>
                 </div>
@@ -330,7 +333,7 @@ export default async function ClientDetailPage({ params }: Props) {
           {/* Bottom - Shipments List */}
           <div className="mt-4 bg-white rounded-md p-4">
             <div className="flex items-center justify-between mb-4">
-              <h1 className="text-lg font-semibold">Client&apos;s Shipments</h1>
+              <h2 className="text-lg font-semibold">Client&apos;s Shipments</h2>
               <Link href={`/list/shipments?clientId=${client.id}`}>
                 <Button variant="outline" size="sm">
                   View All Shipments

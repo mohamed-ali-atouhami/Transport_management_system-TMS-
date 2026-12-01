@@ -31,7 +31,7 @@ export type Shipment = {
     user: {
       id: string;
       name: string;
-      email: string;
+      email?: string;
     };
   };
   trip: {

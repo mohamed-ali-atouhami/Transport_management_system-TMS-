@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import ImageUpload from "@/components/ui/image-upload";
 import { vehicleSchema, VehicleSchema } from "@/lib/FormValidationSchema";
+import { parseDateInput, toDateInputValue } from "@/lib/date-input";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createVehicle, updateVehicle } from "@/lib/actions/vehicle-management";
@@ -218,16 +219,9 @@ export default function VehicleForm({
                 <FormControl>
                   <Input
                     type="date"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().split("T")[0]
-                          : new Date(field.value).toISOString().split("T")[0]
-                        : ""
-                    }
+                    value={toDateInputValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
-                      field.onChange(date);
+                      field.onChange(e.target.value ? parseDateInput(e.target.value) : null);
                     }}
                   />
                 </FormControl>
@@ -245,16 +239,9 @@ export default function VehicleForm({
                 <FormControl>
                   <Input
                     type="date"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().split("T")[0]
-                          : new Date(field.value).toISOString().split("T")[0]
-                        : ""
-                    }
+                    value={toDateInputValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
-                      field.onChange(date);
+                      field.onChange(e.target.value ? parseDateInput(e.target.value) : null);
                     }}
                   />
                 </FormControl>

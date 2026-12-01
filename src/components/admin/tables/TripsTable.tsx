@@ -105,7 +105,9 @@ export function TripsTable({ trips, drivers, vehicles, columns, isAdmin = false 
         <TableCell>
           <Badge variant={getStatusBadgeVariant(trip.status)}>{trip.status}</Badge>
         </TableCell>
-        <TableCell className="hidden lg:table-cell">${trip.totalCost.toFixed(2)}</TableCell>
+        {columns.some((column) => column.accessor === "cost") && (
+          <TableCell className="hidden lg:table-cell">${trip.totalCost.toFixed(2)}</TableCell>
+        )}
         {isAdmin && (
           <TableCell>
             <div className="flex items-center gap-2">

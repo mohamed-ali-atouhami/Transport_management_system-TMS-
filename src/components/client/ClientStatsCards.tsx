@@ -31,7 +31,7 @@ export default function ClientStatsCards({
     {
       title: "Active Shipments",
       value: activeShipments,
-      description: "In progress",
+      description: "Pending, assigned, or in transit",
       icon: Clock,
       color: "orange",
       gradient: "from-orange-500 to-orange-600",

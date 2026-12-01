@@ -5,41 +5,6 @@ import { auth } from "@clerk/nextjs/server";
 import type { NotificationStatus, NotificationType } from "@prisma/client";
 
 /**
- * Create a new notification for a user
- */
-export async function createNotification(data: {
-  userId: string;
-  title: string;
-  message: string;
-  type?: NotificationType;
-  link?: string;
-}) {
-  try {
-    const notification = await prisma.notification.create({
-      data: {
-        userId: data.userId,
-        title: data.title,
-        message: data.message,
-        type: data.type || "GENERAL",
-        link: data.link || null,
-        status: "UNREAD",
-      },
-    });
-
-    return {
-      success: true,
-      data: notification,
-    };
-  } catch (error: any) {
-    console.error("Error creating notification:", error);
-    return {
-      success: false,
-      error: error.message || "Failed to create notification",
-    };
-  }
-}
-
-/**
  * Get notifications for the current user with filters
  */
 export async function getNotifications(filters?: {

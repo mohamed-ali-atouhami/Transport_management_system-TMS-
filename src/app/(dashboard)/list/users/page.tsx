@@ -9,6 +9,7 @@ import { TableColumn } from "@/components/admin/tables/Table";
 import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
+import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
 import { UsersTable } from "@/components/admin/tables/UsersTable";
 
 type User = {
@@ -92,7 +93,7 @@ export default async function UsersPage({ searchParams }: Props) {
 
   const resolvedParams = await searchParams;
   const { page, search, role, status, sort, order, ...queryparams } = resolvedParams;
-  const pageNumber = page ? Number(page) : 1;
+  const pageNumber = listPage(page);
 
   // Build query conditions
   const query: Prisma.UserWhereInput = {};
@@ -105,17 +106,18 @@ export default async function UsersPage({ searchParams }: Props) {
     ];
   }
 
-  if (role && role !== "ALL") {
-    query.role = role as "ADMIN" | "DRIVER" | "CLIENT";
+  const userRole = oneOf(role, ["ADMIN", "DRIVER", "CLIENT"] as const);
+  if (userRole) {
+    query.role = userRole;
   }
 
-  if (status && status !== "ALL") {
+  if (status === "ACTIVE" || status === "INACTIVE") {
     query.isActive = status === "ACTIVE";
   }
 
   // Handle sorting
   const sortColumn = sort || "createdAt";
-  const sortOrder = order || "desc";
+  const sortOrder = sortDirection(order);
   let orderBy: any = { createdAt: "desc" };
 
   if (sortColumn === "name") {
@@ -145,7 +147,22 @@ export default async function UsersPage({ searchParams }: Props) {
     }),
   ]);
 
-  const serializedUsers = usersData as User[];
+  redirectIfPagePastEnd("/list/users", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
+
+  const serializedUsers = usersData.map((user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    username: user.username,
+    role: user.role,
+    phone: user.phone,
+    image: user.image,
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    driverProfile: user.driverProfile,
+    clientProfile: user.clientProfile,
+  })) as User[];
+  const tab = resolvedParams.action === "invite" ? "invite" : resolvedParams.action === "assign" ? "assign" : "list";
 
   return (
     <div className="space-y-6">
@@ -154,7 +171,7 @@ export default async function UsersPage({ searchParams }: Props) {
         <p className="text-gray-600 mt-1">Manage users, roles, and permissions</p>
       </div>
 
-      <Tabs defaultValue="list" className="space-y-4">
+      <Tabs defaultValue={tab} key={tab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="list">All Users</TabsTrigger>
           <TabsTrigger value="invite">Invite User</TabsTrigger>
@@ -165,7 +182,7 @@ export default async function UsersPage({ searchParams }: Props) {
           <div className="bg-white p-4 rounded-md flex-1">
             {/* top */}
             <div className="flex justify-between items-center mb-4">
-              <h1 className="hidden md:block text-lg font-semibold">All Users</h1>
+              <h2 className="hidden md:block text-lg font-semibold">All Users</h2>
               <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
                 <TableSearch placeholder="Search by name, email, or username..." />
               </div>

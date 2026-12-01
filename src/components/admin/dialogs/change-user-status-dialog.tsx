@@ -39,21 +39,18 @@ export function ChangeUserStatusDialog({
       const formData = new FormData();
       formData.append("id", user.id);
 
-      let result: boolean;
-      if (action === "delete") {
-        result = await deleteUser(formData);
-      } else if (action === "deactivate") {
-        result = await deactivateUser(formData);
-      } else {
-        result = await activateUser(formData);
-      }
-
-      if (result) {
+      const result =
+        action === "delete"
+          ? await deleteUser(formData)
+          : action === "deactivate"
+            ? await deactivateUser(formData)
+            : await activateUser(formData);
+      if (result.success) {
         toast.success(`User ${action === "delete" ? "deleted" : action === "deactivate" ? "deactivated" : "activated"} successfully!`);
         onSuccess();
         onOpenChange(false);
       } else {
-        toast.error(`Failed to ${action} user`);
+        toast.error(result.error || `Failed to ${action} user`);
       }
     } catch (error: any) {
       toast.error(error.message || `Failed to ${action} user`);

@@ -113,7 +113,10 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
                   {shipment.deliveryDate && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                       <Clock className="h-3 w-3" />
-                      <span>Delivered: {format(new Date(shipment.deliveryDate), "MMM dd, yyyy")}</span>
+                      <span>
+                        {shipment.status === "DELIVERED" ? "Delivered" : "Delivery"}:{" "}
+                        {format(new Date(shipment.deliveryDate), "MMM dd, yyyy")}
+                      </span>
                     </div>
                   )}
                 </div>

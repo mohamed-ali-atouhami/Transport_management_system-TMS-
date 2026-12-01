@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { TripSchema } from "@/lib/FormValidationSchema";
-import { createNotification } from "@/lib/actions/notification-management";
+import { createNotification } from "@/lib/create-notification";
+import { activeTripOverlapWhere, revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 
 // ==================== Types ====================
 
@@ -64,21 +65,23 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
       };
     }
 
-    // Check for overlapping trips
+    if (formData.dateEnd && formData.dateStart && formData.dateEnd < formData.dateStart) {
+      return {
+        success: false,
+        error: "End date must be after the start date",
+      };
+    }
+
+    // Check for overlapping trips. A null dateEnd is an open-ended assignment.
     const overlappingTrip = await prisma.trip.findFirst({
       where: {
-        OR: [
+        AND: [
+          activeTripOverlapWhere(formData.dateStart, formData.dateEnd),
           {
-            driverId: formData.driverId,
-            status: { in: ["PLANNED", "ONGOING"] },
-            dateStart: { lte: formData.dateEnd ? formData.dateEnd : formData.dateStart },
-            dateEnd: { gte: formData.dateStart },
-          },
-          {
-            vehicleId: formData.vehicleId,
-            status: { in: ["PLANNED", "ONGOING"] },
-            dateStart: { lte: formData.dateEnd ? formData.dateEnd : formData.dateStart },
-            dateEnd: { gte: formData.dateStart },
+            OR: [
+              { driverId: formData.driverId },
+              { vehicleId: formData.vehicleId },
+            ],
           },
         ],
       },
@@ -101,7 +104,7 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
         dateEnd: formData.dateEnd || null,
         estimatedDuration: formData.estimatedDuration || null,
         distance: formData.distance || null,
-        totalCost: formData.totalCost || 0,
+        totalCost: 0,
         notes: formData.notes || null,
         status: "PLANNED",
       },
@@ -116,9 +119,12 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
       link: `/list/trips/${trip.id}`,
     });
 
+    revalidateTransportData();
+
     return {
       success: true,
       error: false,
+      tripId: trip.id,
     };
   } catch (error: any) {
     console.error("Error creating trip:", error);
@@ -151,8 +157,10 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
       };
     }
 
-    // If updating driver or vehicle, validate they exist and are active
-    if (formData.driverId) {
+    // Only a newly chosen driver or vehicle has to be active.
+    // The edit form always resubmits the current assignment, and that person
+    // or vehicle may have been retired after the trip finished.
+    if (formData.driverId && formData.driverId !== existingTrip.driverId) {
       const driver = await prisma.driverProfile.findUnique({
         where: { id: formData.driverId },
       });
@@ -165,7 +173,7 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
       }
     }
 
-    if (formData.vehicleId) {
+    if (formData.vehicleId && formData.vehicleId !== existingTrip.vehicleId) {
       const vehicle = await prisma.vehicle.findUnique({
         where: { id: formData.vehicleId },
       });
@@ -181,24 +189,24 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
     // Check for overlapping trips (excluding current trip)
     if (formData.driverId || formData.vehicleId || formData.dateStart || formData.dateEnd) {
       const dateStart = formData.dateStart || existingTrip.dateStart;
-      const dateEnd = formData.dateEnd || existingTrip.dateEnd;
+      const dateEnd = formData.dateEnd !== undefined ? formData.dateEnd || null : existingTrip.dateEnd;
       const driverId = formData.driverId || existingTrip.driverId;
       const vehicleId = formData.vehicleId || existingTrip.vehicleId;
+
+      if (dateEnd && dateEnd < dateStart) {
+        return {
+          success: false,
+          error: "End date must be after the start date",
+        };
+      }
 
       const overlappingTrip = await prisma.trip.findFirst({
         where: {
           id: { not: formData.id },
-          status: { in: ["PLANNED", "ONGOING"] },
-          OR: [
+          AND: [
+            activeTripOverlapWhere(dateStart, dateEnd),
             {
-              driverId: driverId,
-              dateStart: { lte: dateEnd || dateStart },
-              dateEnd: { gte: dateStart },
-            },
-            {
-              vehicleId: vehicleId,
-              dateStart: { lte: dateEnd || dateStart },
-              dateEnd: { gte: dateStart },
+              OR: [{ driverId }, { vehicleId }],
             },
           ],
         },
@@ -223,61 +231,18 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
     if (formData.estimatedDuration !== undefined) updateData.estimatedDuration = formData.estimatedDuration || null;
     if (formData.actualDuration !== undefined) updateData.actualDuration = formData.actualDuration || null;
     if (formData.distance !== undefined) updateData.distance = formData.distance || null;
-    if (formData.status) updateData.status = formData.status;
-    if (formData.totalCost !== undefined) updateData.totalCost = formData.totalCost;
+    // Status is changed only by updateTripStatus. The edit form still submits the
+    // status it loaded, and writing that value back skips the shipment workflow
+    // and can rewind a trip that already started.
+    // totalCost is recomputed from shipment prices. A value from the edit form must not replace it.
     if (formData.notes !== undefined) updateData.notes = formData.notes || null;
-
-    // Check if status is changing
-    const statusChanged = formData.status && formData.status !== existingTrip.status;
 
     await prisma.trip.update({
       where: { id: formData.id },
       data: updateData,
     });
 
-    // Notify driver and admin if status changed
-    if (statusChanged) {
-      const updatedTrip = await prisma.trip.findUnique({
-        where: { id: formData.id },
-        include: {
-          driver: {
-            include: {
-              user: {
-                select: { id: true },
-              },
-            },
-          },
-        },
-      });
-
-      if (updatedTrip) {
-        // Notify driver
-        await createNotification({
-          userId: updatedTrip.driver.user.id,
-          title: "Trip Status Updated",
-          message: `Trip ${updatedTrip.departure} → ${updatedTrip.destination} is now ${formData.status}`,
-          type: "TRIP_UPDATE",
-          link: `/list/trips/${formData.id}`,
-        });
-
-        // Notify all admins
-        const admins = await prisma.user.findMany({
-          where: { role: "ADMIN", isActive: true },
-          select: { id: true },
-        });
-
-        for (const admin of admins) {
-          await createNotification({
-            userId: admin.id,
-            title: "Trip Status Updated",
-            message: `Trip ${updatedTrip.departure} → ${updatedTrip.destination} is now ${formData.status}`,
-            type: "TRIP_UPDATE",
-            link: `/list/trips/${formData.id}`,
-          });
-        }
-      }
-    }
-
+    revalidateTransportData();
 
     return {
       success: true,
@@ -298,8 +263,7 @@ export async function deleteTrip(formData: FormData) {
   const id = formData.get("id") as string;
   
   if (!id) {
-    console.error("No trip ID provided");
-    return false;
+    return { success: false, error: "No trip was selected" };
   }
 
   try {
@@ -314,30 +278,34 @@ export async function deleteTrip(formData: FormData) {
     });
 
     if (!trip) {
-      console.error("Trip not found");
-      return false;
+      return { success: false, error: "Trip not found" };
     }
 
     // Check if trip has shipments or expenses
     if (trip.shipments.length > 0) {
-      console.error("Cannot delete trip with assigned shipments");
-      return false;
+      return {
+        success: false,
+        error: "This trip still has shipments. Remove or reassign them before deleting it.",
+      };
     }
 
     if (trip.expenses.length > 0) {
-      console.error("Cannot delete trip with expenses");
-      return false;
+      return {
+        success: false,
+        error: "This trip still has expenses. Delete those expenses first.",
+      };
     }
 
     await prisma.trip.delete({
       where: { id },
     });
 
+    revalidateTransportData();
 
-    return true;
+    return { success: true };
   } catch (error: any) {
     console.error("Error deleting trip:", error);
-    return false;
+    return { success: false, error: error.message || "Failed to delete trip" };
   }
 }
 
@@ -388,12 +356,18 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
     await prisma.$transaction(async (tx) => {
       const updateData: any = { status };
 
-      // If completing trip, set actual duration if not set
-      if (status === "COMPLETED" && !trip.actualDuration && trip.dateEnd) {
+      // Stamp the real end time. Monthly revenue filters on dateEnd, so a
+      // completed trip with no end date never showed up on the dashboard.
+      if (status === "COMPLETED" && !trip.dateEnd) {
+        updateData.dateEnd = new Date();
+      }
+
+      if (status === "COMPLETED" && !trip.actualDuration) {
+        const end = updateData.dateEnd ?? trip.dateEnd ?? new Date();
         const duration = Math.round(
-          (new Date(trip.dateEnd).getTime() - new Date(trip.dateStart).getTime()) / (1000 * 60)
+          (new Date(end).getTime() - new Date(trip.dateStart).getTime()) / (1000 * 60)
         );
-        updateData.actualDuration = duration;
+        updateData.actualDuration = Math.max(duration, 0);
       }
 
       // Update trip status
@@ -440,24 +414,23 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           );
         }
       } else if (status === "COMPLETED" && trip.status === "ONGOING") {
-        // Rule 2: Trip ONGOING → COMPLETED: Update IN_TRANSIT shipments to DELIVERED
-        const inTransitShipments = trip.shipments.filter(
-          (s) => s.status === "IN_TRANSIT"
+        // Deliver cargo that is moving, and cargo assigned after the trip already started.
+        const deliverableShipments = trip.shipments.filter(
+          (s) => s.status === "IN_TRANSIT" || s.status === "ASSIGNED"
         );
 
-        if (inTransitShipments.length > 0) {
+        if (deliverableShipments.length > 0) {
           await tx.shipment.updateMany({
             where: {
-              id: { in: inTransitShipments.map((s) => s.id) },
-              status: "IN_TRANSIT",
+              id: { in: deliverableShipments.map((s) => s.id) },
+              status: { in: ["IN_TRANSIT", "ASSIGNED"] },
             },
             data: {
               status: "DELIVERED",
             },
           });
 
-          // Set deliveryDate for shipments that don't have it
-          for (const shipment of inTransitShipments) {
+          for (const shipment of deliverableShipments) {
             if (!shipment.deliveryDate) {
               await tx.shipment.update({
                 where: { id: shipment.id },
@@ -466,9 +439,9 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
             }
           }
 
-          updatedShipmentsCount = inTransitShipments.length;
+          updatedShipmentsCount = deliverableShipments.length;
           console.log(
-            `[Workflow] Trip ${tripId}: Updated ${updatedShipmentsCount} shipments from IN_TRANSIT to DELIVERED`
+            `[Workflow] Trip ${tripId}: Updated ${updatedShipmentsCount} shipments to DELIVERED`
           );
         }
       } else if (status === "CANCELLED") {
@@ -493,6 +466,8 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
             `[Workflow] Trip ${tripId}: Cancelled ${updatedShipmentsCount} shipments`
           );
         }
+
+        await syncTripTotalCost(tripId, tx);
       }
     });
 
@@ -537,6 +512,8 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
       }
     }
 
+    revalidateTransportData();
+
     return {
       success: true,
     };
@@ -554,8 +531,6 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
 export async function getSmartDriverSuggestions(dateStart: Date, dateEnd?: Date | null) {
   try {
     await requireRole("admin");
-
-    const endDate = dateEnd || dateStart;
 
     // Get all active drivers
     const allDrivers = await prisma.driverProfile.findMany({
@@ -578,8 +553,7 @@ export async function getSmartDriverSuggestions(dateStart: Date, dateEnd?: Date 
             status: {
               in: ["PLANNED", "ONGOING"],
             },
-            dateStart: { lte: endDate },
-            dateEnd: { gte: dateStart },
+            ...activeTripOverlapWhere(dateStart, dateEnd),
           },
           select: {
             id: true,
@@ -663,8 +637,6 @@ export async function getSmartVehicleSuggestions(dateStart: Date, dateEnd?: Date
   try {
     await requireRole("admin");
 
-    const endDate = dateEnd || dateStart;
-
     // Get all active vehicles
     const allVehicles = await prisma.vehicle.findMany({
       where: {
@@ -676,8 +648,7 @@ export async function getSmartVehicleSuggestions(dateStart: Date, dateEnd?: Date
             status: {
               in: ["PLANNED", "ONGOING"],
             },
-            dateStart: { lte: endDate },
-            dateEnd: { gte: dateStart },
+            ...activeTripOverlapWhere(dateStart, dateEnd),
           },
           select: {
             id: true,

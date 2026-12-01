@@ -7,6 +7,7 @@ import { TableColumn } from "@/components/admin/tables/Table";
 import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
+import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 import { IssuesTable } from "@/components/admin/tables/IssuesTable";
 
 type Issue = {
@@ -122,7 +123,7 @@ export default async function IssuesPage({ searchParams }: Props) {
   await requireRole("admin");
 
   const params = await searchParams;
-  const pageNumber = Number(params.page) || 1;
+  const pageNumber = listPage(params.page);
   const search = params.search || "";
   const statusFilter = params.status || "";
   const severityFilter = params.severity || "";
@@ -133,16 +134,19 @@ export default async function IssuesPage({ searchParams }: Props) {
   // Build query
   const query: Prisma.IssueWhereInput = {};
 
-  if (statusFilter) {
-    query.status = statusFilter as any;
+  const issueStatus = oneOf(statusFilter, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const);
+  if (issueStatus) {
+    query.status = issueStatus;
   }
 
-  if (severityFilter) {
-    query.severity = severityFilter as any;
+  const issueSeverity = oneOf(severityFilter, ["LOW", "NORMAL", "HIGH", "URGENT"] as const);
+  if (issueSeverity) {
+    query.severity = issueSeverity;
   }
 
-  if (typeFilter) {
-    query.type = typeFilter as any;
+  const issueType = oneOf(typeFilter, ["VEHICLE_BREAKDOWN", "ACCIDENT", "DELAY", "SHIPMENT_PROBLEM", "OTHER"] as const);
+  if (issueType) {
+    query.type = issueType;
   }
 
   if (search) {
@@ -209,6 +213,8 @@ export default async function IssuesPage({ searchParams }: Props) {
     prisma.issue.count({ where: { ...query, status: "CLOSED" } }),
   ]);
 
+  redirectIfPagePastEnd("/list/issues", params, pageNumber, count, ITEMS_PER_PAGE);
+
   const serializedIssues = issuesData as Issue[];
 
   return (
@@ -252,7 +258,7 @@ export default async function IssuesPage({ searchParams }: Props) {
       {/* Table */}
       <div className="bg-white p-4 rounded-md flex-1">
         <div className="flex justify-between items-center mb-4">
-          <h1 className="hidden md:block text-lg font-semibold">All Issues</h1>
+          <h2 className="hidden md:block text-lg font-semibold">All Issues</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
             <TableSearch placeholder="Search by description, trip route, or driver..." />
           </div>

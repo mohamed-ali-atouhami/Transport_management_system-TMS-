@@ -20,6 +20,7 @@ export default async function AdminPage() {
   // Get current date for filtering
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
   // Fetch real stats from database
@@ -40,21 +41,26 @@ export default async function AdminPage() {
     prisma.vehicle.count({ where: { status: "ACTIVE" } }),
     // Pending shipments
     prisma.shipment.count({ where: { status: "PENDING" } }),
-    // Monthly revenue (from completed trips this month)
+    // Monthly revenue. Older completed trips may have no dateEnd, so fall back to updatedAt.
     prisma.trip.aggregate({
       where: {
         status: "COMPLETED",
-        dateEnd: { gte: startOfMonth },
+        OR: [
+          { dateEnd: { gte: startOfMonth, lt: startOfNextMonth } },
+          { dateEnd: null, updatedAt: { gte: startOfMonth, lt: startOfNextMonth } },
+        ],
       },
       _sum: {
         totalCost: true,
       },
     }),
-    // Last month revenue for comparison
     prisma.trip.aggregate({
       where: {
         status: "COMPLETED",
-        dateEnd: { gte: startOfLastMonth, lt: startOfMonth },
+        OR: [
+          { dateEnd: { gte: startOfLastMonth, lt: startOfMonth } },
+          { dateEnd: null, updatedAt: { gte: startOfLastMonth, lt: startOfMonth } },
+        ],
       },
       _sum: {
         totalCost: true,
@@ -281,7 +287,9 @@ export default async function AdminPage() {
                           <div className="flex items-center gap-4 text-xs text-muted-foreground">
                             <span>{shipment.client.user.name}</span>
                             <span>
-                              ${Number(shipment.price).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                              {Number(shipment.price) === 0 && shipment.status === "PENDING"
+                                ? "Price not set"
+                                : `$${Number(shipment.price).toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
                             </span>
                             <span>{format(new Date(shipment.createdAt), "MMM dd, yyyy")}</span>
                           </div>

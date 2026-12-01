@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { tripSchema, TripSchema } from "@/lib/FormValidationSchema";
+import { toDateTimeLocalValue } from "@/lib/date-input";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createTrip, updateTrip } from "@/lib/actions/trip-management";
@@ -202,16 +203,9 @@ export default function TripForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().slice(0, 16)
-                          : new Date(field.value).toISOString().slice(0, 16)
-                        : ""
-                    }
+                    value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : new Date();
-                      field.onChange(date);
+                      field.onChange(e.target.value ? new Date(e.target.value) : undefined);
                     }}
                   />
                 </FormControl>
@@ -229,16 +223,9 @@ export default function TripForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
-                    value={
-                      field.value
-                        ? field.value instanceof Date
-                          ? field.value.toISOString().slice(0, 16)
-                          : new Date(field.value).toISOString().slice(0, 16)
-                        : ""
-                    }
+                    value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : null;
-                      field.onChange(date);
+                      field.onChange(e.target.value ? new Date(e.target.value) : null);
                     }}
                   />
                 </FormControl>
@@ -295,16 +282,16 @@ export default function TripForm({
             name="totalCost"
             render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>Total Cost</FormLabel>
+                <FormLabel>Shipment total</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     step="0.01"
-                    placeholder="0.00"
+                    readOnly
                     value={field.value ?? ""}
-                    onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : 0)}
                   />
                 </FormControl>
+                <p className="text-xs text-gray-500">This is the sum of the shipment prices on the trip. It updates when shipments change.</p>
                 <FormMessage />
               </FormItem>
             )}

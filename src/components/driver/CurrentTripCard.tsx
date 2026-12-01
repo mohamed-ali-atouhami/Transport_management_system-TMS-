@@ -279,7 +279,11 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
           )}
           {canCancel && (
             <Button
-              onClick={() => handleStatusUpdate("CANCELLED")}
+              onClick={() => {
+                if (window.confirm("Cancel this trip? Shipments that are not delivered will be cancelled too.")) {
+                  handleStatusUpdate("CANCELLED");
+                }
+              }}
               disabled={isPending}
               variant="destructive"
               size="sm"
