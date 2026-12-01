@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampedListPage, listPage, oneOf, sortDirection } from "./list-query";
+import { clampedListPage, listPage, oneOf, sortDirection } from "@/lib/list-query";
 
 describe("list query params", () => {
   it("rejects page numbers that would make Prisma skip a negative or empty window", () => {

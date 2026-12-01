@@ -4,10 +4,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    setupFiles: ["./src/test/setup-env.ts"],
+    setupFiles: ["./test/setup-env.ts"],
+    include: ["test/Units/**/*.test.ts", "test/Features/**/*.test.ts"],
     fileParallelism: false,
     testTimeout: 30000,
-    exclude: ["**/node_modules/**", "**/dist/**", "**/e2e/**"],
+    exclude: ["**/node_modules/**", "**/dist/**"],
   },
   resolve: {
     alias: {
