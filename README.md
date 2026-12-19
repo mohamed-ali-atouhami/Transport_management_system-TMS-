@@ -137,7 +137,7 @@ npx prisma migrate deploy
 
 ## 🚢 Deployment
 
-See [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) for detailed deployment instructions.
+See [DEPLOYMENT_STEP_BY_STEP.md](docs/DEPLOYMENT_STEP_BY_STEP.md) for the deployment instructions.
 
 Quick deployment to Vercel:
 
@@ -150,8 +150,7 @@ Quick deployment to Vercel:
 
 - [Requirements](docs/REQUIREMENTS.md) - Project requirements and specifications
 - [Roadmap](docs/ROADMAP.md) - Development roadmap and milestones
-- [Deployment guide](docs/DEPLOYMENT_GUIDE.md) - Vercel and Neon
-- [Deployment steps](docs/DEPLOYMENT_STEP_BY_STEP.md) - Click-by-click production setup
+- [Deployment steps](docs/DEPLOYMENT_STEP_BY_STEP.md) - Vercel and Neon setup
 - [Browser test steps](docs/BROWSER_TEST_STEPS.md) - Click-through checks
 - [User guide](docs/USER_GUIDE.md) - How each role uses the app
 
