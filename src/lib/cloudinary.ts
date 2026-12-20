@@ -32,10 +32,19 @@ function configureCloudinary() {
   return { cloudName, apiKey, apiSecret };
 }
 
-// Configure on module load
-const cloudinaryConfig = configureCloudinary();
+let cachedConfig: ReturnType<typeof configureCloudinary> | null = null;
 
-export { cloudinary };
+function getCloudinaryConfig() {
+  if (!cachedConfig) {
+    cachedConfig = configureCloudinary();
+  }
+  return cachedConfig;
+}
+
+export function getCloudinary() {
+  getCloudinaryConfig();
+  return cloudinary;
+}
 
 /**
  * Generate signed upload signature for client-side uploads
@@ -50,9 +59,10 @@ export function generateUploadSignature(params: {
   const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET || 'transport_management_uploads';
   
   // Use the API key and secret from the configured Cloudinary instance
-  const { apiKey, apiSecret } = cloudinaryConfig;
-  
-  // Generate signature using Cloudinary's utility function
+  getCloudinaryConfig();
+
+  const { apiKey, apiSecret } = cachedConfig!;
+
   const signature = cloudinary.utils.api_sign_request(
     {
       ...params,
