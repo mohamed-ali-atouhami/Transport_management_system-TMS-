@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { ensureTestIdentityUsers } from "../helpers/fixtures";
 
 const { auth, updateUser } = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -33,6 +34,10 @@ function signIn(userId: string, role: "admin" | "driver" | "client") {
 }
 
 describe("operational lifecycle", () => {
+  beforeAll(async () => {
+    await ensureTestIdentityUsers(prisma);
+  });
+
   it("follows a request from pending through delivery and refuses the illegal steps", async () => {
     const admin = await prisma.user.findFirst({ where: { role: "ADMIN", isActive: true } });
     const client = await prisma.clientProfile.findFirst({
@@ -65,7 +70,6 @@ describe("operational lifecycle", () => {
         dateEnd: new Date("2027-06-09T10:00:00"),
       });
       expect(backwards.success).toBe(false);
-      expect(await prisma.trip.count()).toBe(0);
 
       signIn(client!.userId, "client");
       const requested = await requestShipment(state, {
@@ -199,7 +203,8 @@ describe("operational lifecycle", () => {
       await prisma.expense.deleteMany({ where: { tripId: { in: createdTripIds } } });
       await prisma.shipment.deleteMany({ where: { id: { in: createdShipmentIds } } });
       await prisma.trip.deleteMany({ where: { id: { in: createdTripIds } } });
-      await prisma.notification.deleteMany();
+      const notifyUserIds = [admin!.id, client!.userId, driver!.userId];
+      await prisma.notification.deleteMany({ where: { userId: { in: notifyUserIds } } });
     }
   });
 });

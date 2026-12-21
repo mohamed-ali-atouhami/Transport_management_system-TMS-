@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { auth, createUser } = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -17,6 +17,7 @@ vi.mock("@clerk/nextjs/server", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
+import { TEST_CLERK_IDS, ensureTestIdentityUsers } from "../helpers/fixtures";
 import { assignShipmentToTrip, updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { createTrip, getSmartDriverSuggestions, updateTripStatus } from "@/lib/actions/trip-management";
 import { inviteUser, updateUser } from "@/lib/actions/user-management";
@@ -63,9 +64,13 @@ async function cleanup(ids: { users?: string[]; vehicles?: string[]; trips?: str
   }
 }
 
+beforeAll(async () => {
+  await ensureTestIdentityUsers(prisma);
+});
+
 beforeEach(() => {
   auth.mockResolvedValue({
-    userId: "test-admin",
+    userId: TEST_CLERK_IDS.admin,
     sessionClaims: { metadata: { role: "admin" } },
   });
   createUser.mockReset();

@@ -6,7 +6,10 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./test/setup-env.ts"],
     include: ["test/Units/**/*.test.ts", "test/Features/**/*.test.ts"],
+    // Feature tests share one Postgres DB; keep one worker on CI/local.
+    maxWorkers: 1,
     fileParallelism: false,
+    sequence: { concurrent: false },
     testTimeout: 30000,
     exclude: ["**/node_modules/**", "**/dist/**"],
   },
