@@ -8,7 +8,7 @@ Replace `prisma db push` with versioned migrations **without changing any table*
 
 - [x] M0 + G1
 - [x] `DATABASE_URL_UNPOOLED` in schema (`directUrl`)
-- [ ] Production drift recorded on a **temporary Neon branch** (operator step below — not blocking PR)
+- [x] Production drift recorded on a **temporary Neon branch** (2026-12-21)
 
 ## Deliverables
 
@@ -39,14 +39,26 @@ Removed: `npm run prisma:push`. Added: `postinstall` → `prisma generate`.
 1. In Neon: create a **short-lived branch** from `production` (schema-only or full copy per your P0 practice).
 2. On that branch URL only: `DATABASE_URL=... npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code`
 3. Record result here:
-   - [ ] Drift check date: ___________
-   - [ ] Exit code: ___________
-   - [ ] Notes: ___________
+   - [x] Drift check date: **2026-12-21**
+   - [x] Exit code: **0**
+   - [x] Notes: Schema-only child of Neon `production` (`m0b-prod-drift-20251221`, project `purple-sound-88566315`); `prisma migrate diff --from-url … --to-schema-datamodel prisma/schema.prisma --exit-code` → no difference; branch deleted same day (expires 2026-12-22).
 4. Delete the temporary branch. **Do not** attach it to a Vercel preview.
 
 ## Neon `tms-v2` integration database
 
-From empty (or after reset): use branch-scoped `DATABASE_URL` / `DATABASE_URL_UNPOOLED` from Vercel `tms_v2` preview (never production):
+From empty (or after reset): use branch-scoped `DATABASE_URL` / `DATABASE_URL_UNPOOLED` from Vercel `tms_v2` preview (never production).
+
+If the branch already has schema from `db push` (Prisma `P3005`), baseline once with guarded resolve, then deploy:
+
+```powershell
+$env:MIGRATE_DEPLOY_ACK="tms-v2"
+# DATABASE_URL (pooled) + DATABASE_URL_UNPOOLED (direct) → Neon branch tms-v2 only
+node scripts/db-guard.mjs deploy tms-v2 -- npx prisma migrate resolve --applied 0_init
+npm run prisma:migrate:deploy:integration
+node scripts/db-guard.mjs deploy tms-v2 -- npx prisma migrate status
+```
+
+Greenfield deploy (no existing tables):
 
 ```powershell
 $env:MIGRATE_DEPLOY_ACK="tms-v2"
@@ -82,11 +94,11 @@ This milestone does **not** execute steps 1–4.
 - [x] Local `npm test` — 35 passed, 2 expected fail
 - [x] CI workflow uses `migrate deploy` + `migrate status`
 - [x] `prisma:push` removed from `package.json`
-- [ ] Production drift recorded from temp Neon branch
-- [ ] `tms-v2` integration DB deployed via guarded script (when you choose to load schema there)
+- [x] Production drift recorded from temp Neon branch (exit 0, 2026-12-21)
+- [x] `tms-v2` integration DB on migrate path (2026-12-21: `resolve 0_init` + deploy + status up to date on Neon `tms-v2`)
 
 ## Status
 
 **Merged** to `tms_v2` (PR #3, `78730a5`). **CI** [run #13](https://github.com/mohamed-ali-atouhami/Transport_management_system-TMS-/actions/runs/50844952121) **success**; Vercel deployment success on same SHA. **Tag** `v2-m0b` on merge commit. Local sanity re-run 2025-12-21: drift 0, migrate status up to date, `npm test` 35 passed.
 
-Remaining for checklist **100%** (operator, no production writes): production drift on disposable Neon branch; optional `tms-v2` integration `migrate deploy`.
+**M0b acceptance complete** (2026-12-21): merged PR #3, tag `v2-m0b`, CI green, local sanity, production drift exit 0, Neon `tms-v2` migration history baselined.
