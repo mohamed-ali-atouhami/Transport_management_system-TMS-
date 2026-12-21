@@ -57,10 +57,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:guard
       - run: npm run test:unit
-      - run: npm run test:integration
-        env:
-          VITEST_MIN_THREADS: "1"
-          VITEST_MAX_THREADS: "1"
+      # One file per invoke avoids parallel workers hitting the same CI Postgres DB.
+      - run: |
+          npm run db:guard:test
+          npx vitest run test/Features/authz.test.ts
+          npx vitest run test/Features/bugfixes.test.ts
+          npx vitest run test/Features/lifecycle.test.ts
       - run: npx playwright install chromium --with-deps
       - run: npm run test:e2e
         env:

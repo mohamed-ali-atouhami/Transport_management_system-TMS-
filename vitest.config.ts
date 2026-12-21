@@ -11,6 +11,7 @@ export default defineConfig({
     poolOptions: { forks: { singleFork: true } },
     maxWorkers: 1,
     fileParallelism: false,
+    sequence: { concurrent: false },
     testTimeout: 30000,
     exclude: ["**/node_modules/**", "**/dist/**"],
   },
