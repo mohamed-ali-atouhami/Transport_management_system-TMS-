@@ -48,7 +48,8 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE tms_ci_test;"
 
       - run: npx prisma generate
-      - run: npx prisma db push --skip-generate
+      - run: npx prisma migrate deploy
+      - run: npx prisma migrate status
 
       - run: npm run db:guard:test
       # Full-repo ESLint has pre-existing debt; M0 CI gates guard + typecheck + tests.

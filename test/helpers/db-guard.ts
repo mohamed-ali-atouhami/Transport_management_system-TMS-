@@ -80,6 +80,29 @@ export function assertLocalDevelopmentDatabaseUrl(url: string): void {
   }
 }
 
+/** Neon `tms-v2` integration only — requires MIGRATE_DEPLOY_ACK=tms-v2 (M0b). */
+export function assertTmsV2IntegrationDeployUrl(url: string): void {
+  const { hostname } = parsePostgresDatabaseUrl(url);
+  if (LOCAL_HOSTS.has(hostname)) {
+    throw new DbGuardError(
+      "INTEGRATION_NOT_LOCAL",
+      "tms-v2 integration deploy must use Neon, not localhost",
+    );
+  }
+  if (!isNeonShapedHost(hostname)) {
+    throw new DbGuardError(
+      "INTEGRATION_NOT_NEON",
+      `Integration deploy host "${hostname}" must be Neon (*.neon.tech)`,
+    );
+  }
+  if (process.env.MIGRATE_DEPLOY_ACK !== "tms-v2") {
+    throw new DbGuardError(
+      "ACK_REQUIRED",
+      "Set MIGRATE_DEPLOY_ACK=tms-v2 to confirm the integration Neon branch target",
+    );
+  }
+}
+
 export function applyTestDatabaseFromEnv(): void {
   const testUrl = process.env.TEST_DATABASE_URL?.trim();
   if (!testUrl) {

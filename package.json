@@ -17,9 +17,13 @@
     "test": "npm run db:guard:test && vitest run",
     "test:watch": "npm run db:guard:test && vitest",
     "test:e2e": "npm run db:guard:test && playwright test",
+    "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
-    "prisma:push": "node scripts/db-guard.mjs dev -- npx prisma db push",
+    "prisma:drift:check": "node scripts/db-guard.mjs dev -- node scripts/prisma-drift-check.mjs local",
     "prisma:migrate": "node scripts/db-guard.mjs dev -- npx prisma migrate dev",
+    "prisma:migrate:resolve-init": "node scripts/db-guard.mjs dev -- npx prisma migrate resolve --applied 0_init",
+    "prisma:migrate:deploy:test": "node scripts/db-guard.mjs test -- npx prisma migrate deploy",
+    "prisma:migrate:deploy:integration": "node scripts/db-guard.mjs deploy tms-v2 -- npx prisma migrate deploy",
     "backfill:users": "tsx scripts/backfill-clerk-users.ts"
   },
   "dependencies": {

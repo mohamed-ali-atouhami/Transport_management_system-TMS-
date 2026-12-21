@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   DbGuardError,
   assertLocalDevelopmentDatabaseUrl,
+  assertTmsV2IntegrationDeployUrl,
   assertTestDatabaseUrl,
   applyTestDatabaseFromEnv,
   parsePostgresDatabaseUrl,
 } from "../helpers/db-guard";
 
-const ENV_KEYS = ["TEST_DATABASE_URL", "DATABASE_URL", "DATABASE_URL_UNPOOLED"] as const;
+const ENV_KEYS = [
+  "TEST_DATABASE_URL",
+  "DATABASE_URL",
+  "DATABASE_URL_UNPOOLED",
+  "MIGRATE_DEPLOY_ACK",
+] as const;
 
 function snapshotEnv() {
   return Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]])) as Record<
@@ -121,5 +127,21 @@ describe("db-guard (G1)", () => {
     expect(() =>
       assertLocalDevelopmentDatabaseUrl("postgresql://u:p@ep-x.neon.tech:5432/tms_db"),
     ).toThrow(DbGuardError);
+  });
+
+  it("tms-v2 integration deploy requires Neon host and ACK", () => {
+    const saved = snapshotEnv();
+    const neonUrl = "postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech:5432/neondb";
+    try {
+      delete process.env.MIGRATE_DEPLOY_ACK;
+      expect(() => assertTmsV2IntegrationDeployUrl(neonUrl)).toThrow(DbGuardError);
+      process.env.MIGRATE_DEPLOY_ACK = "tms-v2";
+      expect(() => assertTmsV2IntegrationDeployUrl(neonUrl)).not.toThrow();
+      expect(() =>
+        assertTmsV2IntegrationDeployUrl("postgresql://u:p@localhost:5432/tms_db"),
+      ).toThrow(DbGuardError);
+    } finally {
+      restoreEnv(saved);
+    }
   });
 });

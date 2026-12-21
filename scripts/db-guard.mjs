@@ -58,6 +58,47 @@ export function assertLocalDevelopmentDatabaseUrl(url) {
   }
 }
 
+/** Neon integration DB only (tms-v2 branch). Never production — caller must set MIGRATE_DEPLOY_ACK=tms-v2. */
+export function assertTmsV2IntegrationDeployUrl(url) {
+  const { hostname } = parsePostgresDatabaseUrl(url);
+  if (LOCAL_HOSTS.has(hostname)) {
+    throw guardError("INTEGRATION_NOT_LOCAL", "tms-v2 integration deploy must use Neon, not localhost");
+  }
+  if (!isNeonShapedHost(hostname)) {
+    throw guardError("INTEGRATION_NOT_NEON", `Integration deploy host "${hostname}" must be Neon (*.neon.tech)`);
+  }
+  if (process.env.MIGRATE_DEPLOY_ACK !== "tms-v2") {
+    throw guardError(
+      "ACK_REQUIRED",
+      'Set MIGRATE_DEPLOY_ACK=tms-v2 in the environment to confirm the integration Neon branch target',
+    );
+  }
+}
+
+function readDotEnvValue(root, key) {
+  for (const file of [".env", ".env.local"]) {
+    const full = path.join(root, file);
+    if (!fs.existsSync(full)) continue;
+    for (const line of fs.readFileSync(full, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const i = trimmed.indexOf("=");
+      if (i === -1) continue;
+      const envKey = trimmed.slice(0, i).trim();
+      if (envKey !== key) continue;
+      let value = trimmed.slice(i + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      return value;
+    }
+  }
+  return undefined;
+}
+
 function loadDotEnvKeys(root, skipDatabaseKeys) {
   for (const file of [".env", ".env.local"]) {
     const full = path.join(root, file);
@@ -138,7 +179,17 @@ if (mode === "test") {
 }
 
 if (mode === "dev") {
-  loadDotEnvKeys(root, false);
+  loadDotEnvKeys(root, true);
+  const fileDatabaseUrl = readDotEnvValue(root, "DATABASE_URL");
+  if (fileDatabaseUrl) {
+    process.env.DATABASE_URL = fileDatabaseUrl;
+  }
+  const fileUnpooled = readDotEnvValue(root, "DATABASE_URL_UNPOOLED");
+  if (fileUnpooled) {
+    process.env.DATABASE_URL_UNPOOLED = fileUnpooled;
+  } else if (fileDatabaseUrl) {
+    process.env.DATABASE_URL_UNPOOLED = fileDatabaseUrl;
+  }
   const devUrl = process.env.DATABASE_URL?.trim();
   if (!devUrl) {
     console.error("DATABASE_URL is not set");
@@ -163,5 +214,42 @@ if (mode === "dev") {
   process.exit(result.status ?? 1);
 }
 
-console.error(`Usage: node scripts/db-guard.mjs <show|test|dev> [command...]`);
+if (mode === "deploy") {
+  const target = process.argv[3];
+  if (target !== "tms-v2") {
+    console.error('Usage: node scripts/db-guard.mjs deploy tms-v2 -- <command...>');
+    console.error('Only target "tms-v2" is allowed (Neon integration branch).');
+    process.exit(1);
+  }
+  loadDotEnvKeys(root, false);
+  const deployUrl = process.env.DATABASE_URL?.trim();
+  if (!deployUrl) {
+    console.error("DATABASE_URL is not set");
+    process.exit(1);
+  }
+  try {
+    assertTmsV2IntegrationDeployUrl(deployUrl);
+    printHostSummary("DATABASE_URL (tms-v2 deploy ok)", deployUrl);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+  let childArgs = process.argv.slice(4);
+  if (childArgs[0] === "--") childArgs = childArgs.slice(1);
+  if (childArgs.length === 0) process.exit(0);
+  const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim() || deployUrl;
+  const result = spawnSync(childArgs[0], childArgs.slice(1), {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      DATABASE_URL: deployUrl,
+      DATABASE_URL_UNPOOLED: unpooled,
+    },
+    cwd: root,
+  });
+  process.exit(result.status ?? 1);
+}
+
+console.error(`Usage: node scripts/db-guard.mjs <show|test|dev|deploy> [args...] [-- command...]`);
 process.exit(1);
