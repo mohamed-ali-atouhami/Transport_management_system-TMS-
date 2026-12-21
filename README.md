@@ -120,6 +120,12 @@ transport-management-system/
 - `npm run build` - Build for production
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm run typecheck` - TypeScript check
+- `npm test` / `npm run test:unit` / `npm run test:integration` - Vitest (requires `TEST_DATABASE_URL`; see `.env.example`)
+- `npm run test:e2e` - Playwright smoke tests
+- `npm run db:ensure-test-db` - Create local `tms_db_test` when Postgres is running
+- `node scripts/db-guard.mjs test -- npx prisma db push` - Apply schema to the test database only
+- `npm run db:guard:test` - Verify test database URL before running tests
 - `npm run prisma:generate` - Generate Prisma client
 - `npm run prisma:push` - Push schema to database
 - `npm run prisma:migrate` - Run database migrations
