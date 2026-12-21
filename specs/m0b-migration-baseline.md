@@ -28,8 +28,11 @@ Removed: `npm run prisma:push`. Added: `postinstall` → `prisma generate`.
 
 1. **Drift** (read-only): `npm run prisma:drift:check` — expect exit 0 on `tms_db` that was maintained with `db push`.
 2. **Baseline bookkeeping** (no DDL): `npm run prisma:migrate:resolve-init` on existing local `tms_db`.
-3. **Fresh test DB**: `npm run db:ensure-test-db` then `npm run prisma:migrate:deploy:test`.
-4. **Status**: `npx prisma migrate status` (with appropriate `DATABASE_URL` / guard).
+3. **Test DB**: `npm run db:ensure-test-db` then `npm run prisma:migrate:deploy:test`.
+   - If the test DB already had schema from `db push` (Prisma `P3005`), baseline it once:  
+     `node scripts/db-guard.mjs test -- npx prisma migrate resolve --applied 0_init`  
+     then re-run `npm run prisma:migrate:deploy:test`.
+4. **Status**: `node scripts/db-guard.mjs dev -- npx prisma migrate status` (and `test` for test DB).
 
 ## Production drift (read-only, not production itself)
 
@@ -74,8 +77,9 @@ This milestone does **not** execute steps 1–4.
 
 ## Acceptance
 
-- [ ] Local `migrate status` clean after `resolve-init` (requires local Postgres on `.env` `DATABASE_URL`)
-- [ ] Test DB built with `migrate deploy`
+- [x] Local `migrate status` clean after `resolve-init` (`tms_db`, 2025-12-21)
+- [x] Test DB on `migrate deploy` path (`tms_ci_test` baselined + deploy; schema diff exit 0)
+- [x] Local `npm test` — 35 passed, 2 expected fail
 - [x] CI workflow uses `migrate deploy` + `migrate status`
 - [x] `prisma:push` removed from `package.json`
 - [ ] Production drift recorded from temp Neon branch
@@ -83,4 +87,4 @@ This milestone does **not** execute steps 1–4.
 
 ## Status
 
-Ready for PR on branch `v2/m0b-migration-baseline`. Local Phase B (drift / resolve / test deploy / full `npm test`) pending Postgres on `localhost:5432`.
+Branch `v2/m0b-migration-baseline` — local Phase B complete. Merge PR → `tms_v2`, then operator steps below.
