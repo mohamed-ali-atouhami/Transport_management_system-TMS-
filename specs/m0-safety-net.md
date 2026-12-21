@@ -51,4 +51,4 @@ Verify on GitHub after push to `tms_v2`.
 
 ## Status
 
-**M0 local complete.** Remaining: commit/push `tms_v2` and confirm GitHub Actions green.
+**M0 complete locally.** Branch `v2/m0-safety-net` (commit `2a8ee83`) — merge PR into `tms_v2` (direct push blocked by ruleset), then confirm GitHub Actions green.
