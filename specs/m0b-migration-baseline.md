@@ -87,4 +87,6 @@ This milestone does **not** execute steps 1–4.
 
 ## Status
 
-Branch `v2/m0b-migration-baseline` — local Phase B complete. Merge PR → `tms_v2`, then operator steps below.
+**Merged** to `tms_v2` (PR #3, `78730a5`). **CI** [run #13](https://github.com/mohamed-ali-atouhami/Transport_management_system-TMS-/actions/runs/50844952121) **success**; Vercel deployment success on same SHA. **Tag** `v2-m0b` on merge commit. Local sanity re-run 2025-12-21: drift 0, migrate status up to date, `npm test` 35 passed.
+
+Remaining for checklist **100%** (operator, no production writes): production drift on disposable Neon branch; optional `tms-v2` integration `migrate deploy`.
