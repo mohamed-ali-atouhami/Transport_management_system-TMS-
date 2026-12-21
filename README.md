@@ -45,11 +45,13 @@ Edit `.env.local` with your actual values (see [Environment Variables](#environm
 
 4. **Set up the database:**
 ```bash
-# Push schema to database
-npx prisma db push
+# New empty local DB (tms_db):
+npm run prisma:migrate
 
-# Generate Prisma client
-npx prisma generate
+# Existing DB already matched via db push (M0b baseline bookkeeping only):
+npm run prisma:migrate:resolve-init
+
+# Prisma client is generated on npm install (postinstall)
 ```
 
 5. **Run the development server:**
@@ -124,21 +126,27 @@ transport-management-system/
 - `npm test` / `npm run test:unit` / `npm run test:integration` - Vitest (requires `TEST_DATABASE_URL`; see `.env.example`)
 - `npm run test:e2e` - Playwright smoke tests
 - `npm run db:ensure-test-db` - Create local `tms_db_test` when Postgres is running
-- `node scripts/db-guard.mjs test -- npx prisma db push` - Apply schema to the test database only
 - `npm run db:guard:test` - Verify test database URL before running tests
 - `npm run prisma:generate` - Generate Prisma client
-- `npm run prisma:push` - Push schema to database
-- `npm run prisma:migrate` - Run database migrations
+- `npm run prisma:drift:check` - Read-only drift check (local `tms_db` vs schema)
+- `npm run prisma:migrate` - Create/apply migrations locally (`migrate dev`, local only)
+- `npm run prisma:migrate:resolve-init` - Mark `0_init` applied on existing local DB (no DDL)
+- `npm run prisma:migrate:deploy:test` - Apply migrations to `TEST_DATABASE_URL`
+- `MIGRATE_DEPLOY_ACK=tms-v2` + `npm run prisma:migrate:deploy:integration` - Neon `tms-v2` only
 - `npm run backfill:users` - Sync Clerk users to Prisma
 
 ### Database Migrations
 
-```bash
-# Create a new migration
-npx prisma migrate dev --name migration_name
+Use migrations only (M0b). `prisma db push` is not wired in npm scripts.
 
-# Apply migrations in production
-npx prisma migrate deploy
+```bash
+# New migration (local)
+npm run prisma:migrate
+
+# Fresh test database
+npm run prisma:migrate:deploy:test
+
+# Production / cutover — see specs/m0b-migration-baseline.md and section 16 runbook
 ```
 
 ## 🚢 Deployment

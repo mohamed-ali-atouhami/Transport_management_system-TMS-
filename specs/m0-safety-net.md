@@ -11,8 +11,8 @@ Make it impossible for tests to touch a non-test database; add CI; record proxy/
 - Database name must end with `_test` and must not be `tms_db`.
 - Neon-shaped hosts (`*.neon.tech`) are refused.
 - `DATABASE_URL` / `DATABASE_URL_UNPOOLED` are overwritten from `TEST_DATABASE_URL` in test setup (exported production URLs in the shell cannot win).
-- Development commands (`prisma:push`, `prisma:migrate`) use `scripts/db-guard.mjs dev` and refuse non-local `DATABASE_URL`.
-- Test schema push: `node scripts/db-guard.mjs test -- npx prisma db push` (loads `.env`, points Prisma at `TEST_DATABASE_URL`).
+- Development commands (`prisma:migrate`, drift check, `resolve-init`) use `scripts/db-guard.mjs dev` (`.env` `DATABASE_URL` wins over inherited shell) and refuse non-local hosts.
+- Test schema apply (M0b+): `npm run prisma:migrate:deploy:test` — see `specs/m0b-migration-baseline.md`.
 
 ## G1 evidence
 
@@ -28,7 +28,7 @@ Make it impossible for tests to touch a non-test database; add CI; record proxy/
 | Step | Result |
 |------|--------|
 | `npm run db:ensure-test-db` | created `tms_db_test` |
-| `node scripts/db-guard.mjs test -- npx prisma db push` | schema in sync |
+| `npm run prisma:migrate:deploy:test` | migrations applied to test DB |
 | `npm test` | **8 files**, **34 passed**, **2 expected fail** (authz characterization) |
 | `npm run test:e2e` | **3 passed**, **1 skipped** (D12 signed-in block) |
 
