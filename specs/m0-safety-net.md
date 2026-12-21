@@ -39,7 +39,7 @@ Environment: local Postgres `tms_user@localhost:5432`, `TEST_DATABASE_URL` → `
 - Triggers: `push`/`PR` to `tms_v2`, `v2/**`, PRs to `main`.
 - Postgres 16 service, database `tms_ci_test`, guard → typecheck → tests → Playwright.
 - **Lint omitted:** full-repo `eslint` has pre-existing errors; not part of M0 gate.
-- Clerk **placeholder** keys for dev server during E2E smoke only (signed-in block stays skipped per D12).
+- **Playwright on CI:** runs only when GitHub repo secrets `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` (Clerk **test** keys) are set; otherwise skipped (fake keys make Clerk throw “Publishable key not valid”). Local `npm run test:e2e` uses `.env`. Signed-in block still skipped per D12.
 
 Verify on GitHub after push to `tms_v2`.
 
