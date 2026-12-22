@@ -64,6 +64,27 @@ describe("authorization (M1 PR1 fail-closed)", () => {
     expect(clientActor.clientProfileId).toBeTruthy();
   });
 
+  it("getActor rejects users who must change password", async () => {
+    const flaggedId = "test-must-change-m1";
+    await prisma.user.upsert({
+      where: { id: flaggedId },
+      update: { mustChangePassword: true, isActive: true, role: "CLIENT" },
+      create: {
+        id: flaggedId,
+        name: "Must Change",
+        username: "must-change-m1",
+        password: "clerk_managed",
+        role: "CLIENT",
+        isActive: true,
+        mustChangePassword: true,
+      },
+    });
+    signIn(flaggedId, "client");
+    await expect(getActor()).rejects.toMatchObject({
+      code: "MUST_CHANGE_PASSWORD",
+    });
+  });
+
   it("notification actions reject deactivated users", async () => {
     const deactivatedId = "test-deactivated-notify";
     await prisma.user.upsert({
@@ -82,5 +103,26 @@ describe("authorization (M1 PR1 fail-closed)", () => {
     const result = await getUnreadCount();
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/deactivated/i);
+  });
+
+  it("notification actions reject users who must change password", async () => {
+    const flaggedId = "test-must-change-notify";
+    await prisma.user.upsert({
+      where: { id: flaggedId },
+      update: { mustChangePassword: true, isActive: true, role: "ADMIN" },
+      create: {
+        id: flaggedId,
+        name: "Must Change Admin",
+        username: "must-change-notify",
+        password: "clerk_managed",
+        role: "ADMIN",
+        isActive: true,
+        mustChangePassword: true,
+      },
+    });
+    signIn(flaggedId, "admin");
+    const result = await getUnreadCount();
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/change your password/i);
   });
 });

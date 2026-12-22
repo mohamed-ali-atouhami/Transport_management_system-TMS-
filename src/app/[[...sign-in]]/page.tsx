@@ -19,9 +19,9 @@ export default function SignInPage() {
       return;
     }
 
-    // Check if user needs to change password
-    const requiresPasswordChange = user?.publicMetadata?.requiresPasswordChange;
-    if (requiresPasswordChange === true) {
+    const requiresPasswordChange =
+      user?.publicMetadata?.requiresPasswordChange === true;
+    if (requiresPasswordChange) {
       router.push("/change-password");
       return;
     }

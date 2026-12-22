@@ -1,7 +1,8 @@
 "use server";
 
 import { clerkClient } from "@clerk/nextjs/server";
-import { getActorForAction } from "@/lib/rbac";
+import { getActorForPasswordChangeAction } from "@/lib/rbac";
+import { prisma } from "@/lib/prisma";
 
 /**
  * Replace the signed-in user's password, then clear the forced-change flag.
@@ -9,7 +10,7 @@ import { getActorForAction } from "@/lib/rbac";
  */
 export async function changePassword(currentPassword: string, newPassword: string) {
   try {
-    const authResult = await getActorForAction();
+    const authResult = await getActorForPasswordChangeAction();
     if (!authResult.ok) {
       return { success: false, message: authResult.error };
     }
@@ -46,6 +47,11 @@ export async function changePassword(currentPassword: string, newPassword: strin
         ...user.publicMetadata,
         requiresPasswordChange: false,
       },
+    });
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mustChangePassword: false },
     });
 
     return {

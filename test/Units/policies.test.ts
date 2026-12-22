@@ -12,6 +12,7 @@ function actor(partial: Partial<Actor> & Pick<Actor, "role">): Actor {
     userId: "u1",
     driverProfileId: null,
     clientProfileId: null,
+    mustChangePassword: false,
     ...partial,
   };
 }
