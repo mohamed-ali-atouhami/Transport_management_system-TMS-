@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import { prisma } from "@/lib/prisma";
 import { AlertCircle, AlertTriangle, CheckCircle, Clock } from "lucide-react";
@@ -120,7 +120,7 @@ interface Props {
 }
 
 export default async function IssuesPage({ searchParams }: Props) {
-  await requireRole("admin");
+  await requirePageActor(["admin"]);
 
   const params = await searchParams;
   const pageNumber = listPage(params.page);

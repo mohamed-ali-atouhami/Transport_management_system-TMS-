@@ -1,7 +1,7 @@
 "use server";
 
 import { clerkClient } from "@clerk/nextjs/server";
-import { auth } from "@clerk/nextjs/server";
+import { getActorForAction } from "@/lib/rbac";
 
 /**
  * Replace the signed-in user's password, then clear the forced-change flag.
@@ -9,10 +9,11 @@ import { auth } from "@clerk/nextjs/server";
  */
 export async function changePassword(currentPassword: string, newPassword: string) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return { success: false, message: "Unauthorized" };
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
+      return { success: false, message: authResult.error };
     }
+    const userId = authResult.actor.userId;
 
     const current = currentPassword?.trim() ?? "";
     const next = newPassword ?? "";

@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import { prisma } from "@/lib/prisma";
 import { Building2, Users } from "lucide-react";
@@ -64,7 +64,7 @@ interface Props {
 }
 
 export default async function ClientsPage({ searchParams }: Props) {
-  await requireRole("admin");
+  await requirePageActor(["admin"]);
 
   const resolvedParams = await searchParams;
   const { page, search, sort, order, ...queryparams } = resolvedParams;

@@ -1,7 +1,5 @@
-import { requireRole } from "@/lib/rbac";
-import { redirect } from "next/navigation";
+import { requirePageActor } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
 import DriverStatsCards from "@/components/driver/DriverStatsCards";
 import UpcomingTripsCard from "@/components/driver/UpcomingTripsCard";
 import CurrentTripCard from "@/components/driver/CurrentTripCard";
@@ -13,20 +11,15 @@ import { Button } from "@/components/ui/button";
 
 export default async function DriverPage() {
   // Server-side role check - defense in depth
-  try {
-    await requireRole("driver");
-  } catch (error) {
-    redirect("/onboarding");
-  }
+  const actor = await requirePageActor(["driver"]);
 
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
+  if (!actor.driverProfileId) {
+    return <div>Driver profile not found. Please contact administrator.</div>;
   }
 
   // Get driver profile
   const driverProfile = await prisma.driverProfile.findUnique({
-    where: { userId },
+    where: { id: actor.driverProfileId },
     include: {
       user: {
         select: {
@@ -190,7 +183,7 @@ export default async function DriverPage() {
 
   // Fetch real notifications
   const notificationsData = await prisma.notification.findMany({
-    where: { userId },
+    where: { userId: actor.userId },
     orderBy: { createdAt: "desc" },
     take: 5,
   });

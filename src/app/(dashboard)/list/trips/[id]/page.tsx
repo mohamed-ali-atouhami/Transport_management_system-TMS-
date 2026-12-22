@@ -1,7 +1,7 @@
-import { requireAnyRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
+import { canSeeTripInternalDetails, canViewTrip } from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,13 +67,7 @@ function formatDuration(minutes: number | null) {
 }
 
 export default async function TripDetailPage({ params }: Props) {
-  await requireAnyRole(["admin", "driver", "client"]);
-
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
-
+  const actor = await requirePageActor(["admin", "driver", "client"]);
   const { id } = await params;
 
   // Fetch trip with all related data
@@ -137,36 +131,16 @@ export default async function TripDetailPage({ params }: Props) {
     notFound();
   }
 
-  // Check if user has access (driver can only see their own trips, client can see trips with their shipments)
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-
-  let clientProfileId: string | null = null;
-
-  if (user?.role === "DRIVER") {
-    const driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
-    });
-    if (driverProfile?.id !== trip.driverId) {
-      redirect("/driver");
-    }
-  } else if (user?.role === "CLIENT") {
-    const clientProfile = await prisma.clientProfile.findUnique({
-      where: { userId },
-    });
-    if (!clientProfile || !trip.shipments.some((s) => s.clientId === clientProfile.id)) {
-      redirect("/client");
-    }
-    clientProfileId = clientProfile.id;
+  if (!canViewTrip(actor, trip)) {
+    notFound();
   }
 
-  const isAdmin = user?.role === "ADMIN";
-  const isDriver = user?.role === "DRIVER";
-  const isClient = user?.role === "CLIENT";
+  const isAdmin = actor.role === "admin";
+  const isDriver = actor.role === "driver";
+  const isClient = actor.role === "client";
+  const showInternal = canSeeTripInternalDetails(actor);
   const visibleShipments = isClient
-    ? trip.shipments.filter((shipment) => shipment.clientId === clientProfileId)
+    ? trip.shipments.filter((shipment) => shipment.clientId === actor.clientProfileId)
     : trip.shipments;
   const totalExpenses = trip.expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
 

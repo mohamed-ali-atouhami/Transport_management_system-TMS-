@@ -1,7 +1,7 @@
-import { requireAnyRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
+import { canViewClientProfile } from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,34 +65,15 @@ function formatCurrency(amount: number | string) {
 }
 
 export default async function ClientDetailPage({ params }: Props) {
-  await requireAnyRole(["admin", "client"]);
-
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
-
+  const actor = await requirePageActor(["admin", "client"]);
   const { id } = await params;
 
-  // Get user role
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-
-  const isAdmin = user?.role === "ADMIN";
-  const isClient = user?.role === "CLIENT";
-
-  // If client, verify they're viewing their own profile
-  if (isClient) {
-    const clientProfile = await prisma.clientProfile.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (clientProfile?.id !== id) {
-      redirect("/client");
-    }
+  if (!canViewClientProfile(actor, id)) {
+    notFound();
   }
+
+  const isAdmin = actor.role === "admin";
+  const isClient = actor.role === "client";
 
   // Fetch client with all related data
   const client = await prisma.clientProfile.findUnique({

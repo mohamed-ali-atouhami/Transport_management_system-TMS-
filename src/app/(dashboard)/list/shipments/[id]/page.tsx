@@ -1,7 +1,7 @@
-import { requireAnyRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
+import { canViewShipment } from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,13 +90,7 @@ function formatCurrency(amount: number | string) {
 }
 
 export default async function ShipmentDetailPage({ params }: Props) {
-  await requireAnyRole(["admin", "driver", "client"]);
-
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
-
+  const actor = await requirePageActor(["admin", "driver", "client"]);
   const { id } = await params;
 
   // Fetch shipment with all related data
@@ -145,29 +139,11 @@ export default async function ShipmentDetailPage({ params }: Props) {
     notFound();
   }
 
-  // Check if user has access
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-
-  if (user?.role === "CLIENT") {
-    const clientProfile = await prisma.clientProfile.findUnique({
-      where: { userId },
-    });
-    if (clientProfile?.id !== shipment.clientId) {
-      redirect("/client");
-    }
-  } else if (user?.role === "DRIVER") {
-    const driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
-    });
-    if (!driverProfile || !shipment.trip || shipment.trip.driverId !== driverProfile.id) {
-      redirect("/driver");
-    }
+  if (!canViewShipment(actor, shipment)) {
+    notFound();
   }
 
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = actor.role === "admin";
 
   // Prepare related data for forms
   const clients = isAdmin
@@ -499,7 +475,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
                       <div>
                         <p className="text-sm text-gray-600 mb-1">Driver</p>
                         <p className="font-medium">{shipment.trip.driver.user.name}</p>
-                        {user?.role !== "CLIENT" && shipment.trip.driver.user.email && (
+                        {actor.role !== "client" && shipment.trip.driver.user.email && (
                           <p className="text-xs text-gray-500">{shipment.trip.driver.user.email}</p>
                         )}
                       </div>
@@ -652,7 +628,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   </Button>
                 </Link>
               )}
-              {(isAdmin || user?.role === "CLIENT") && (
+              {(isAdmin || actor.role === "client") && (
                 <Link href={`/list/clients/${shipment.client.id}`}>
                   <Button variant="outline" className="w-full justify-start" size="sm">
                     <User className="mr-2 h-4 w-4" />

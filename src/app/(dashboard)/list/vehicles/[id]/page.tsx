@@ -1,7 +1,6 @@
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,13 +79,7 @@ function formatCurrency(amount: number | string) {
 }
 
 export default async function VehicleDetailPage({ params }: Props) {
-  await requireRole("admin");
-
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
-
+  await requirePageActor(["admin"]);
   const { id } = await params;
 
   // Fetch vehicle with all related data

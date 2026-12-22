@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
@@ -98,11 +98,7 @@ interface Props {
 }
 
 export default async function ExpensesPage({ searchParams }: Props) {
-  try {
-    await requireRole("admin");
-  } catch {
-    redirect("/onboarding");
-  }
+  await requirePageActor(["admin"]);
 
   const params = await searchParams;
   const search = params.search || "";

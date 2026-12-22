@@ -8,9 +8,11 @@ export default function AccountDisabledPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-md">
-        <h1 className="text-2xl font-semibold text-gray-900">Account deactivated</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">Account unavailable</h1>
         <p className="mt-3 text-sm text-gray-600">
-          An administrator turned this account off. Sign-in stays blocked until the account is activated again.
+          This sign-in cannot use the dashboard. Common reasons: the account was deactivated, there is no matching
+          database profile yet, or your session role does not match your account. Contact an administrator or sign out
+          and try again after your access is fixed.
         </p>
         <button
           type="button"

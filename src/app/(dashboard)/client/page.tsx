@@ -1,7 +1,5 @@
-import { requireRole } from "@/lib/rbac";
-import { redirect } from "next/navigation";
+import { requirePageActor } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
 import ClientStatsCards from "@/components/client/ClientStatsCards";
 import ActiveShipmentsCard from "@/components/client/ActiveShipmentsCard";
 import RecentShipmentsCard from "@/components/client/RecentShipmentsCard";
@@ -13,20 +11,15 @@ import ShipmentRequestDialog from "@/components/client/ShipmentRequestDialog";
 
 export default async function ClientPage() {
   // Server-side role check - defense in depth
-  try {
-    await requireRole("client");
-  } catch (error) {
-    redirect("/onboarding");
-  }
+  const actor = await requirePageActor(["client"]);
 
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
+  if (!actor.clientProfileId) {
+    return <div>Client profile not found. Please contact administrator.</div>;
   }
 
   // Get client profile
   const clientProfile = await prisma.clientProfile.findUnique({
-    where: { userId },
+    where: { id: actor.clientProfileId },
     include: {
       user: {
         select: {
@@ -130,7 +123,7 @@ export default async function ClientPage() {
 
   // Fetch real notifications
   const notificationsData = await prisma.notification.findMany({
-    where: { userId },
+    where: { userId: actor.userId },
     orderBy: { createdAt: "desc" },
     take: 5,
   });

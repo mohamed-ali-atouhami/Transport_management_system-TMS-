@@ -1,7 +1,7 @@
 import { InviteUserForm } from "@/components/admin/forms/invite-user-form";
 import { AssignUserRoleForm } from "@/components/admin/forms/assign-user-role-form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ITEMS_PER_PAGE } from "@/lib/settings";
@@ -85,11 +85,7 @@ interface Props {
 }
 
 export default async function UsersPage({ searchParams }: Props) {
-  try {
-    await requireRole("admin");
-  } catch (error) {
-    redirect("/onboarding");
-  }
+  await requirePageActor(["admin"]);
 
   const resolvedParams = await searchParams;
   const { page, search, role, status, sort, order, ...queryparams } = resolvedParams;

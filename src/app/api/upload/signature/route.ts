@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { getActorForAction } from "@/lib/rbac";
 import { generateUploadSignature } from "@/lib/cloudinary";
 
 /**
@@ -10,12 +10,10 @@ import { generateUploadSignature } from "@/lib/cloudinary";
 export async function GET(request: NextRequest) {
   try {
     // Verify user is authenticated
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
+      const status = authResult.error === "Unauthorized" ? 401 : 403;
+      return NextResponse.json({ error: authResult.error }, { status });
     }
 
     // Get query parameters
