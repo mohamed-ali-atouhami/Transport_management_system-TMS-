@@ -13,7 +13,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | PR | Scope | Status |
 |----|--------|--------|
 | **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | Merged on `tms_v2` |
-| **PR2** | One-time passwords + admin reset | In progress — `v2/m1-otp-and-reset` |
+| **PR2** | One-time passwords + admin reset | Merged on `tms_v2` (`34ed644`) |
 | PR3 | `mustChangePassword` enforcement | Pending |
 | PR4 | Application deletion guards | Pending |
 | PR5 | Idempotent provisioning + webhook | Pending |
@@ -37,4 +37,4 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 
 ## Status
 
-PR2 on branch `v2/m1-otp-and-reset`.
+PR2 merged on `tms_v2`. Next: **PR3** `mustChangePassword` (branch from `tms_v2`).
