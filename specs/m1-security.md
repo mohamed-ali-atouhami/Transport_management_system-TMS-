@@ -14,7 +14,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 |----|--------|--------|
 | **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | Merged on `tms_v2` |
 | **PR2** | One-time passwords + admin reset | Merged on `tms_v2` (`34ed644`) |
-| PR3 | `mustChangePassword` enforcement | Pending |
+| **PR3** | `mustChangePassword` enforcement | In progress — `v2/m1-must-change-password` |
 | PR4 | Application deletion guards | Pending |
 | PR5 | Idempotent provisioning + webhook | Pending |
 | PR6 | `safeAction` + sanitized errors | Pending |
@@ -35,6 +35,14 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] Email templates escape `name` for HTML
 - [x] Tests in `bugfixes.test.ts` + `temporary-password.test.ts`
 
+## PR3 acceptance (target)
+
+- [ ] `User.mustChangePassword` migration on `tms_v2` databases
+- [ ] Set on invite and admin reset; cleared in `changePassword` (Clerk + Postgres)
+- [ ] `getActor` / actions reject flagged users; change-password route exempt
+- [ ] `scripts/backfill-password-flag.ts` from Clerk metadata
+- [ ] Tests in `authz.test.ts` and `bugfixes.test.ts`
+
 ## Status
 
-PR2 merged on `tms_v2`. Next: **PR3** `mustChangePassword` (branch from `tms_v2`).
+PR3 on branch `v2/m1-must-change-password` (from `tms_v2` @ chore browserslist merge).

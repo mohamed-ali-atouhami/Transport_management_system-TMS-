@@ -343,6 +343,8 @@ describe("user roles", () => {
     expect(sentPassword).not.toContain("randpass");
 
     if (result.userId) {
+      const row = await prisma.user.findUniqueOrThrow({ where: { id: result.userId } });
+      expect(row.mustChangePassword).toBe(true);
       await prisma.user.deleteMany({ where: { id: result.userId } });
     }
   });
@@ -367,6 +369,16 @@ describe("user roles", () => {
       TEST_CLERK_IDS.driver,
       expect.objectContaining({ password: result.oneTimePassword }),
     );
+
+    const row = await prisma.user.findUniqueOrThrow({
+      where: { id: TEST_CLERK_IDS.driver },
+    });
+    expect(row.mustChangePassword).toBe(true);
+
+    await prisma.user.update({
+      where: { id: TEST_CLERK_IDS.driver },
+      data: { mustChangePassword: false },
+    });
   });
 
   it("blocks a non-admin from inviting users", async () => {

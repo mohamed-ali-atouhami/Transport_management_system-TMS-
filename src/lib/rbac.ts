@@ -13,7 +13,8 @@ export type AuthErrorCode =
   | "NO_ACCOUNT"
   | "DEACTIVATED"
   | "ROLE_MISMATCH"
-  | "FORBIDDEN";
+  | "FORBIDDEN"
+  | "MUST_CHANGE_PASSWORD";
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -30,6 +31,7 @@ export type Actor = {
   role: UserRole;
   driverProfileId: string | null;
   clientProfileId: string | null;
+  mustChangePassword: boolean;
 };
 
 function roleFromClaim(sessionClaims: unknown): UserRole | undefined {
@@ -37,7 +39,7 @@ function roleFromClaim(sessionClaims: unknown): UserRole | undefined {
   return typeof role === "string" ? (role.toLowerCase() as UserRole) : undefined;
 }
 
-export const getActor = cache(async (): Promise<Actor> => {
+async function resolveActor(): Promise<Actor> {
   const { userId, sessionClaims } = await auth();
   if (!userId) {
     throw new AuthError("UNAUTHENTICATED", "Not signed in");
@@ -48,6 +50,7 @@ export const getActor = cache(async (): Promise<Actor> => {
     select: {
       role: true,
       isActive: true,
+      mustChangePassword: true,
       driverProfile: { select: { id: true } },
       clientProfile: { select: { id: true } },
     },
@@ -72,7 +75,19 @@ export const getActor = cache(async (): Promise<Actor> => {
     role,
     driverProfileId: user.driverProfile?.id ?? null,
     clientProfileId: user.clientProfile?.id ?? null,
+    mustChangePassword: user.mustChangePassword,
   };
+}
+
+export const getActor = cache(async (): Promise<Actor> => {
+  const actor = await resolveActor();
+  if (actor.mustChangePassword) {
+    throw new AuthError(
+      "MUST_CHANGE_PASSWORD",
+      "Password must be changed before continuing",
+    );
+  }
+  return actor;
 });
 
 export function getRoleDashboardPath(role: UserRole): string {
@@ -87,6 +102,8 @@ function redirectForAuthError(error: AuthError): never {
     case "ROLE_MISMATCH":
     case "DEACTIVATED":
       redirect("/account-disabled");
+    case "MUST_CHANGE_PASSWORD":
+      redirect("/change-password");
     case "FORBIDDEN":
       redirect("/");
     default:
@@ -121,6 +138,20 @@ export async function requirePageActor(allowedRoles: UserRole[]): Promise<Actor>
 export async function requireDashboardActor(): Promise<Actor> {
   try {
     return await getActor();
+  } catch (error) {
+    if (error instanceof AuthError) {
+      redirectForAuthError(error);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Change-password flow: authenticated, active user; may still have mustChangePassword set.
+ */
+export async function requirePasswordChangeActor(): Promise<Actor> {
+  try {
+    return await resolveActor();
   } catch (error) {
     if (error instanceof AuthError) {
       redirectForAuthError(error);
@@ -198,6 +229,33 @@ export async function getActorForAction(): Promise<
 > {
   try {
     const actor = await getActor();
+    return { ok: true, actor };
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.code) {
+        case "UNAUTHENTICATED":
+          return { ok: false, error: "Unauthorized" };
+        case "DEACTIVATED":
+          return { ok: false, error: "This account is deactivated" };
+        case "NO_ACCOUNT":
+          return { ok: false, error: "No account record for this user" };
+        case "ROLE_MISMATCH":
+          return { ok: false, error: "Account role mismatch" };
+        case "MUST_CHANGE_PASSWORD":
+          return { ok: false, error: "Change your password before continuing" };
+        default:
+          return { ok: false, error: "Unauthorized" };
+      }
+    }
+    throw error;
+  }
+}
+
+export async function getActorForPasswordChangeAction(): Promise<
+  { ok: true; actor: Actor } | { ok: false; error: string }
+> {
+  try {
+    const actor = await resolveActor();
     return { ok: true, actor };
   } catch (error) {
     if (error instanceof AuthError) {

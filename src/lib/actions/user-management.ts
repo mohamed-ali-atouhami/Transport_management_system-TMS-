@@ -457,6 +457,7 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
         role: prismaRole,
         phone: input.phone || null,
         isActive: true,
+        mustChangePassword: true,
       } as any,
     });
 
@@ -580,6 +581,11 @@ export async function adminResetUserPassword(targetUserId: string): Promise<Admi
         role,
         requiresPasswordChange: true,
       },
+    });
+
+    await prisma.user.update({
+      where: { id: targetUserId },
+      data: { mustChangePassword: true },
     });
 
     return {
