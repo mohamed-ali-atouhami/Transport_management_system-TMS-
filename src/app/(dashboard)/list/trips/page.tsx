@@ -1,4 +1,4 @@
-import { requireAnyRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
@@ -9,8 +9,6 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { TripsTable } from "@/components/admin/tables/TripsTable";
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
 import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
 
 type Trip = {
@@ -112,47 +110,27 @@ interface Props {
 
 export default async function TripsPage({ searchParams }: Props) {
   // Allow admin, driver, and client access
-  await requireAnyRole(["admin", "driver", "client"]);
+  const actor = await requirePageActor(["admin", "driver", "client"]);
 
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
+  const isAdmin = actor.role === "admin";
+  const isDriver = actor.role === "driver";
+  const isClient = actor.role === "client";
 
-  // Get user role and profile
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-
-  if (!user || (user.role !== "ADMIN" && user.role !== "DRIVER" && user.role !== "CLIENT")) {
-    redirect("/onboarding");
-  }
-
-  const isAdmin = user.role === "ADMIN";
-  const isDriver = user.role === "DRIVER";
-  const isClient = user.role === "CLIENT";
-
-  // Get driver or client profile if needed
-  let driverProfile = null;
-  let clientProfile = null;
+  let driverProfile: { id: string } | null = null;
+  let clientProfile: { id: string } | null = null;
 
   if (isDriver) {
-    driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
-    });
-    if (!driverProfile) {
+    if (!actor.driverProfileId) {
       return <div>Driver profile not found. Please contact administrator.</div>;
     }
+    driverProfile = { id: actor.driverProfileId };
   }
 
   if (isClient) {
-    clientProfile = await prisma.clientProfile.findUnique({
-      where: { userId },
-    });
-    if (!clientProfile) {
+    if (!actor.clientProfileId) {
       return <div>Client profile not found. Please contact administrator.</div>;
     }
+    clientProfile = { id: actor.clientProfileId };
   }
 
   const resolvedParams = await searchParams;

@@ -9,8 +9,7 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { Suspense } from "react";
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { requirePageActor } from "@/lib/rbac";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 
 type Shipment = {
@@ -124,46 +123,27 @@ interface Props {
 }
 
 export default async function ShipmentsPage({ searchParams }: Props) {
-  // Allow admin, client, and driver access
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
+  const actor = await requirePageActor(["admin", "client", "driver"]);
 
-  // Check if user is admin, client, or driver
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
+  const isAdmin = actor.role === "admin";
+  const isClient = actor.role === "client";
+  const isDriver = actor.role === "driver";
 
-  if (!user || (user.role !== "ADMIN" && user.role !== "CLIENT" && user.role !== "DRIVER")) {
-    redirect("/onboarding");
-  }
-
-  const isAdmin = user.role === "ADMIN";
-  const isClient = user.role === "CLIENT";
-  const isDriver = user.role === "DRIVER";
-
-  // Get client or driver profile if needed
-  let clientProfile = null;
-  let driverProfile = null;
+  let clientProfile: { id: string } | null = null;
+  let driverProfile: { id: string } | null = null;
 
   if (isClient) {
-    clientProfile = await prisma.clientProfile.findUnique({
-      where: { userId },
-    });
-    if (!clientProfile) {
+    if (!actor.clientProfileId) {
       return <div>Client profile not found. Please contact administrator.</div>;
     }
+    clientProfile = { id: actor.clientProfileId };
   }
 
   if (isDriver) {
-    driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
-    });
-    if (!driverProfile) {
+    if (!actor.driverProfileId) {
       return <div>Driver profile not found. Please contact administrator.</div>;
     }
+    driverProfile = { id: actor.driverProfileId };
   }
 
   const resolvedParams = await searchParams;

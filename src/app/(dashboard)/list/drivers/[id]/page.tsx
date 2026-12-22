@@ -1,7 +1,7 @@
-import { requireAnyRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
+import { canViewDriverProfile } from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,34 +69,15 @@ function getInitials(name: string) {
 }
 
 export default async function DriverDetailPage({ params }: Props) {
-  await requireAnyRole(["admin", "driver"]);
-
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/onboarding");
-  }
-
+  const actor = await requirePageActor(["admin", "driver"]);
   const { id } = await params;
 
-  // Get user role
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-
-  const isAdmin = user?.role === "ADMIN";
-  const isDriver = user?.role === "DRIVER";
-
-  // If driver, verify they're viewing their own profile
-  if (isDriver) {
-    const driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
-      select: { id: true },
-    });
-    if (driverProfile?.id !== id) {
-      redirect("/driver");
-    }
+  if (!canViewDriverProfile(actor, id)) {
+    notFound();
   }
+
+  const isAdmin = actor.role === "admin";
+  const isDriver = actor.role === "driver";
 
   // Fetch driver with all related data
   const driver = await prisma.driverProfile.findUnique({

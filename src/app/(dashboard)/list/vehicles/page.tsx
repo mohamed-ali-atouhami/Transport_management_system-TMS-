@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
@@ -77,7 +77,7 @@ interface Props {
 }
 
 export default async function VehiclesPage({ searchParams }: Props) {
-  await requireRole("admin");
+  await requirePageActor(["admin"]);
 
   const resolvedParams = await searchParams;
   const { page, search, status, ...queryparams } = resolvedParams;

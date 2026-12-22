@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
+import { getActorForAction } from "@/lib/rbac";
 import type { NotificationStatus, NotificationType } from "@prisma/client";
 
 /**
@@ -14,15 +14,16 @@ export async function getNotifications(filters?: {
   limit?: number;
 }) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
         data: [],
         total: 0,
       };
     }
+    const userId = authResult.actor.userId;
 
     const page = filters?.page || 1;
     const limit = filters?.limit || 20;
@@ -75,14 +76,15 @@ export async function getNotifications(filters?: {
  */
 export async function getUnreadCount() {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
         count: 0,
       };
     }
+    const userId = authResult.actor.userId;
 
     const count = await prisma.notification.count({
       where: {
@@ -110,15 +112,15 @@ export async function getUnreadCount() {
  */
 export async function markAsRead(notificationId: string) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
       };
     }
+    const userId = authResult.actor.userId;
 
-    // Verify the notification belongs to the current user
     const notification = await prisma.notification.findUnique({
       where: { id: notificationId },
     });
@@ -162,13 +164,14 @@ export async function markAsRead(notificationId: string) {
  */
 export async function markAllAsRead() {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
       };
     }
+    const userId = authResult.actor.userId;
 
     await prisma.notification.updateMany({
       where: {
@@ -198,15 +201,15 @@ export async function markAllAsRead() {
  */
 export async function deleteNotification(notificationId: string) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
       };
     }
+    const userId = authResult.actor.userId;
 
-    // Verify the notification belongs to the current user
     const notification = await prisma.notification.findUnique({
       where: { id: notificationId },
     });
@@ -246,13 +249,14 @@ export async function deleteNotification(notificationId: string) {
  */
 export async function getNotificationById(notificationId: string) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: authResult.error,
       };
     }
+    const userId = authResult.actor.userId;
 
     const notification = await prisma.notification.findUnique({
       where: { id: notificationId },
@@ -284,4 +288,3 @@ export async function getNotificationById(notificationId: string) {
     };
   }
 }
-

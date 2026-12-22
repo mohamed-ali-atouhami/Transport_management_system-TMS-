@@ -1,5 +1,4 @@
-import { requireRole } from "@/lib/rbac";
-import { redirect } from "next/navigation";
+import { requirePageActor } from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import { Users, Truck, Package, DollarSign, AlertCircle, Route, Plus, FileText } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -11,11 +10,7 @@ import { Badge } from "@/components/ui/badge";
 
 export default async function AdminPage() {
   // Server-side role check - defense in depth
-  try {
-    await requireRole("admin");
-  } catch (error) {
-    redirect("/onboarding");
-  }
+  await requirePageActor(["admin"]);
 
   // Get current date for filtering
   const now = new Date();

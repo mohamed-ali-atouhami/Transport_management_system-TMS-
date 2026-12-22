@@ -1,14 +1,13 @@
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Header } from "@/components/dashboard/header";
-import { getCurrentUserRole, redirectIfDeactivated } from "@/lib/rbac";
+import { requireDashboardActor } from "@/lib/rbac";
 
 export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await redirectIfDeactivated();
-  const role = await getCurrentUserRole();
+  const { role } = await requireDashboardActor();
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">

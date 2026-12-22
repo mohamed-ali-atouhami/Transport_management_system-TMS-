@@ -1,8 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { getActorForAction } from "@/lib/rbac";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
 import { revalidatePath } from "next/cache";
@@ -13,17 +12,17 @@ import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
  */
 export async function driverUpdateTripStatus(tripId: string, status: TripStatus) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      };
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error };
+    }
+    const { actor } = authResult;
+    if (actor.role !== "driver" || !actor.driverProfileId) {
+      return { success: false, error: "Unauthorized" };
     }
 
-    // Get driver profile
     const driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
+      where: { id: actor.driverProfileId },
       include: {
         user: { select: { isActive: true } },
       },
@@ -274,17 +273,17 @@ export async function reportTripIssue(
   severity: PriorityLevel
 ) {
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      };
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error };
+    }
+    const { actor } = authResult;
+    if (actor.role !== "driver" || !actor.driverProfileId) {
+      return { success: false, error: "Unauthorized" };
     }
 
-    // Get driver profile with user
     const driverProfile = await prisma.driverProfile.findUnique({
-      where: { userId },
+      where: { id: actor.driverProfileId },
       include: {
         user: {
           select: { id: true, name: true, isActive: true },
