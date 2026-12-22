@@ -2,18 +2,21 @@
 
 import { useState } from "react";
 import { inviteUser } from "@/lib/actions/user-management";
+import { OneTimePasswordReveal } from "@/components/admin/dialogs/one-time-password-reveal";
 
 type UserRole = "ADMIN" | "DRIVER" | "CLIENT";
 
 export function InviteUserForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [oneTimePassword, setOneTimePassword] = useState<string | null>(null);
   const [role, setRole] = useState<UserRole>("DRIVER");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
     setMessage(null);
+    setOneTimePassword(null);
 
     const formData = new FormData(e.currentTarget);
     const data = {
@@ -35,6 +38,9 @@ export function InviteUserForm() {
       const result = await inviteUser(data);
       if (result.success) {
         setMessage({ type: "success", text: result.message });
+        if (result.oneTimePassword) {
+          setOneTimePassword(result.oneTimePassword);
+        }
         (e.target as HTMLFormElement).reset();
       } else {
         setMessage({ type: "error", text: result.message });
@@ -47,6 +53,13 @@ export function InviteUserForm() {
   };
 
   return (
+    <>
+    <OneTimePasswordReveal
+      password={oneTimePassword}
+      title="One-time password"
+      description="Share this password with the new user securely. They must change it on first sign-in."
+      onDismiss={() => setOneTimePassword(null)}
+    />
     <div className="w-full max-w-2xl mx-auto p-6 bg-white rounded-lg shadow-md">
       <h2 className="text-2xl font-semibold mb-6">Invite New User</h2>
       
@@ -88,7 +101,9 @@ export function InviteUserForm() {
               name="email"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
-            <p className="text-xs text-gray-500 mt-1">Optional. If not provided, default password "randpass@1234" will be used.</p>
+            <p className="text-xs text-gray-500 mt-1">
+              Optional. If omitted, a one-time password is generated and shown to you once after invite.
+            </p>
           </div>
         </div>
 
@@ -222,6 +237,7 @@ export function InviteUserForm() {
         </div>
       </form>
     </div>
+    </>
   );
 }
 

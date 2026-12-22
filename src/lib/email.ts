@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { escapeHtml } from "@/lib/escape-html";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -8,6 +9,8 @@ export async function sendTemporaryPasswordEmail(
   temporaryPassword: string
 ) {
   try {
+    const safeName = escapeHtml(name);
+    const safePassword = escapeHtml(temporaryPassword);
     const { data, error } = await resend.emails.send({
       from: process.env.RESEND_FROM_EMAIL || "Transport Management System <onboarding@resend.dev>",
       to: email,
@@ -24,13 +27,13 @@ export async function sendTemporaryPasswordEmail(
             <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px;">
               <h1 style="color: #1a1a1a; margin-bottom: 20px;">Welcome to Transport Management System</h1>
               
-              <p>Hello ${name},</p>
+              <p>Hello ${safeName},</p>
               
               <p>Your account has been created by an administrator. Please use the temporary password below to sign in for the first time.</p>
               
               <div style="background-color: #ffffff; border: 2px solid #e0e0e0; border-radius: 4px; padding: 15px; margin: 20px 0; text-align: center;">
                 <p style="margin: 0; font-size: 14px; color: #666;">Temporary Password:</p>
-                <p style="margin: 10px 0 0 0; font-size: 24px; font-weight: bold; color: #1a1a1a; font-family: monospace; letter-spacing: 2px;">${temporaryPassword}</p>
+                <p style="margin: 10px 0 0 0; font-size: 24px; font-weight: bold; color: #1a1a1a; font-family: monospace; letter-spacing: 2px;">${safePassword}</p>
               </div>
               
               <p><strong>Important:</strong> You will be required to change this password when you sign in for the first time.</p>

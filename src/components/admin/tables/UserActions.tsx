@@ -4,7 +4,8 @@ import FormModal from "@/components/admin/forms/FormModal";
 import { ChangeUserStatusDialog } from "@/components/admin/dialogs/change-user-status-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, UserX } from "lucide-react";
+import { KeyRound, MoreHorizontal, UserX } from "lucide-react";
+import { ResetUserPasswordDialog } from "@/components/admin/dialogs/reset-user-password-dialog";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -28,6 +29,7 @@ interface UserActionsProps {
 export function UserActions({ user }: UserActionsProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [deleteAction, setDeleteAction] = useState<"deactivate" | "activate">("deactivate");
   const router = useRouter();
 
@@ -77,6 +79,16 @@ export function UserActions({ user }: UserActionsProps) {
             <UserX className="mr-2 h-4 w-4" />
             {user.isActive ? "Deactivate" : "Activate"}
           </DropdownMenuItem>
+          {user.isActive && (
+            <DropdownMenuItem
+              onClick={() => {
+                setResetPasswordOpen(true);
+              }}
+            >
+              <KeyRound className="mr-2 h-4 w-4" />
+              Reset password
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
             <FormModal 
               table="users" 
@@ -90,6 +102,11 @@ export function UserActions({ user }: UserActionsProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ResetUserPasswordDialog
+        user={{ id: user.id, name: user.name }}
+        open={resetPasswordOpen}
+        onOpenChange={setResetPasswordOpen}
+      />
       <ChangeUserStatusDialog
         user={user ? { id: user.id, name: user.name, isActive: user.isActive } : null}
         open={deleteDialogOpen}
