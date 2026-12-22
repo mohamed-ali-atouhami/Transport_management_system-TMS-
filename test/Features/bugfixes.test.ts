@@ -1,8 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { auth, createUser } = vi.hoisted(() => ({
+const { auth, createUser, updateClerkUser, getUser, updateUserMetadata } = vi.hoisted(() => ({
   auth: vi.fn(),
   createUser: vi.fn(),
+  updateClerkUser: vi.fn(),
+  getUser: vi.fn(),
+  updateUserMetadata: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -12,7 +15,7 @@ vi.mock("next/cache", () => ({
 vi.mock("@clerk/nextjs/server", () => ({
   auth,
   clerkClient: async () => ({
-    users: { createUser },
+    users: { createUser, updateUser: updateClerkUser, getUser, updateUserMetadata },
   }),
 }));
 
@@ -20,7 +23,7 @@ import { prisma } from "@/lib/prisma";
 import { TEST_CLERK_IDS, ensureTestIdentityUsers } from "../helpers/fixtures";
 import { assignShipmentToTrip, updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { createTrip, getSmartDriverSuggestions, updateTripStatus } from "@/lib/actions/trip-management";
-import { inviteUser, updateUser } from "@/lib/actions/user-management";
+import { adminResetUserPassword, inviteUser, updateUser } from "@/lib/actions/user-management";
 
 const state = { success: false, error: false as const };
 
@@ -321,7 +324,7 @@ describe("user roles", () => {
     }
   });
 
-  it("shows the same password that was stored when a user is created without an email", async () => {
+  it("returns one-time password separately when a user is created without an email", async () => {
     createUser.mockResolvedValue({
       id: `clerk-${stamp()}`,
       username: "temp-user",
@@ -335,12 +338,35 @@ describe("user roles", () => {
 
     expect(result.success).toBe(true);
     const sentPassword = createUser.mock.calls[0][0].password as string;
-    expect(result.message).toContain(sentPassword);
-    expect(result.message).not.toContain("password1234");
+    expect(result.oneTimePassword).toBe(sentPassword);
+    expect(result.message).not.toContain(sentPassword);
+    expect(sentPassword).not.toContain("randpass");
 
     if (result.userId) {
       await prisma.user.deleteMany({ where: { id: result.userId } });
     }
+  });
+
+  it("admin reset returns a one-time password and refuses self-reset", async () => {
+    const self = await adminResetUserPassword(TEST_CLERK_IDS.admin);
+    expect(self.success).toBe(false);
+    expect(self.message).toMatch(/your own password/i);
+
+    getUser.mockResolvedValue({
+      id: TEST_CLERK_IDS.driver,
+      publicMetadata: { role: "driver" },
+    });
+    updateClerkUser.mockResolvedValue({});
+    updateUserMetadata.mockResolvedValue({});
+
+    const result = await adminResetUserPassword(TEST_CLERK_IDS.driver);
+    expect(result.success).toBe(true);
+    expect(result.oneTimePassword).toBeTruthy();
+    expect(result.message).not.toContain(result.oneTimePassword!);
+    expect(updateClerkUser).toHaveBeenCalledWith(
+      TEST_CLERK_IDS.driver,
+      expect.objectContaining({ password: result.oneTimePassword }),
+    );
   });
 
   it("blocks a non-admin from inviting users", async () => {

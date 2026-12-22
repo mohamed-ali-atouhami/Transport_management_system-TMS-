@@ -2,9 +2,10 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/rbac";
+import { AuthError, getActor, requireRole } from "@/lib/rbac";
 import { UserSchema } from "@/lib/FormValidationSchema";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
+import { generateOneTimePassword } from "@/lib/temporary-password";
 
 // ==================== Types ====================
 
@@ -396,7 +397,15 @@ type InviteUserInput = {
   vatNumber?: string;
 };
 
-export async function inviteUser(input: InviteUserInput) {
+export type InviteUserResult = {
+  success: boolean;
+  message: string;
+  userId?: string;
+  /** Shown once in the admin UI when email is not used or could not be sent (never log this). */
+  oneTimePassword?: string;
+};
+
+export async function inviteUser(input: InviteUserInput): Promise<InviteUserResult> {
   try {
     await requireRole("admin");
 
@@ -412,8 +421,7 @@ export async function inviteUser(input: InviteUserInput) {
       return { success: false, message: "A company name and address are required for a client." };
     }
 
-    // Use default password if email is not provided, otherwise generate temporary password
-    const password = input.email ? generateTemporaryPassword() : "randpass@1234";
+    const password = generateOneTimePassword();
     const clerk = await clerkClient();
 
     // Build user creation data
@@ -480,8 +488,9 @@ export async function inviteUser(input: InviteUserInput) {
         console.error("Invite succeeded but the welcome email failed:", emailError);
         return {
           success: true,
-          message: `User ${input.name} was created, but the welcome email could not be sent. Temporary password: ${password}. They must change it on first sign-in.`,
+          message: `User ${input.name} was created, but the welcome email could not be sent. Copy the one-time password from the dialog; they must change it on first sign-in.`,
           userId: clerkUser.id,
+          oneTimePassword: password,
         };
       }
       return {
@@ -489,13 +498,14 @@ export async function inviteUser(input: InviteUserInput) {
         message: `User ${input.name} has been invited successfully. They will receive an email with their temporary password.`,
         userId: clerkUser.id,
       };
-    } else {
-      return {
-        success: true,
-        message: `User ${input.name} has been created successfully. Default password: ${password}. They will be required to change it on first login.`,
-        userId: clerkUser.id,
-      };
     }
+
+    return {
+      success: true,
+      message: `User ${input.name} has been created successfully. Copy the one-time password from the dialog; they must change it on first sign-in.`,
+      userId: clerkUser.id,
+      oneTimePassword: password,
+    };
   } catch (error: unknown) {
     let message = "Failed to invite user. Please try again.";
     try {
@@ -517,10 +527,71 @@ export async function inviteUser(input: InviteUserInput) {
       // noop
     }
     console.error("Error inviting user:", error);
+    if (error instanceof AuthError && error.code === "FORBIDDEN") {
+      return { success: false, message: error.message };
+    }
     return {
       success: false,
       message,
     };
+  }
+}
+
+// ==================== Admin password reset ====================
+
+export type AdminResetPasswordResult = {
+  success: boolean;
+  message: string;
+  oneTimePassword?: string;
+};
+
+export async function adminResetUserPassword(targetUserId: string): Promise<AdminResetPasswordResult> {
+  try {
+    const actor = await getActor();
+    if (actor.role !== "admin") {
+      return { success: false, message: "Unauthorized: Requires admin role" };
+    }
+    if (actor.userId === targetUserId) {
+      return { success: false, message: "You cannot reset your own password with this action. Use change password instead." };
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, isActive: true, role: true },
+    });
+    if (!target) {
+      return { success: false, message: "User not found" };
+    }
+    if (!target.isActive) {
+      return { success: false, message: "Cannot reset password for a deactivated user" };
+    }
+
+    const password = generateOneTimePassword();
+    const clerk = await clerkClient();
+    const clerkUser = await clerk.users.getUser(targetUserId);
+    const role =
+      (clerkUser.publicMetadata?.role as string | undefined) ??
+      target.role.toLowerCase();
+
+    await clerk.users.updateUser(targetUserId, { password });
+    await clerk.users.updateUserMetadata(targetUserId, {
+      publicMetadata: {
+        ...clerkUser.publicMetadata,
+        role,
+        requiresPasswordChange: true,
+      },
+    });
+
+    return {
+      success: true,
+      message: `Password reset for user. Copy the one-time password from the dialog; they must change it on next sign-in.`,
+      oneTimePassword: password,
+    };
+  } catch (error: unknown) {
+    console.error("Error resetting user password:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to reset password. Please try again.";
+    return { success: false, message };
   }
 }
 
@@ -679,22 +750,4 @@ export async function assignUserRole(input: AssignUserRoleInput) {
   }
 }
 
-// ==================== Helper Functions ====================
-
-function generateTemporaryPassword(): string {
-  const length = 12;
-  const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
-  let password = "";
-
-  password += "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
-  password += "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)];
-  password += "0123456789"[Math.floor(Math.random() * 10)];
-  password += "!@#$%^&*"[Math.floor(Math.random() * 8)];
-
-  for (let i = password.length; i < length; i++) {
-    password += charset[Math.floor(Math.random() * charset.length)];
-  }
-
-  return password.split("").sort(() => Math.random() - 0.5).join("");
-}
 

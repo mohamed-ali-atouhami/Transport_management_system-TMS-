@@ -12,8 +12,8 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 
 | PR | Scope | Status |
 |----|--------|--------|
-| **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | In progress — `v2/m1-fail-closed-auth` |
-| PR2 | One-time passwords + admin reset | Pending |
+| **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | Merged on `tms_v2` |
+| **PR2** | One-time passwords + admin reset | In progress — `v2/m1-otp-and-reset` |
 | PR3 | `mustChangePassword` enforcement | Pending |
 | PR4 | Application deletion guards | Pending |
 | PR5 | Idempotent provisioning + webhook | Pending |
@@ -24,13 +24,17 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 
 ## PR1 acceptance
 
-- [ ] `getActor` / `requirePageActor` deny missing row, deactivated, role mismatch
-- [ ] Four detail pages use policies → `notFound()` when denied
-- [ ] `/list/shipments` uses guarded actor
-- [ ] Notification actions + driver actions + change-password + upload signature use `getActor`
-- [ ] Policy unit tests + authz integration tests green
-- [ ] M0 `it.fails` authz tests removed or passing
+- [x] Merged; local smoke (invite client/driver + change-password gate) passed
+
+## PR2 acceptance
+
+- [x] `randpass` removed from product code
+- [x] `generateOneTimePassword` uses `node:crypto`
+- [x] Passwords not returned in action `message` strings (`oneTimePassword` + admin dialogs)
+- [x] Admin reset on user row menu; cannot reset self
+- [x] Email templates escape `name` for HTML
+- [x] Tests in `bugfixes.test.ts` + `temporary-password.test.ts`
 
 ## Status
 
-PR1 on branch `v2/m1-fail-closed-auth`.
+PR2 on branch `v2/m1-otp-and-reset`.
