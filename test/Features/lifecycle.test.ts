@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { ensureTestIdentityUsers } from "../helpers/fixtures";
+import { ensureTestIdentityUsers, TEST_CLERK_IDS } from "../helpers/fixtures";
 
 const { auth, updateUser } = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -39,7 +39,9 @@ describe("operational lifecycle", () => {
   });
 
   it("follows a request from pending through delivery and refuses the illegal steps", async () => {
-    const admin = await prisma.user.findFirst({ where: { role: "ADMIN", isActive: true } });
+    const admin = await prisma.user.findUniqueOrThrow({
+      where: { id: TEST_CLERK_IDS.admin },
+    });
     const client = await prisma.clientProfile.findFirst({
       where: { user: { isActive: true, role: "CLIENT" } },
       include: { user: true },

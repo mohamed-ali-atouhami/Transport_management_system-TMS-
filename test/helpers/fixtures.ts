@@ -12,7 +12,7 @@ export const TEST_CLERK_IDS = {
 export async function ensureTestIdentityUsers(prisma: PrismaClient) {
   await prisma.user.upsert({
     where: { id: TEST_CLERK_IDS.admin },
-    update: { isActive: true, role: "ADMIN" },
+    update: { isActive: true, role: "ADMIN", mustChangePassword: false },
     create: {
       id: TEST_CLERK_IDS.admin,
       name: "Test Admin",
@@ -25,7 +25,7 @@ export async function ensureTestIdentityUsers(prisma: PrismaClient) {
 
   await prisma.user.upsert({
     where: { id: TEST_CLERK_IDS.driver },
-    update: { isActive: true, role: "DRIVER" },
+    update: { isActive: true, role: "DRIVER", mustChangePassword: false },
     create: {
       id: TEST_CLERK_IDS.driver,
       name: "Test Driver",
@@ -55,7 +55,7 @@ export async function ensureTestIdentityUsers(prisma: PrismaClient) {
 
   await prisma.user.upsert({
     where: { id: TEST_CLERK_IDS.client },
-    update: { isActive: true, role: "CLIENT" },
+    update: { isActive: true, role: "CLIENT", mustChangePassword: false },
     create: {
       id: TEST_CLERK_IDS.client,
       name: "Test Client",
