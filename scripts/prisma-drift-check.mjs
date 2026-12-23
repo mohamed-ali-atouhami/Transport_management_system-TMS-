@@ -41,8 +41,7 @@ const result = spawnSync(
     "prisma",
     "migrate",
     "diff",
-    "--from-url",
-    databaseUrl,
+    "--from-config-datasource",
     "--to-schema-datamodel",
     schemaPath,
     "--exit-code",
@@ -51,7 +50,7 @@ const result = spawnSync(
     stdio: "inherit",
     shell: process.platform === "win32",
     cwd: root,
-    env: process.env,
+    env: { ...process.env, DATABASE_URL: databaseUrl, DATABASE_URL_UNPOOLED: databaseUrl },
   },
 );
 
