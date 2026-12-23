@@ -7,7 +7,7 @@ Replace `prisma db push` with versioned migrations **without changing any table*
 ## Prerequisites
 
 - [x] M0 + G1
-- [x] `DATABASE_URL_UNPOOLED` in schema (`directUrl`)
+- [x] `DATABASE_URL_UNPOOLED` for CLI migrations (`prisma.config.ts`; `DATABASE_URL` stays in schema for the client)
 - [x] Production drift recorded on a **temporary Neon branch** (2026-12-21)
 
 ## Deliverables
