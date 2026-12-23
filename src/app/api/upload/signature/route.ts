@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getActorForAction } from "@/lib/rbac";
 import { generateUploadSignature } from "@/lib/cloudinary";
+import { canRequestUploadSignature, isValidUploadFolderPath } from "@/lib/cloudinary-upload";
+import { getActorForAction } from "@/lib/rbac";
 import { clientErrorMessage } from "@/lib/safe-action";
 
 /**
@@ -10,38 +11,38 @@ import { clientErrorMessage } from "@/lib/safe-action";
  */
 export async function GET(request: NextRequest) {
   try {
-    // Verify user is authenticated
     const authResult = await getActorForAction();
     if (!authResult.ok) {
       const status = authResult.error === "Unauthorized" ? 401 : 403;
       return NextResponse.json({ error: authResult.error }, { status });
     }
 
-    // Get query parameters
     const { searchParams } = new URL(request.url);
-    const requestedFolder = searchParams.get("folder") || "transport-management";
-    // The folder comes from the browser. Restrict it so a signed upload cannot
-    // target another path or overwrite an existing file by public id.
-    if (!/^transport-management(\/[a-z0-9_-]+)*$/i.test(requestedFolder)) {
+    const requestedFolder = searchParams.get("folder")?.trim() || "transport-management";
+
+    if (!isValidUploadFolderPath(requestedFolder)) {
       return NextResponse.json({ error: "Invalid upload folder" }, { status: 400 });
     }
 
-    // Generate timestamp (required for signed uploads)
-    const timestamp = Math.round(new Date().getTime() / 1000);
+    if (!canRequestUploadSignature(authResult.actor.role, requestedFolder)) {
+      return NextResponse.json({ error: "Upload not allowed" }, { status: 403 });
+    }
 
-    // Generate signature and get API key
-    const { signature, apiKey } = generateUploadSignature({
-      folder: requestedFolder,
-      timestamp,
-    });
+    const timestamp = Math.round(Date.now() / 1000);
+    const { signature, apiKey, uploadPreset, cloudName, allowedFormats } =
+      generateUploadSignature({
+        folder: requestedFolder,
+        timestamp,
+      });
 
-    // Return signature, api_key, and timestamp to client
-    // Note: api_key is safe to expose (it's not a secret)
     return NextResponse.json({
       signature,
       api_key: apiKey,
       timestamp,
       folder: requestedFolder,
+      upload_preset: uploadPreset,
+      cloud_name: cloudName,
+      allowed_formats: allowedFormats,
     });
   } catch (error: unknown) {
     return NextResponse.json(
@@ -56,4 +57,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-

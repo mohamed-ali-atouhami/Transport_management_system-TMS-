@@ -1,4 +1,23 @@
 import { z } from "zod";
+import { isCloudinaryImageUrlForAccount } from "@/lib/cloudinary-upload";
+
+function optionalCloudinaryImageUrl() {
+  return z
+    .union([z.literal(""), z.null(), z.string()])
+    .optional()
+    .nullable()
+    .superRefine((val, ctx) => {
+      if (val === null || val === undefined || val === "") return;
+      const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
+      if (!cloudName) return;
+      if (!isCloudinaryImageUrlForAccount(String(val), cloudName)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Image URL must be from this application's Cloudinary account",
+        });
+      }
+    });
+}
 
 // Trip Schemas
 export const tripSchema = z.object({
@@ -27,7 +46,7 @@ export const vehicleSchema = z.object({
   brand: z.string().min(1, { message: "Brand is required!" }),
   model: z.string().min(1, { message: "Model is required!" }),
   status: z.enum(["ACTIVE", "IN_MAINTENANCE", "INACTIVE"]).optional(),
-  image: z.string().optional().nullable(), // Vehicle image URL from Cloudinary
+  image: optionalCloudinaryImageUrl(),
   mileage: z.coerce.number().min(0).optional(),
   purchaseDate: z.coerce.date().optional().nullable(),
   lastServiceDate: z.coerce.date().optional().nullable(),
@@ -45,7 +64,7 @@ export const userSchema = z.object({
   username: z.string().optional().nullable(), // Optional - can be cleared
   phone: z.string().optional().nullable(),
   role: z.enum(["ADMIN", "DRIVER", "CLIENT"]),
-  image: z.string().optional().nullable(), // Profile image URL from Cloudinary
+  image: optionalCloudinaryImageUrl(),
   licenseNumber: z.string().optional(),
   experienceYears: z.coerce.number().min(0).optional(),
   companyName: z.string().optional(),

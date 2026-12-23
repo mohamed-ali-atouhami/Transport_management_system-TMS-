@@ -18,8 +18,8 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR4** | Application deletion guards | Merged on `tms_v2` (`61e86e8`) |
 | **PR5** | Idempotent provisioning + webhook + reconcile script | Merged on `tms_v2` (#16, docs #17) |
 | **PR6** | `safeAction` + sanitized errors | Merged on `tms_v2` (#18) |
-| **PR7** | Server-side Zod + throttles | In progress (`v2/m1-server-validation`) |
-| PR8 | Cloudinary hardening | Pending |
+| **PR7** | Server-side Zod + throttles | Merged on `tms_v2` (#19) |
+| **PR8** | Cloudinary hardening | In progress (`v2/m1-cloudinary`) |
 | (after PR4) | Delete-rule DB migration on `tms_v2` only | Pending |
 
 ## PR1 acceptance
@@ -87,6 +87,14 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] `requestShipment` + `reportTripIssue` per-user throttles (`action-throttle.ts`)
 - [x] Tests: `parse-action-input.test.ts`, `action-throttle.test.ts`
 
+## PR8 acceptance
+
+- [x] Upload signature: admin-only + allowlisted folders (`transport-management/users|vehicles`)
+- [x] Signed params include `allowed_formats`; preset returned by API (not hard-coded in client)
+- [x] `image-upload.tsx` uses server `upload_preset` / `cloud_name`; generic upload error toast
+- [x] User/vehicle `image` URLs validated against account Cloudinary host in `FormValidationSchema`
+- [x] Tests in `test/Units/cloudinary-upload.test.ts`
+
 ## Status
 
-**PR6** merged on `tms_v2`. **PR7** on `v2/m1-server-validation`. Next: **PR8** Cloudinary.
+**PR7** merged on `tms_v2`. **PR8** on `v2/m1-cloudinary`. After merge: M1 complete (then delete-rule migration separate).
