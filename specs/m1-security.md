@@ -61,7 +61,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] `scripts/backfill-clerk-users.ts` upserts with **null** email when Clerk has none (no placeholder)
 - [x] `scripts/reconcile-users.ts` read-only; exits non-zero on missing rows or role mismatch
 - [x] Tests: `test/Units/user-provisioning.test.ts`, `bugfixes.test.ts` (delete order, invite email null)
-- [ ] Operator: `npm run reconcile:users` on Neon `tms-v2` after merge (expect clean for invite-only data)
+- [x] Operator: `npm run reconcile:users` on Neon `tms-v2` after merge (2026-12-23: 6/6 aligned; backfill cleared placeholder emails)
 
 ## Preview / Neon operator notes (PR3)
 
