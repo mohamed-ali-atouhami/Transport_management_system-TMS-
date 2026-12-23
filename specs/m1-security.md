@@ -15,7 +15,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | Merged on `tms_v2` |
 | **PR2** | One-time passwords + admin reset | Merged on `tms_v2` (`34ed644`) |
 | **PR3** | `mustChangePassword` enforcement | Merged on `tms_v2` (`135f549`) |
-| **PR4** | Application deletion guards | In progress — `v2/m1-deletion-guards` |
+| **PR4** | Application deletion guards | Merged on `tms_v2` (`61e86e8`) |
 | PR5 | Idempotent provisioning + webhook | Pending |
 | PR6 | `safeAction` + sanitized errors | Pending |
 | PR7 | Server-side Zod + throttles | Pending |
@@ -44,6 +44,14 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] Tests in `authz.test.ts` and `bugfixes.test.ts`
 - [x] Smoke: local + Vercel preview `tms_v2` (invite, reset, OTP dialog, forced change-password)
 
+## PR4 acceptance
+
+- [x] `deleteUser` refuses clients with shipments; message directs admin to deactivate
+- [x] `deleteTrip` refuses trips with reported issues (existing shipment/expense guards unchanged)
+- [x] Delete confirmation copy on users (FormModal) and trip detail
+- [x] Tests in `bugfixes.test.ts` (M1 PR4 deletion guards)
+- [x] No schema migration in PR4; delete-rule DB migration remains a separate follow-up
+
 ## Preview / Neon operator notes (PR3)
 
 - Test v2 on **Vercel Preview** for branch `tms_v2`, not the GitHub About URL (may be production).
@@ -52,4 +60,4 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 
 ## Status
 
-PR3 merged on `tms_v2`. **PR4** on `v2/m1-deletion-guards`.
+PR4 merged on `tms_v2`. Next: **PR5** idempotent provisioning + webhook + `scripts/reconcile-users.ts` (branch from `tms_v2`).
