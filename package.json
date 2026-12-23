@@ -24,7 +24,8 @@
     "prisma:migrate:resolve-init": "node scripts/db-guard.mjs dev -- npx prisma migrate resolve --applied 0_init",
     "prisma:migrate:deploy:test": "node scripts/db-guard.mjs test -- npx prisma migrate deploy",
     "prisma:migrate:deploy:integration": "node scripts/db-guard.mjs deploy tms-v2 -- npx prisma migrate deploy",
-    "backfill:users": "tsx scripts/backfill-clerk-users.ts"
+    "backfill:users": "tsx scripts/backfill-clerk-users.ts",
+    "reconcile:users": "tsx scripts/reconcile-users.ts"
   },
   "dependencies": {
     "@clerk/backend": "^2.22.0",

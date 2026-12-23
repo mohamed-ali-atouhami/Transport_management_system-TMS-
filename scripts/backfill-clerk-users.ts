@@ -1,164 +1,82 @@
 /**
- * Backfill Script: Sync existing Clerk users to Prisma database
- * 
- * This script fetches all users from Clerk and creates them in Prisma
- * if they don't already exist. Useful for syncing users created before
- * the webhook was set up.
- * 
+ * Backfill: upsert all Clerk users into Postgres (idempotent).
+ *
  * Usage:
  *   npx tsx scripts/backfill-clerk-users.ts
- * 
- * Or add to package.json:
- *   "backfill:users": "tsx scripts/backfill-clerk-users.ts"
+ *   npm run backfill:users
  */
 
 import { createClerkClient } from "@clerk/backend";
+import {
+  provisionInputFromClerkApiUser,
+  upsertProvisionedUser,
+} from "../src/lib/services/user-provisioning";
 import { prisma } from "./script-prisma";
 
-// Check for required environment variable
 if (!process.env.CLERK_SECRET_KEY) {
-  console.error("❌ Error: CLERK_SECRET_KEY environment variable is required");
-  console.error("   Make sure your .env file has CLERK_SECRET_KEY set");
+  console.error("CLERK_SECRET_KEY is required");
   process.exit(1);
 }
-
-// Initialize Clerk client
-const clerk = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY,
-});
-
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is required");
   process.exit(1);
 }
 
-type UserRole = "ADMIN" | "DRIVER" | "CLIENT";
+const clerk = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY,
+});
 
 async function main() {
-  console.log("🚀 Starting Clerk users backfill...\n");
+  console.log("Starting Clerk → Postgres backfill (upsert)…\n");
 
-  try {
-    // Fetch all users from Clerk (paginated)
-    let allUsers: any[] = [];
-    let offset = 0;
-    const limit = 100; // Clerk's max page size
+  const allUsers: Awaited<ReturnType<typeof clerk.users.getUserList>>["data"] = [];
+  let offset = 0;
+  const limit = 100;
 
-    console.log("📥 Fetching users from Clerk...");
-
-    while (true) {
-      const response = await clerk.users.getUserList({
-        limit,
-        offset,
-      });
-
-      if (!response.data || response.data.length === 0) {
-        break;
-      }
-
-      allUsers = allUsers.concat(response.data);
-      console.log(`   Fetched ${allUsers.length} users so far...`);
-
-      // Check if there are more pages
-      if (response.data.length < limit) {
-        break;
-      }
-
-      offset += limit;
-    }
-
-    console.log(`✅ Total users in Clerk: ${allUsers.length}\n`);
-
-    // Process each user
-    let created = 0;
-    let skipped = 0;
-    let errors = 0;
-
-    for (const clerkUser of allUsers) {
-      try {
-        const userId = clerkUser.id;
-
-        // Check if user already exists in Prisma
-        const existing = await prisma.user.findUnique({
-          where: { id: userId },
-        });
-
-        if (existing) {
-          console.log(`⏭️  Skipping ${userId} (already exists)`);
-          skipped++;
-          continue;
-        }
-
-        // Extract user data from Clerk
-        const email = clerkUser.emailAddresses?.[0]?.emailAddress || null;
-        const firstName = clerkUser.firstName || "";
-        const lastName = clerkUser.lastName || "";
-        const fullName = [firstName, lastName].filter(Boolean).join(" ") || clerkUser.username || "User";
-        const username = clerkUser.username || null;
-        const phone = clerkUser.phoneNumbers?.[0]?.phoneNumber || null;
-
-        // Get role from publicMetadata (default to CLIENT if not set)
-        const roleMetadata = clerkUser.publicMetadata?.role;
-        let role: UserRole = "CLIENT";
-
-        if (roleMetadata) {
-          const normalizedRole = String(roleMetadata).toUpperCase();
-          if (["ADMIN", "DRIVER", "CLIENT"].includes(normalizedRole)) {
-            role = normalizedRole as UserRole;
-          }
-        }
-
-        // Create user in Prisma
-        await prisma.user.create({
-          data: {
-            id: userId,
-            name: fullName,
-            email: email || `${userId}@placeholder.local`,
-            username: username,
-            password: "clerk_managed",
-            role: role,
-            phone: phone,
-            isActive: true,
-          } as any, // Temporary: Prisma client needs regeneration after schema update
-        });
-
-        console.log(`✅ Created: ${fullName} (${email || "no email"}) - Role: ${role}`);
-        created++;
-      } catch (error: any) {
-        console.error(`❌ Error processing user ${clerkUser.id}:`, error.message);
-        errors++;
-      }
-    }
-
-    // Summary
-    console.log("\n" + "=".repeat(50));
-    console.log("📊 Backfill Summary:");
-    console.log(`   ✅ Created: ${created}`);
-    console.log(`   ⏭️  Skipped: ${skipped}`);
-    console.log(`   ❌ Errors: ${errors}`);
-    console.log(`   📦 Total: ${allUsers.length}`);
-    console.log("=".repeat(50));
-
-    if (errors > 0) {
-      console.log("\n⚠️  Some users failed to sync. Check the errors above.");
-    } else {
-      console.log("\n🎉 All users synced successfully!");
-    }
-  } catch (error: any) {
-    console.error("\n❌ Fatal error during backfill:", error);
-    process.exit(1);
-  } finally {
-    await prisma.$disconnect();
+  while (true) {
+    const response = await clerk.users.getUserList({ limit, offset });
+    if (!response.data?.length) break;
+    allUsers.push(...response.data);
+    if (response.data.length < limit) break;
+    offset += limit;
   }
+
+  console.log(`Clerk users: ${allUsers.length}\n`);
+
+  let created = 0;
+  let updated = 0;
+  let errors = 0;
+
+  for (const clerkUser of allUsers) {
+    try {
+      const input = provisionInputFromClerkApiUser(clerkUser);
+      const { created: wasCreate } = await upsertProvisionedUser(input);
+      if (wasCreate) {
+        console.log(`Created: ${input.name} (${input.email ?? "no email"}) — ${input.role}`);
+        created++;
+      } else {
+        console.log(`Updated: ${input.name} (${input.id})`);
+        updated++;
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Error for ${clerkUser.id}: ${message}`);
+      errors++;
+    }
+  }
+
+  console.log("\n" + "=".repeat(50));
+  console.log("Backfill summary");
+  console.log(`  Created: ${created}`);
+  console.log(`  Updated: ${updated}`);
+  console.log(`  Errors:  ${errors}`);
+  console.log(`  Total:   ${allUsers.length}`);
+  console.log("=".repeat(50));
 }
 
-// Run the script
 main()
-  .then(() => {
-    console.log("\n✨ Backfill completed!");
-    process.exit(0);
-  })
   .catch((error) => {
-    console.error("\n💥 Unhandled error:", error);
+    console.error(error);
     process.exit(1);
-  });
-
+  })
+  .finally(() => prisma.$disconnect());
