@@ -14,7 +14,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 |----|--------|--------|
 | **PR1** | Fail-closed auth (`getActor`, policies, detail pages, shipments list, notifications, layout) | Merged on `tms_v2` |
 | **PR2** | One-time passwords + admin reset | Merged on `tms_v2` (`34ed644`) |
-| **PR3** | `mustChangePassword` enforcement | In progress — `v2/m1-must-change-password` |
+| **PR3** | `mustChangePassword` enforcement | Merged on `tms_v2` (`135f549`) |
 | PR4 | Application deletion guards | Pending |
 | PR5 | Idempotent provisioning + webhook | Pending |
 | PR6 | `safeAction` + sanitized errors | Pending |
@@ -35,14 +35,21 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] Email templates escape `name` for HTML
 - [x] Tests in `bugfixes.test.ts` + `temporary-password.test.ts`
 
-## PR3 acceptance (target)
+## PR3 acceptance
 
-- [ ] `User.mustChangePassword` migration on `tms_v2` databases
-- [ ] Set on invite and admin reset; cleared in `changePassword` (Clerk + Postgres)
-- [ ] `getActor` / actions reject flagged users; change-password route exempt
-- [ ] `scripts/backfill-password-flag.ts` from Clerk metadata
-- [ ] Tests in `authz.test.ts` and `bugfixes.test.ts`
+- [x] `User.mustChangePassword` migration merged; applied on local, test, and Neon `tms-v2` (operator)
+- [x] Set on invite and admin reset; cleared in `changePassword` (Clerk + Postgres)
+- [x] `getActor` / actions reject flagged users; change-password route exempt
+- [x] `scripts/backfill-password-flag.ts` from Clerk metadata
+- [x] Tests in `authz.test.ts` and `bugfixes.test.ts`
+- [x] Smoke: local + Vercel preview `tms_v2` (invite, reset, OTP dialog, forced change-password)
+
+## Preview / Neon operator notes (PR3)
+
+- Test v2 on **Vercel Preview** for branch `tms_v2`, not the GitHub About URL (may be production).
+- Empty Neon `tms-v2` → `/account-disabled` until users exist: `backfill-clerk-users.ts` and/or invite on preview.
+- No-email users backfilled from Clerk may show `user_<clerkId>@placeholder.local` in the users list; **invite without email** stores `null` (PR5 will align backfill/webhook).
 
 ## Status
 
-PR3 on branch `v2/m1-must-change-password` (from `tms_v2` @ chore browserslist merge).
+PR3 merged on `tms_v2`. Next: **PR4** application deletion guards (branch from `tms_v2`).
