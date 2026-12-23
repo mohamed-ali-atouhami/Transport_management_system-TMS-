@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
 import { ExpenseSchema } from "@/lib/FormValidationSchema";
 import { auth } from "@clerk/nextjs/server";
@@ -80,11 +81,10 @@ export async function createExpense(currentState: CurrentState, formData: Expens
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error creating expense:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to create expense",
+      error: clientErrorMessage(error, "Failed to create expense", "createexpense"),
     };
   }
 }
@@ -149,11 +149,10 @@ export async function updateExpense(currentState: CurrentState, formData: Expens
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating expense:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update expense",
+      error: clientErrorMessage(error, "Failed to update expense", "updateexpense"),
     };
   }
 }
@@ -177,9 +176,8 @@ export async function deleteExpense(formData: FormData) {
     revalidateTransportData();
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting expense:", error);
-    return { success: false, error: error.message || "Failed to delete expense" };
+  } catch (error: unknown) {
+    return { success: false, error: clientErrorMessage(error, "Failed to delete expense", "deleteexpense") };
   }
 }
 
@@ -282,13 +280,12 @@ export async function getExpenses({
       totalPages: Math.ceil(count / limit),
       error: null as string | null,
     };
-  } catch (error: any) {
-    console.error("Error fetching expenses:", error);
+  } catch (error: unknown) {
     return {
       expenses: [],
       count: 0,
       totalPages: 0,
-      error: error.message || "Failed to load expenses",
+      error: clientErrorMessage(error, "Failed to load expenses", "getExpenses"),
     };
   }
 }

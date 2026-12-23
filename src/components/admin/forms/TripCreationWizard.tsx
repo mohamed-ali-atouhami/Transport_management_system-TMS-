@@ -117,6 +117,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
   const [state, formAction] = useActionState(createTrip, {
     success: false,
     error: false,
+    tripId: "",
   });
 
   // Load smart suggestions when moving to step 2 or 3

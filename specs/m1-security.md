@@ -16,8 +16,8 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR2** | One-time passwords + admin reset | Merged on `tms_v2` (`34ed644`) |
 | **PR3** | `mustChangePassword` enforcement | Merged on `tms_v2` (`135f549`) |
 | **PR4** | Application deletion guards | Merged on `tms_v2` (`61e86e8`) |
-| **PR5** | Idempotent provisioning + webhook + reconcile script | In progress (`v2/m1-provisioning`) |
-| PR6 | `safeAction` + sanitized errors | Pending |
+| **PR5** | Idempotent provisioning + webhook + reconcile script | Merged on `tms_v2` (#16, docs #17) |
+| **PR6** | `safeAction` + sanitized errors | In progress (`v2/m1-safe-action`) |
 | PR7 | Server-side Zod + throttles | Pending |
 | PR8 | Cloudinary hardening | Pending |
 | (after PR4) | Delete-rule DB migration on `tms_v2` only | Pending |
@@ -69,6 +69,15 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - Empty Neon `tms-v2` → `/account-disabled` until users exist: `backfill-clerk-users.ts` and/or invite on preview.
 - No-email users backfilled from Clerk may show `user_<clerkId>@placeholder.local` in the users list; **invite without email** stores `null` (PR5 will align backfill/webhook).
 
+## PR6 acceptance
+
+- [x] `src/lib/safe-action.ts` — `DomainError`, `clientErrorMessage`, `authErrorClientMessage`, optional `safeAction` helper
+- [x] All nine files in `src/lib/actions` use sanitized catches (no raw `error.message` to client)
+- [x] `change-password` and upload signature route sanitized
+- [x] `requireRole` / `requireAnyRole` FORBIDDEN messages do not leak roles
+- [x] Workflow `console.log` lines removed from `trip-management.ts`
+- [x] Tests in `test/Units/safe-action.test.ts`; invite auth test updated
+
 ## Status
 
-PR4 merged on `tms_v2`. **PR5** on `v2/m1-provisioning`: provisioning service, webhook hardening, backfill/reconcile scripts. Next after merge: **PR6** `safeAction`.
+**PR5** merged on `tms_v2`. **PR6** on `v2/m1-safe-action`. Next: **PR7** server-side Zod.

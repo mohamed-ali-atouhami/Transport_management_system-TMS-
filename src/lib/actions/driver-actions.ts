@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { getActorForAction } from "@/lib/rbac";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
@@ -254,11 +255,10 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating trip status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update trip status",
+      error: clientErrorMessage(error, "Failed to update trip status", "updatetripstatus"),
     };
   }
 }
@@ -375,11 +375,10 @@ export async function reportTripIssue(
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error reporting issue:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to report issue",
+      error: clientErrorMessage(error, "Failed to report issue", "reportissue"),
     };
   }
 }

@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/rbac";
 import { TripSchema } from "@/lib/FormValidationSchema";
 import { createNotification } from "@/lib/create-notification";
 import { activeTripOverlapWhere, revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
+import { clientErrorMessage } from "@/lib/safe-action";
 
 // ==================== Types ====================
 
@@ -126,11 +127,10 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
       error: false,
       tripId: trip.id,
     };
-  } catch (error: any) {
-    console.error("Error creating trip:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to create trip",
+      error: clientErrorMessage(error, "Failed to create trip", "createTrip"),
     };
   }
 }
@@ -248,11 +248,10 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating trip:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update trip",
+      error: clientErrorMessage(error, "Failed to update trip", "updateTrip"),
     };
   }
 }
@@ -311,9 +310,11 @@ export async function deleteTrip(formData: FormData) {
     revalidateTransportData();
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting trip:", error);
-    return { success: false, error: error.message || "Failed to delete trip" };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: clientErrorMessage(error, "Failed to delete trip", "deleteTrip"),
+    };
   }
 }
 
@@ -417,9 +418,6 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           }
 
           updatedShipmentsCount = assignedShipments.length;
-          console.log(
-            `[Workflow] Trip ${tripId}: Updated ${updatedShipmentsCount} shipments from ASSIGNED to IN_TRANSIT`
-          );
         }
       } else if (status === "COMPLETED" && trip.status === "ONGOING") {
         // Deliver cargo that is moving, and cargo assigned after the trip already started.
@@ -448,9 +446,6 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           }
 
           updatedShipmentsCount = deliverableShipments.length;
-          console.log(
-            `[Workflow] Trip ${tripId}: Updated ${updatedShipmentsCount} shipments to DELIVERED`
-          );
         }
       } else if (status === "CANCELLED") {
         // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
@@ -470,9 +465,6 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           });
 
           updatedShipmentsCount = cancellableShipments.length;
-          console.log(
-            `[Workflow] Trip ${tripId}: Cancelled ${updatedShipmentsCount} shipments`
-          );
         }
 
         await syncTripTotalCost(tripId, tx);
@@ -525,11 +517,10 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating trip status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update trip status",
+      error: clientErrorMessage(error, "Failed to update trip status", "updateTripStatus"),
     };
   }
 }

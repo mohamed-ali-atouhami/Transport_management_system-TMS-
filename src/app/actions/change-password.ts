@@ -3,6 +3,7 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { getActorForPasswordChangeAction } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 
 /**
  * Replace the signed-in user's password, then clear the forced-change flag.
@@ -58,12 +59,10 @@ export async function changePassword(currentPassword: string, newPassword: strin
       success: true,
       message: "Password updated",
     };
-  } catch (error: any) {
-    console.error("Error changing password:", error);
-    const details = error?.errors?.[0];
+  } catch (error: unknown) {
     return {
       success: false,
-      message: details?.longMessage || details?.message || "Failed to update password",
+      message: clientErrorMessage(error, "Failed to update password", "changePassword"),
     };
   }
 }

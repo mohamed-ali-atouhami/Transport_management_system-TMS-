@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { getActorForAction } from "@/lib/rbac";
 import type { NotificationStatus, NotificationType } from "@prisma/client";
 
@@ -60,11 +61,10 @@ export async function getNotifications(filters?: {
       page,
       limit,
     };
-  } catch (error: any) {
-    console.error("Error fetching notifications:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to fetch notifications",
+      error: clientErrorMessage(error, "Failed to fetch notifications", "getNotifications"),
       data: [],
       total: 0,
     };
@@ -97,11 +97,10 @@ export async function getUnreadCount() {
       success: true,
       count,
     };
-  } catch (error: any) {
-    console.error("Error fetching unread count:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to fetch unread count",
+      error: clientErrorMessage(error, "Failed to fetch unread count", "getUnreadCount"),
       count: 0,
     };
   }
@@ -150,11 +149,10 @@ export async function markAsRead(notificationId: string) {
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error marking notification as read:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to mark notification as read",
+      error: clientErrorMessage(error, "Failed to mark notification as read", "marknotificationasread"),
     };
   }
 }
@@ -187,11 +185,10 @@ export async function markAllAsRead() {
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error marking all notifications as read:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to mark all notifications as read",
+      error: clientErrorMessage(error, "Failed to mark all notifications as read", "markallnotificationsasread"),
     };
   }
 }
@@ -235,11 +232,10 @@ export async function deleteNotification(notificationId: string) {
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error deleting notification:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to delete notification",
+      error: clientErrorMessage(error, "Failed to delete notification", "deletenotification"),
     };
   }
 }
@@ -280,11 +276,10 @@ export async function getNotificationById(notificationId: string) {
       success: true,
       data: notification,
     };
-  } catch (error: any) {
-    console.error("Error fetching notification:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to fetch notification",
+      error: clientErrorMessage(error, "Failed to fetch notification", "fetchnotification"),
     };
   }
 }

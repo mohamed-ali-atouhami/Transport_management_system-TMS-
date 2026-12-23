@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
 import { VehicleSchema } from "@/lib/FormValidationSchema";
 
@@ -54,11 +55,10 @@ export async function createVehicle(currentState: CurrentState, formData: Vehicl
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error creating vehicle:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to create vehicle",
+      error: clientErrorMessage(error, "Failed to create vehicle", "createvehicle"),
     };
   }
 }
@@ -146,11 +146,10 @@ export async function updateVehicle(currentState: CurrentState, formData: Vehicl
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating vehicle:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update vehicle",
+      error: clientErrorMessage(error, "Failed to update vehicle", "updatevehicle"),
     };
   }
 }
@@ -197,15 +196,18 @@ export async function deleteVehicle(formData: FormData) {
     });
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting vehicle:", error);
-    if (error?.code === "P2003" || error?.code === "P2014") {
+  } catch (error: unknown) {
+    const code = (error as { code?: string })?.code;
+    if (code === "P2003" || code === "P2014") {
       return {
         success: false,
         error: "This vehicle is still linked to older trips. Those trips have to stay, so the vehicle cannot be deleted.",
       };
     }
-    return { success: false, error: error.message || "Failed to delete vehicle" };
+    return {
+      success: false,
+      error: clientErrorMessage(error, "Failed to delete vehicle", "deleteVehicle"),
+    };
   }
 }
 
@@ -249,11 +251,10 @@ export async function updateVehicleStatus(vehicleId: string, status: "ACTIVE" | 
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating vehicle status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update vehicle status",
+      error: clientErrorMessage(error, "Failed to update vehicle status", "updatevehiclestatus"),
     };
   }
 }

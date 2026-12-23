@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { AuthError, getActor, requireRole } from "@/lib/rbac";
+import { getActor, requireRole } from "@/lib/rbac";
 import { UserSchema } from "@/lib/FormValidationSchema";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
 import { generateOneTimePassword } from "@/lib/temporary-password";
@@ -11,6 +11,7 @@ import {
   provisionInputFromClerkApiUser,
   upsertProvisionedUser,
 } from "@/lib/services/user-provisioning";
+import { clientErrorMessage, DomainError } from "@/lib/safe-action";
 
 async function deleteClerkAccountOrReport(
   deleteUser: (userId: string) => Promise<unknown>,
@@ -257,11 +258,10 @@ export async function updateUser(currentState: CurrentState, formData: UserSchem
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating user:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update user",
+      error: clientErrorMessage(error, "Failed to update user", "updateUser"),
     };
   }
 }
@@ -328,15 +328,18 @@ export async function deleteUser(formData: FormData) {
     });
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting user:", error);
-    if (error?.code === "P2003" || error?.code === "P2014") {
+  } catch (error: unknown) {
+    const code = (error as { code?: string })?.code;
+    if (code === "P2003" || code === "P2014") {
       return {
         success: false,
         error: "This user still has records that must be removed first.",
       };
     }
-    return { success: false, error: error.message || "Failed to delete user" };
+    return {
+      success: false,
+      error: clientErrorMessage(error, "Failed to delete user", "deleteUser"),
+    };
   }
 }
 
@@ -367,9 +370,11 @@ export async function deactivateUser(formData: FormData) {
     await clerk.users.banUser(id);
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deactivating user:", error);
-    return { success: false, error: error.message || "Failed to deactivate user" };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: clientErrorMessage(error, "Failed to deactivate user", "deactivateUser"),
+    };
   }
 }
 
@@ -402,9 +407,11 @@ export async function activateUser(formData: FormData) {
     });
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error activating user:", error);
-    return { success: false, error: error.message || "Failed to activate user" };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: clientErrorMessage(error, "Failed to activate user", "activateUser"),
+    };
   }
 }
 
@@ -439,7 +446,7 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
 
     // Validate username is provided
     if (!input.username || input.username.trim().length === 0) {
-      throw new Error("Username is required");
+      throw new DomainError("Username is required");
     }
 
     if (input.role === "DRIVER" && !input.licenseNumber?.trim()) {
@@ -540,32 +547,9 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
       oneTimePassword: password,
     };
   } catch (error: unknown) {
-    let message = "Failed to invite user. Please try again.";
-    try {
-      if (typeof error === "string") {
-        message = error;
-      } else if (error && typeof error === "object") {
-        const anyErr = error as any;
-        if (Array.isArray(anyErr?.errors) && anyErr.errors.length > 0) {
-          message = anyErr.errors
-            .map((e: any) => e?.message || e?.long_message || e?.code || "Unknown validation error")
-            .join("; ");
-        } else if (anyErr?.message) {
-          message = String(anyErr.message);
-        } else {
-          message = JSON.stringify(anyErr, Object.getOwnPropertyNames(anyErr));
-        }
-      }
-    } catch {
-      // noop
-    }
-    console.error("Error inviting user:", error);
-    if (error instanceof AuthError && error.code === "FORBIDDEN") {
-      return { success: false, message: error.message };
-    }
     return {
       success: false,
-      message,
+      message: clientErrorMessage(error, "Failed to invite user. Please try again.", "inviteUser"),
     };
   }
 }
@@ -626,10 +610,14 @@ export async function adminResetUserPassword(targetUserId: string): Promise<Admi
       oneTimePassword: password,
     };
   } catch (error: unknown) {
-    console.error("Error resetting user password:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to reset password. Please try again.";
-    return { success: false, message };
+    return {
+      success: false,
+      message: clientErrorMessage(
+        error,
+        "Failed to reset password. Please try again.",
+        "adminResetUserPassword",
+      ),
+    };
   }
 }
 
@@ -728,11 +716,10 @@ export async function assignUserRole(input: AssignUserRoleInput) {
       success: true,
       message: `Role ${input.role} assigned successfully to user.`,
     };
-  } catch (error: any) {
-    console.error("Error assigning role:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      message: error.message || "Failed to assign role",
+      message: clientErrorMessage(error, "Failed to assign role", "assignUserRole"),
     };
   }
 }
