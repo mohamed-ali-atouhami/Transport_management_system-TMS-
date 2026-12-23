@@ -148,7 +148,21 @@ const deleteMap: Partial<Record<"trips" | "users" | "vehicles" | "shipments" | "
   expenses: deleteExpense,
 };
 
-export default function FormModal({ table, type, data, id, relatedData, onSuccess, initialOpen }: FormContainerProps & { relatedData?: RelatedData; onSuccess?: () => void }) {
+function defaultDeleteDescription(table: FormContainerProps["table"]) {
+  const label = table.endsWith("s") ? table.slice(0, -1) : table;
+  return `This action cannot be undone. This will permanently delete this ${label}.`;
+}
+
+export default function FormModal({
+  table,
+  type,
+  data,
+  id,
+  relatedData,
+  onSuccess,
+  initialOpen,
+  deleteDescription,
+}: FormContainerProps & { relatedData?: RelatedData; onSuccess?: () => void }) {
   const [open, setOpen] = useState(initialOpen ?? false);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -231,7 +245,7 @@ export default function FormModal({ table, type, data, id, relatedData, onSucces
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             </AlertDialogHeader>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete this {table.endsWith("s") ? table.slice(0, -1) : table}.
+              {deleteDescription ?? defaultDeleteDescription(table)}
             </AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>

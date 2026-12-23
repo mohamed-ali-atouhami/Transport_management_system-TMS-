@@ -274,6 +274,7 @@ export async function deleteTrip(formData: FormData) {
       include: {
         shipments: true,
         expenses: true,
+        _count: { select: { issues: true } },
       },
     });
 
@@ -293,6 +294,13 @@ export async function deleteTrip(formData: FormData) {
       return {
         success: false,
         error: "This trip still has expenses. Delete those expenses first.",
+      };
+    }
+
+    if (trip._count.issues > 0) {
+      return {
+        success: false,
+        error: `This trip has ${trip._count.issues} reported issue${trip._count.issues === 1 ? "" : "s"}. Resolve or reassign them before deleting the trip.`,
       };
     }
 

@@ -132,7 +132,11 @@ export default async function UsersPage({ searchParams }: Props) {
       where: query,
       include: {
         driverProfile: true,
-        clientProfile: true,
+        clientProfile: {
+          include: {
+            _count: { select: { shipments: true } },
+          },
+        },
       },
       take: ITEMS_PER_PAGE,
       skip: (pageNumber - 1) * ITEMS_PER_PAGE,

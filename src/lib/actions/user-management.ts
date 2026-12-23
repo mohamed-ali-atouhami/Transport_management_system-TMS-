@@ -268,6 +268,9 @@ export async function deleteUser(formData: FormData) {
         driverProfile: {
           include: { _count: { select: { trips: true } } },
         },
+        clientProfile: {
+          include: { _count: { select: { shipments: true } } },
+        },
       },
     });
 
@@ -279,6 +282,14 @@ export async function deleteUser(formData: FormData) {
       return {
         success: false,
         error: "This driver still has trips. Reassign those trips before deleting the user.",
+      };
+    }
+
+    const shipmentCount = user.clientProfile?._count.shipments ?? 0;
+    if (shipmentCount > 0) {
+      return {
+        success: false,
+        error: `This client has ${shipmentCount} shipment${shipmentCount === 1 ? "" : "s"} and cannot be deleted. Deactivate the user instead to block sign-in while keeping their records.`,
       };
     }
 
