@@ -7,12 +7,20 @@ const globalForPrisma = globalThis as unknown as {
   pool: Pool | undefined;
 };
 
-function createPrismaClient(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is not set");
+function resolveDatabaseUrl(): string {
+  const fromEnv = process.env.DATABASE_URL?.trim();
+  if (fromEnv) return fromEnv;
+
+  // `next build` evaluates server modules before Preview env is always present.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return "postgresql://build:build@127.0.0.1:5432/build?schema=public";
   }
 
+  throw new Error("DATABASE_URL is not set");
+}
+
+function createPrismaClient(): PrismaClient {
+  const connectionString = resolveDatabaseUrl();
   const pool = globalForPrisma.pool ?? new Pool({ connectionString });
   if (process.env.NODE_ENV !== "production") {
     globalForPrisma.pool = pool;
@@ -22,8 +30,17 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({ adapter, log: ["error", "warn"] });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+function getPrismaClient(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createPrismaClient();
+  }
+  return globalForPrisma.prisma;
 }
+
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, client) as unknown;
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
