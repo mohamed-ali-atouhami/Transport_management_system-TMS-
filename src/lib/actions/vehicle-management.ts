@@ -3,7 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
-import { VehicleSchema } from "@/lib/FormValidationSchema";
+import {
+  updateVehicleInputSchema,
+  vehicleSchema,
+  vehicleStatusUpdateInputSchema,
+  type VehicleSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 
 // ==================== Types ====================
 
@@ -15,10 +21,11 @@ type CurrentState = {
 // ==================== Create Vehicle ====================
 
 export async function createVehicle(currentState: CurrentState, formData: VehicleSchema) {
-  if (!formData || !formData.plateNumber || !formData.type || !formData.brand || !formData.model) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Missing required fields' };
+  const parsed = parseActionInput(vehicleSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -66,10 +73,11 @@ export async function createVehicle(currentState: CurrentState, formData: Vehicl
 // ==================== Update Vehicle ====================
 
 export async function updateVehicle(currentState: CurrentState, formData: VehicleSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Vehicle ID is required' };
+  const parsed = parseActionInput(updateVehicleInputSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -157,11 +165,11 @@ export async function updateVehicle(currentState: CurrentState, formData: Vehicl
 // ==================== Delete Vehicle ====================
 
 export async function deleteVehicle(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No vehicle was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -214,6 +222,12 @@ export async function deleteVehicle(formData: FormData) {
 // ==================== Update Vehicle Status ====================
 
 export async function updateVehicleStatus(vehicleId: string, status: "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE") {
+  const parsed = parseActionInput(vehicleStatusUpdateInputSchema, { vehicleId, status });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ vehicleId, status } = parsed.data);
+
   try {
     await requireRole("admin");
 

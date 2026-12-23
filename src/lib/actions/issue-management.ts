@@ -4,6 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { auth } from "@clerk/nextjs/server";
 import { requireRole } from "@/lib/rbac";
+import {
+  entityIdSchema,
+  issueListFiltersSchema,
+  issueStatusUpdateInputSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput } from "@/lib/parse-action-input";
 import type { IssueStatus } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
 import { revalidatePath } from "next/cache";
@@ -17,31 +23,41 @@ export async function getAllIssues(filters?: {
   type?: string;
   search?: string;
 }) {
+  const filterParsed = parseActionInput(issueListFiltersSchema, filters ?? {});
+  if (!filterParsed.ok) {
+    return {
+      success: false,
+      error: filterParsed.error,
+      data: [],
+    };
+  }
+  const { status, severity, type, search } = filterParsed.data;
+
   try {
     await requireRole("admin");
 
     const where: any = {};
 
-    if (filters?.status) {
-      where.status = filters.status;
+    if (status) {
+      where.status = status;
     }
 
-    if (filters?.severity) {
-      where.severity = filters.severity;
+    if (severity) {
+      where.severity = severity;
     }
 
-    if (filters?.type) {
-      where.type = filters.type;
+    if (type) {
+      where.type = type;
     }
 
-    if (filters?.search) {
+    if (search) {
       where.OR = [
-        { description: { contains: filters.search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
         {
           trip: {
             OR: [
-              { departure: { contains: filters.search, mode: "insensitive" } },
-              { destination: { contains: filters.search, mode: "insensitive" } },
+              { departure: { contains: search, mode: "insensitive" } },
+              { destination: { contains: search, mode: "insensitive" } },
             ],
           },
         },
@@ -49,8 +65,8 @@ export async function getAllIssues(filters?: {
           driver: {
             user: {
               OR: [
-                { name: { contains: filters.search, mode: "insensitive" } },
-                { email: { contains: filters.search, mode: "insensitive" } },
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
               ],
             },
           },
@@ -105,6 +121,12 @@ export async function getAllIssues(filters?: {
  * Update issue status (admin only)
  */
 export async function updateIssueStatus(issueId: string, status: IssueStatus, resolution?: string) {
+  const parsed = parseActionInput(issueStatusUpdateInputSchema, { issueId, status, resolution });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ issueId, status, resolution } = parsed.data);
+
   try {
     await requireRole("admin");
 
@@ -173,6 +195,12 @@ export async function updateIssueStatus(issueId: string, status: IssueStatus, re
  * Get issue by ID
  */
 export async function getIssueById(issueId: string) {
+  const idParsed = parseActionInput(entityIdSchema, issueId);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error, data: null };
+  }
+  issueId = idParsed.data;
+
   try {
     const { userId } = await auth();
     if (!userId) {

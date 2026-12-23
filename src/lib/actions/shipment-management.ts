@@ -3,7 +3,17 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
-import { ShipmentSchema, ClientShipmentRequestSchema } from "@/lib/FormValidationSchema";
+import {
+  assignShipmentToTripInputSchema,
+  clientShipmentRequestSchema,
+  shipmentSchema,
+  shipmentStatusUpdateInputSchema,
+  updateShipmentInputSchema,
+  type ClientShipmentRequestSchema,
+  type ShipmentSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
+import { shipmentRequestThrottleMessage } from "@/lib/action-throttle";
 import { auth } from "@clerk/nextjs/server";
 import { createNotification } from "@/lib/create-notification";
 import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
@@ -25,19 +35,11 @@ type CurrentState = {
 // ==================== Create Shipment ====================
 
 export async function createShipment(currentState: CurrentState, formData: ShipmentSchema) {
-  if (
-    !formData ||
-    !formData.clientId ||
-    !formData.trackingNumber ||
-    !formData.description ||
-    formData.price === undefined ||
-    formData.price === null ||
-    !formData.pickupAddress ||
-    !formData.deliveryAddress
-  ) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Missing required fields' };
+  const parsed = parseActionInput(shipmentSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -143,10 +145,11 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
 // ==================== Update Shipment ====================
 
 export async function updateShipment(currentState: CurrentState, formData: ShipmentSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Shipment ID is required' };
+  const parsed = parseActionInput(updateShipmentInputSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -327,11 +330,11 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
 // ==================== Delete Shipment ====================
 
 export async function deleteShipment(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No shipment was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -368,6 +371,12 @@ export async function deleteShipment(formData: FormData) {
 // ==================== Update Shipment Status ====================
 
 export async function updateShipmentStatus(shipmentId: string, status: ShipmentStatus) {
+  const parsed = parseActionInput(shipmentStatusUpdateInputSchema, { shipmentId, status });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ shipmentId, status } = parsed.data as { shipmentId: string; status: ShipmentStatus });
+
   try {
     await requireRole("admin");
 
@@ -488,10 +497,11 @@ function generateTrackingNumber(): string {
 }
 
 export async function requestShipment(currentState: CurrentState, formData: ClientShipmentRequestSchema) {
-  if (!formData || !formData.description || !formData.pickupAddress || !formData.deliveryAddress) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Missing required fields' };
+  const parsed = parseActionInput(clientShipmentRequestSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     // Require client role (not admin)
@@ -516,6 +526,11 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
         success: false,
         error: "Client profile not found. Please contact administrator.",
       };
+    }
+
+    const throttleMsg = await shipmentRequestThrottleMessage(clientProfile.id);
+    if (throttleMsg) {
+      return { success: false, error: throttleMsg };
     }
 
     // Generate unique tracking number
@@ -597,6 +612,12 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
 // ==================== Assign Shipment to Trip ====================
 
 export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
+  const parsed = parseActionInput(assignShipmentToTripInputSchema, { shipmentId, tripId });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ shipmentId, tripId } = parsed.data);
+
   try {
     await requireRole("admin");
 
