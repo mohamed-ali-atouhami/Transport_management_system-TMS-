@@ -66,7 +66,7 @@ export function ChangeUserStatusDialog({
       case "delete":
         return {
           title: "Delete User",
-          description: `Are you sure you want to permanently delete ${user.name}? This action cannot be undone and will remove the user from both Clerk and the database.`,
+          description: `Are you sure you want to permanently delete ${user.name}? This removes the user from Clerk and the database. Clients with shipments or drivers with trips are refused by the server — use deactivate instead.`,
           confirmText: "Delete User",
           variant: "destructive" as const,
         };

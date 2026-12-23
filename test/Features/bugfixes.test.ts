@@ -23,7 +23,13 @@ import { prisma } from "@/lib/prisma";
 import { TEST_CLERK_IDS, ensureTestIdentityUsers } from "../helpers/fixtures";
 import { assignShipmentToTrip, updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { createTrip, getSmartDriverSuggestions, updateTripStatus } from "@/lib/actions/trip-management";
-import { adminResetUserPassword, inviteUser, updateUser } from "@/lib/actions/user-management";
+import {
+  adminResetUserPassword,
+  deleteUser,
+  inviteUser,
+  updateUser,
+} from "@/lib/actions/user-management";
+import { deleteTrip } from "@/lib/actions/trip-management";
 
 const state = { success: false, error: false as const };
 
@@ -48,6 +54,9 @@ async function cleanup(ids: { users?: string[]; vehicles?: string[]; trips?: str
         ],
       },
     });
+    if (trips.length > 0) {
+      await prisma.issue.deleteMany({ where: { tripId: { in: trips } } });
+    }
     await prisma.trip.deleteMany({
       where: {
         OR: [
@@ -263,6 +272,93 @@ describe("trip scheduling", () => {
         vehicles: [vehicleId, extraVehicleId].filter(Boolean),
         trips: tripIds,
       });
+    }
+  });
+});
+
+describe("M1 PR4 deletion guards", () => {
+  it("refuses to delete a client user who has shipments", async () => {
+    const id = stamp();
+    const clientUserId = `test-del-client-${id}`;
+    const fd = new FormData();
+    fd.append("id", clientUserId);
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: clientUserId,
+          name: "Client Delete Block",
+          username: `del-client-${id}`,
+          password: "clerk_managed",
+          role: "CLIENT",
+        },
+      });
+      const client = await prisma.clientProfile.create({
+        data: {
+          userId: clientUserId,
+          companyName: `Del Co ${id}`,
+          address: "1 Test Rd",
+        },
+      });
+      await prisma.shipment.create({
+        data: {
+          clientId: client.id,
+          trackingNumber: `DEL-${id}`,
+          description: "Block delete",
+          price: 5,
+          pickupAddress: "A",
+          deliveryAddress: "B",
+          status: "PENDING",
+        },
+      });
+
+      const result = await deleteUser(fd);
+      expect(result.success).toBe(false);
+      expect(String(result.error)).toMatch(/shipment/i);
+      expect(String(result.error)).toMatch(/deactivat/i);
+      expect(await prisma.user.findUnique({ where: { id: clientUserId } })).toBeTruthy();
+    } finally {
+      await cleanup({ users: [clientUserId] });
+    }
+  });
+
+  it("refuses to delete a trip that has reported issues", async () => {
+    const id = stamp();
+    const driver = await prisma.driverProfile.findUniqueOrThrow({
+      where: { userId: TEST_CLERK_IDS.driver },
+    });
+    const vehicle = await prisma.vehicle.findFirstOrThrow({
+      where: { plateNumber: "TEST-PLATE-M0" },
+    });
+    const trip = await prisma.trip.create({
+      data: {
+        driverId: driver.id,
+        vehicleId: vehicle.id,
+        departure: "A",
+        destination: "B",
+        dateStart: new Date("2028-01-01T08:00:00Z"),
+        status: "PLANNED",
+      },
+    });
+
+    try {
+      await prisma.issue.create({
+        data: {
+          tripId: trip.id,
+          driverId: driver.id,
+          type: "DELAY",
+          description: "Blocked delete test",
+        },
+      });
+
+      const fd = new FormData();
+      fd.append("id", trip.id);
+      const result = await deleteTrip(fd);
+      expect(result.success).toBe(false);
+      expect(String(result.error)).toMatch(/issue/i);
+      expect(await prisma.trip.findUnique({ where: { id: trip.id } })).toBeTruthy();
+    } finally {
+      await cleanup({ trips: [trip.id] });
     }
   });
 });

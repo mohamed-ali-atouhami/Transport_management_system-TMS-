@@ -122,6 +122,7 @@ export default async function TripDetailPage({ params }: Props) {
         select: {
           shipments: true,
           expenses: true,
+          issues: true,
         },
       },
     },
@@ -231,7 +232,12 @@ export default async function TripDetailPage({ params }: Props) {
                   vehicles: vehiclesData,
                 }}
               />
-              <FormModal table="trips" type="delete" id={trip.id} />
+              <FormModal
+                table="trips"
+                type="delete"
+                id={trip.id}
+                deleteDescription={`Permanently deletes this trip. It cannot be deleted while it has shipments (${trip._count.shipments}), expenses (${trip._count.expenses}), or reported issues (${trip._count.issues}).`}
+              />
             </>
           )}
           {isDriver && (

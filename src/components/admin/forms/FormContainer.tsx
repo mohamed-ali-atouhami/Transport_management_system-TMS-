@@ -15,6 +15,8 @@ export type FormContainerProps = {
   id?: string;
   relatedData?: RelatedData;
   initialOpen?: boolean;
+  /** Extra copy shown in the delete confirmation dialog (M1 PR4). */
+  deleteDescription?: string;
 };
 
 export default async function FormContainer({ table, type, data, id, relatedData, initialOpen }: FormContainerProps) {
