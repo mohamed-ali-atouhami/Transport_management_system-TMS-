@@ -1,4 +1,5 @@
-import { v2 as cloudinary } from 'cloudinary';
+import { v2 as cloudinary } from "cloudinary";
+import { CLOUDINARY_ALLOWED_FORMATS_PARAM } from "@/lib/cloudinary-upload";
 
 // ⚠️ IMPORTANT: This file should ONLY be imported in server-side code (API routes, server actions, server components)
 
@@ -51,30 +52,37 @@ export function getCloudinary() {
  * This ensures only authenticated users can upload files
  * ⚠️ SERVER-SIDE ONLY - Use in API routes or server actions
  */
-export function generateUploadSignature(params: {
-  folder?: string;
-  publicId?: string;
-  timestamp: number;
-}) {
-  const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET || 'transport_management_uploads';
-  
-  // Use the API key and secret from the configured Cloudinary instance
-  getCloudinaryConfig();
+export function getUploadPreset(): string {
+  return process.env.CLOUDINARY_UPLOAD_PRESET || "transport_management_uploads";
+}
 
-  const { apiKey, apiSecret } = cachedConfig!;
+export function generateUploadSignature(params: {
+  folder: string;
+  timestamp: number;
+  publicId?: string;
+}) {
+  const uploadPreset = getUploadPreset();
+
+  getCloudinaryConfig();
+  const { apiKey, apiSecret, cloudName } = cachedConfig!;
 
   const signature = cloudinary.utils.api_sign_request(
     {
-      ...params,
+      folder: params.folder,
+      timestamp: params.timestamp,
+      ...(params.publicId ? { public_id: params.publicId } : {}),
       upload_preset: uploadPreset,
+      allowed_formats: CLOUDINARY_ALLOWED_FORMATS_PARAM,
     },
-    apiSecret
+    apiSecret,
   );
-  
-  // Return both signature and api_key (api_key is safe to expose to client)
+
   return {
     signature,
     apiKey,
+    uploadPreset,
+    cloudName,
+    allowedFormats: CLOUDINARY_ALLOWED_FORMATS_PARAM,
   };
 }
 

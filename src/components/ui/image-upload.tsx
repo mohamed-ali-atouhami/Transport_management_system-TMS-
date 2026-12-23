@@ -62,20 +62,30 @@ export default function ImageUpload({
         throw new Error("Failed to get upload signature");
       }
 
-      const { signature, api_key, timestamp, folder: uploadFolder } = await signatureResponse.json();
+      const {
+        signature,
+        api_key,
+        timestamp,
+        folder: uploadFolder,
+        upload_preset,
+        cloud_name,
+        allowed_formats,
+      } = await signatureResponse.json();
 
-      // Step 2: Upload to Cloudinary using signed upload
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("upload_preset", "transport_management_uploads");
+      formData.append("upload_preset", upload_preset);
       formData.append("signature", signature);
-      formData.append("api_key", api_key); // Required for signed uploads
+      formData.append("api_key", api_key);
       formData.append("timestamp", timestamp.toString());
       formData.append("folder", uploadFolder);
+      if (allowed_formats) {
+        formData.append("allowed_formats", allowed_formats);
+      }
 
-      const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+      const cloudName = cloud_name || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
       if (!cloudName) {
-        throw new Error("Cloudinary cloud name not configured");
+        throw new Error("Cloudinary is not configured");
       }
 
       const uploadResponse = await fetch(
@@ -87,8 +97,7 @@ export default function ImageUpload({
       );
 
       if (!uploadResponse.ok) {
-        const error = await uploadResponse.json();
-        throw new Error(error.error?.message || "Upload failed");
+        throw new Error("Upload failed");
       }
 
       const result = await uploadResponse.json();
@@ -99,9 +108,9 @@ export default function ImageUpload({
       onChange(imageUrl);
       
       toast.success("Image uploaded successfully");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Upload error:", error);
-      toast.error(error.message || "Failed to upload image");
+      toast.error("Failed to upload image");
       setPreview(value || null); // Revert to previous image
     } finally {
       setUploading(false);

@@ -1,14 +1,21 @@
 /**
- * Client-side image validation utility
- * Safe to use in client components (no Node.js dependencies)
+ * Image validation helpers (client-safe; no Node-only imports).
  */
+
+import { isCloudinaryImageUrlForAccount } from "@/lib/cloudinary-upload";
+
+const CLIENT_MIME_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+] as const;
 
 /**
  * Validate file before upload
  */
 export function validateImageFile(file: File): { valid: boolean; error?: string } {
-  // Check file type
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const allowedTypes: readonly string[] = CLIENT_MIME_TYPES;
   if (!allowedTypes.includes(file.type)) {
     return {
       valid: false,
@@ -26,5 +33,14 @@ export function validateImageFile(file: File): { valid: boolean; error?: string 
   }
   
   return { valid: true };
+}
+
+export { isCloudinaryImageUrlForAccount };
+
+/** Client-side check when NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME is set. */
+export function isStoredCloudinaryImageUrl(url: string): boolean {
+  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
+  if (!cloudName || !url.trim()) return false;
+  return isCloudinaryImageUrlForAccount(url, cloudName);
 }
 
