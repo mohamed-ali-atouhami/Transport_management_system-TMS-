@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Webhook } from "svix";
-import { prisma } from "@/lib/prisma";
+import {
+  deactivateProvisionedUser,
+  provisionInputFromClerkWebhook,
+  syncUserRoleFromClerk,
+  upsertProvisionedUser,
+} from "@/lib/services/user-provisioning";
 
 type ClerkEvent = {
   type: string;
-  data: any;
+  data: Record<string, unknown>;
 };
 
 export async function POST(req: NextRequest) {
@@ -23,15 +28,20 @@ export async function POST(req: NextRequest) {
 
   const payload = await req.text();
 
+  let evt: ClerkEvent;
   try {
     const wh = new Webhook(webhookSecret);
-    const evt = wh.verify(payload, {
+    evt = wh.verify(payload, {
       "svix-id": svixId,
       "svix-timestamp": svixTimestamp,
       "svix-signature": svixSignature,
     }) as ClerkEvent;
+  } catch (err) {
+    console.error("Clerk webhook verification failed:", err);
+    return NextResponse.json({ message: "Invalid signature" }, { status: 400 });
+  }
 
-    // Handle events
+  try {
     if (evt.type === "user.created") {
       await handleUserCreated(evt.data);
     } else if (evt.type === "user.updated") {
@@ -42,135 +52,42 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("Clerk webhook verification failed:", err);
-    return NextResponse.json({ message: "Invalid signature" }, { status: 400 });
+    console.error(`Clerk webhook handler failed (${evt.type}):`, err);
+    return NextResponse.json({ message: "Handler failed" }, { status: 500 });
   }
 }
 
-// ==================== Event Handlers ====================
+type ClerkWebhookUser = Parameters<typeof provisionInputFromClerkWebhook>[0];
 
-/**
- * Handle user.created event - Sync new Clerk user to Prisma
- */
-async function handleUserCreated(userData: any) {
-  try {
-    const userId: string | undefined = userData?.id;
-    if (!userId) {
-      console.error("user.created: Missing user ID");
-      return;
-    }
+async function handleUserCreated(userData: Record<string, unknown>) {
+  const input = provisionInputFromClerkWebhook(userData as ClerkWebhookUser);
+  const { created } = await upsertProvisionedUser(input);
+  console.log(
+    `user.created: ${created ? "Created" : "Updated"} Postgres user ${input.id} (idempotent)`,
+  );
+}
 
-    // Check if user already exists (avoid duplicates)
-    const existing = await prisma.user.findUnique({
-      where: { id: userId },
-    });
+async function handleUserUpdated(userData: Record<string, unknown>) {
+  const userId = userData.id as string | undefined;
+  if (!userId) {
+    throw new Error("user.updated: Missing user ID");
+  }
 
-    if (existing) {
-      console.log(`user.created: User ${userId} already exists in Prisma, skipping`);
-      return;
-    }
-
-    // Extract user data from Clerk webhook
-    const email = userData.email_addresses?.[0]?.email_address || null;
-    const firstName = userData.first_name || "";
-    const lastName = userData.last_name || "";
-    const fullName = [firstName, lastName].filter(Boolean).join(" ") || userData.username || "User";
-    const username = userData.username || null;
-    const phone = userData.phone_numbers?.[0]?.phone_number || null;
-    
-    // Get role from publicMetadata (default to CLIENT if not set)
-    const roleMetadata = userData.public_metadata?.role;
-    let role: "ADMIN" | "DRIVER" | "CLIENT" = "CLIENT";
-    
-    if (roleMetadata) {
-      const normalizedRole = String(roleMetadata).toUpperCase();
-      if (["ADMIN", "DRIVER", "CLIENT"].includes(normalizedRole)) {
-        role = normalizedRole as "ADMIN" | "DRIVER" | "CLIENT";
-      }
-    }
-
-    // Create user in Prisma
-    await prisma.user.create({
-      data: {
-        id: userId,
-        name: fullName,
-        email: email || `${userId}@placeholder.local`,
-        username: username,
-        password: "clerk_managed",
-        role: role,
-        phone: phone,
-        isActive: true,
-      } as any, // Temporary: Prisma client needs regeneration after schema update
-    });
-
-    console.log(`user.created: Successfully synced user ${userId} to Prisma`);
-  } catch (err) {
-    // Don't fail the webhook; log and continue
-    console.error("user.created: Error syncing user to Prisma:", err);
+  const roleMetadata = (userData.public_metadata as { role?: string } | undefined)?.role;
+  if (roleMetadata) {
+    await syncUserRoleFromClerk(userId, userData.public_metadata);
+    console.log(`user.updated: Synced role for user ${userId}`);
   }
 }
 
-/**
- * Handle user.updated event - sync role changes into Prisma.
- */
-async function handleUserUpdated(userData: any) {
-  try {
-    const userId: string | undefined = userData?.id;
-
-    // Do not clear requiresPasswordChange here. Invited users are created with
-    // a password already enabled, so this event fires immediately and used to
-    // remove the flag before they ever signed in.
-
-    // Sync role changes to Prisma if role was updated
-    const roleMetadata = userData.public_metadata?.role;
-    if (userId && roleMetadata) {
-      const normalizedRole = String(roleMetadata).toUpperCase();
-      if (["ADMIN", "DRIVER", "CLIENT"].includes(normalizedRole)) {
-        const role = normalizedRole as "ADMIN" | "DRIVER" | "CLIENT";
-        try {
-          await prisma.user.update({
-            where: { id: userId },
-            data: { role: role } as any,
-          });
-          console.log(`user.updated: Updated role to ${role} for user ${userId}`);
-        } catch (err) {
-          // User might not exist in Prisma yet, that's okay
-          console.log(`user.updated: User ${userId} not found in Prisma, skipping role update`);
-        }
-      }
-    }
-  } catch (err) {
-    // Don't fail the webhook; log and continue
-    console.error("user.updated: Error processing update:", err);
+async function handleUserDeleted(userData: Record<string, unknown>) {
+  const userId = userData.id as string | undefined;
+  if (!userId) {
+    throw new Error("user.deleted: Missing user ID");
   }
+
+  const changed = await deactivateProvisionedUser(userId);
+  console.log(
+    `user.deleted: ${changed ? "Deactivated" : "No Postgres row for"} user ${userId}`,
+  );
 }
-
-/**
- * Handle user.deleted event - Deactivate user in Prisma (soft delete)
- */
-async function handleUserDeleted(userData: any) {
-  try {
-    const userId: string | undefined = userData?.id;
-    if (!userId) {
-      console.error("user.deleted: Missing user ID");
-      return;
-    }
-
-    // Soft delete: set isActive to false (preserves data integrity)
-    const updated = await prisma.user.updateMany({
-      where: { id: userId },
-      data: { isActive: false },
-    });
-
-    if (updated.count > 0) {
-      console.log(`user.deleted: Deactivated user ${userId} in Prisma`);
-    } else {
-      console.log(`user.deleted: User ${userId} not found in Prisma, skipping`);
-    }
-  } catch (err) {
-    // Don't fail the webhook; log and continue
-    console.error("user.deleted: Error deactivating user:", err);
-  }
-}
-
-

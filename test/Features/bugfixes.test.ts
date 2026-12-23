@@ -1,12 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { auth, createUser, updateClerkUser, getUser, updateUserMetadata } = vi.hoisted(() => ({
-  auth: vi.fn(),
-  createUser: vi.fn(),
-  updateClerkUser: vi.fn(),
-  getUser: vi.fn(),
-  updateUserMetadata: vi.fn(),
-}));
+const { auth, createUser, updateClerkUser, getUser, updateUserMetadata, deleteClerkUser } =
+  vi.hoisted(() => ({
+    auth: vi.fn(),
+    createUser: vi.fn(),
+    updateClerkUser: vi.fn(),
+    getUser: vi.fn(),
+    updateUserMetadata: vi.fn(),
+    deleteClerkUser: vi.fn(),
+  }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -15,7 +17,13 @@ vi.mock("next/cache", () => ({
 vi.mock("@clerk/nextjs/server", () => ({
   auth,
   clerkClient: async () => ({
-    users: { createUser, updateUser: updateClerkUser, getUser, updateUserMetadata },
+    users: {
+      createUser,
+      updateUser: updateClerkUser,
+      getUser,
+      updateUserMetadata,
+      deleteUser: deleteClerkUser,
+    },
   }),
 }));
 
@@ -441,6 +449,7 @@ describe("user roles", () => {
     if (result.userId) {
       const row = await prisma.user.findUniqueOrThrow({ where: { id: result.userId } });
       expect(row.mustChangePassword).toBe(true);
+      expect(row.email).toBeNull();
       await prisma.user.deleteMany({ where: { id: result.userId } });
     }
   });
@@ -475,6 +484,68 @@ describe("user roles", () => {
       where: { id: TEST_CLERK_IDS.driver },
       data: { mustChangePassword: false },
     });
+  });
+
+  it("deletes from Clerk before Postgres and skips Postgres when Clerk fails", async () => {
+    const id = stamp();
+    const userId = `test-del-order-${id}`;
+    const fd = new FormData();
+    fd.append("id", userId);
+    const callOrder: string[] = [];
+
+    deleteClerkUser.mockImplementation(async () => {
+      callOrder.push("clerk");
+      throw new Error("Clerk unavailable");
+    });
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: userId,
+          name: "Delete Order",
+          username: `del-order-${id}`,
+          password: "clerk_managed",
+          role: "ADMIN",
+        },
+      });
+
+      const result = await deleteUser(fd);
+      expect(result.success).toBe(false);
+      expect(String(result.error)).toMatch(/Clerk/i);
+      expect(callOrder).toEqual(["clerk"]);
+      expect(await prisma.user.findUnique({ where: { id: userId } })).toBeTruthy();
+    } finally {
+      deleteClerkUser.mockReset();
+      await cleanup({ users: [userId] });
+    }
+  });
+
+  it("removes Postgres row after Clerk delete succeeds", async () => {
+    const id = stamp();
+    const userId = `test-del-ok-${id}`;
+    const fd = new FormData();
+    fd.append("id", userId);
+
+    deleteClerkUser.mockResolvedValue({});
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: userId,
+          name: "Delete OK",
+          username: `del-ok-${id}`,
+          password: "clerk_managed",
+          role: "ADMIN",
+        },
+      });
+
+      const result = await deleteUser(fd);
+      expect(result.success).toBe(true);
+      expect(deleteClerkUser).toHaveBeenCalledWith(userId);
+      expect(await prisma.user.findUnique({ where: { id: userId } })).toBeNull();
+    } finally {
+      deleteClerkUser.mockReset();
+    }
   });
 
   it("blocks a non-admin from inviting users", async () => {

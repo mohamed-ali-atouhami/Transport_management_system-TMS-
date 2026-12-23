@@ -6,6 +6,27 @@ import { AuthError, getActor, requireRole } from "@/lib/rbac";
 import { UserSchema } from "@/lib/FormValidationSchema";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
 import { generateOneTimePassword } from "@/lib/temporary-password";
+import {
+  deleteClerkUserTolerateMissing,
+  provisionInputFromClerkApiUser,
+  upsertProvisionedUser,
+} from "@/lib/services/user-provisioning";
+
+async function deleteClerkAccountOrReport(
+  deleteUser: (userId: string) => Promise<unknown>,
+  userId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await deleteClerkUserTolerateMissing(deleteUser, userId);
+    return { ok: true };
+  } catch (clerkError) {
+    console.error("Error deleting user from Clerk:", clerkError);
+    return {
+      ok: false,
+      error: "Could not delete the Clerk account. The database user was not removed.",
+    };
+  }
+}
 
 // ==================== Types ====================
 
@@ -293,22 +314,18 @@ export async function deleteUser(formData: FormData) {
       };
     }
 
-    // Delete from Prisma first
+    const clerk = await clerkClient();
+    const clerkResult = await deleteClerkAccountOrReport(
+      (userId) => clerk.users.deleteUser(userId),
+      id,
+    );
+    if (!clerkResult.ok) {
+      return { success: false, error: clerkResult.error };
+    }
+
     await prisma.user.delete({
       where: { id },
     });
-
-    // Delete from Clerk
-    const clerk = await clerkClient();
-    try {
-      await clerk.users.deleteUser(id);
-    } catch (clerkError) {
-      console.error("Error deleting user from Clerk:", clerkError);
-      return {
-        success: false,
-        error: "The user was removed from the database, but Clerk still has the account. Delete that account in Clerk.",
-      };
-    }
 
     return { success: true };
   } catch (error: any) {
@@ -455,41 +472,45 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
     }
 
     const clerkUser = await clerk.users.createUser(userData);
-
     const prismaRole = input.role as UserRole;
 
-    const dbUser = await prisma.user.create({
-      data: {
-        id: clerkUser.id,
-        name: input.name,
-        email: input.email || null,
-        username: clerkUser.username || null,
-        password: "clerk_managed",
-        role: prismaRole,
-        phone: input.phone || null,
-        isActive: true,
-        mustChangePassword: true,
-      } as any,
-    });
-
-    if (input.role === "DRIVER" && input.licenseNumber) {
-      await prisma.driverProfile.create({
-        data: {
-          userId: dbUser.id,
-          licenseNumber: input.licenseNumber,
-          experienceYears: input.experienceYears || 0,
-          status: "ACTIVE",
-        },
+    try {
+      await prisma.$transaction(async (tx) => {
+        await upsertProvisionedUser(
+          {
+            id: clerkUser.id,
+            name: input.name,
+            email: input.email?.trim() ? input.email.trim() : null,
+            username: clerkUser.username || null,
+            phone: input.phone || null,
+            role: prismaRole,
+            isActive: true,
+            mustChangePassword: true,
+            driver:
+              input.role === "DRIVER" && input.licenseNumber
+                ? {
+                    licenseNumber: input.licenseNumber,
+                    experienceYears: input.experienceYears || 0,
+                  }
+                : undefined,
+            client:
+              input.role === "CLIENT" && input.companyName && input.address
+                ? {
+                    companyName: input.companyName,
+                    address: input.address,
+                    vatNumber: input.vatNumber || null,
+                  }
+                : undefined,
+          },
+          tx,
+        );
       });
-    } else if (input.role === "CLIENT" && input.companyName && input.address) {
-      await prisma.clientProfile.create({
-        data: {
-          userId: dbUser.id,
-          companyName: input.companyName,
-          address: input.address,
-          vatNumber: input.vatNumber || null,
-        },
-      });
+    } catch (dbError) {
+      await deleteClerkUserTolerateMissing(
+        (userId) => clerk.users.deleteUser(userId),
+        clerkUser.id,
+      );
+      throw dbError;
     }
 
     // Only send email if email is provided
@@ -642,8 +663,7 @@ export async function assignUserRole(input: AssignUserRoleInput) {
     const normalizedRole = input.role.toLowerCase();
 
     const existing = await prisma.user.findUnique({ where: { id: target.id } });
-    const fullName = [target.firstName, target.lastName].filter(Boolean).join(" ") || target.username || "User";
-    const email = target.emailAddresses?.[0]?.emailAddress || null;
+    const provisionBase = provisionInputFromClerkApiUser(target);
 
     const oldRole = existing?.role;
 
@@ -663,6 +683,7 @@ export async function assignUserRole(input: AssignUserRoleInput) {
 
     await clerk.users.updateUserMetadata(target.id, {
       publicMetadata: {
+        ...target.publicMetadata,
         role: normalizedRole,
       },
     });
@@ -683,76 +704,25 @@ export async function assignUserRole(input: AssignUserRoleInput) {
       }
     }
 
-    if (!existing) {
-      await prisma.user.create({
-        data: {
-          id: target.id,
-          name: fullName,
-          email: email ?? `${target.id}@placeholder.local`,
-          username: target.username || null,
-          password: "clerk_managed",
-          role: input.role,
-          phone: target.phoneNumbers?.[0]?.phoneNumber ?? null,
-          isActive: true,
-        } as any,
-      });
-    } else {
-      await prisma.user.update({
-        where: { id: target.id },
-        data: { role: input.role, username: target.username || null } as any,
-      });
-    }
-
-    if (input.role === "DRIVER" && input.licenseNumber) {
-      const driverProfile = await prisma.driverProfile.findUnique({
-        where: { userId: target.id },
-      });
-
-      if (driverProfile) {
-        await prisma.driverProfile.update({
-          where: { userId: target.id },
-          data: {
-            licenseNumber: input.licenseNumber,
-            experienceYears: input.experienceYears || 0,
-          },
-        });
-      } else {
-        await prisma.driverProfile.create({
-          data: {
-            userId: target.id,
-            licenseNumber: input.licenseNumber,
-            experienceYears: input.experienceYears || 0,
-            status: "ACTIVE",
-          },
-        });
-      }
-    }
-
-    if (input.role === "CLIENT" && input.companyName && input.address) {
-      const clientProfile = await prisma.clientProfile.findUnique({
-        where: { userId: target.id },
-      });
-
-      if (clientProfile) {
-        await prisma.clientProfile.update({
-          where: { userId: target.id },
-          data: {
-            companyName: input.companyName,
-            address: input.address,
-            vatNumber: input.vatNumber || null,
-          },
-        });
-      } else {
-        await prisma.clientProfile.create({
-          data: {
-            userId: target.id,
-            companyName: input.companyName,
-            address: input.address,
-            vatNumber: input.vatNumber || null,
-          },
-        });
-      }
-    }
+    await upsertProvisionedUser({
+      ...provisionBase,
+      role: input.role,
+      driver:
+        input.role === "DRIVER" && input.licenseNumber
+          ? {
+              licenseNumber: input.licenseNumber,
+              experienceYears: input.experienceYears || 0,
+            }
+          : undefined,
+      client:
+        input.role === "CLIENT" && input.companyName && input.address
+          ? {
+              companyName: input.companyName,
+              address: input.address,
+              vatNumber: input.vatNumber || null,
+            }
+          : undefined,
+    });
 
     return {
       success: true,
