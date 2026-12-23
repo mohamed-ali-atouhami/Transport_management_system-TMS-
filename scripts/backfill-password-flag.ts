@@ -7,7 +7,7 @@
  */
 
 import { createClerkClient } from "@clerk/backend";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "./script-prisma";
 
 if (!process.env.CLERK_SECRET_KEY) {
   console.error("CLERK_SECRET_KEY is required");
@@ -16,7 +16,10 @@ if (!process.env.CLERK_SECRET_KEY) {
 
 const dryRun = process.argv.includes("--dry-run");
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
-const prisma = new PrismaClient();
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is required");
+  process.exit(1);
+}
 
 async function main() {
   console.log(dryRun ? "Dry run — no writes\n" : "Backfilling mustChangePassword from Clerk\n");

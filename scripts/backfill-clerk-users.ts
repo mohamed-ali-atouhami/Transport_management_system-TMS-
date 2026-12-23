@@ -13,7 +13,7 @@
  */
 
 import { createClerkClient } from "@clerk/backend";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "./script-prisma";
 
 // Check for required environment variable
 if (!process.env.CLERK_SECRET_KEY) {
@@ -27,7 +27,10 @@ const clerk = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
 });
 
-const prisma = new PrismaClient();
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is required");
+  process.exit(1);
+}
 
 type UserRole = "ADMIN" | "DRIVER" | "CLIENT";
 
