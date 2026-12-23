@@ -19,7 +19,12 @@ export type User = {
   image: string | null;
   isActive: boolean;
   driverProfile: any;
-  clientProfile: { _count?: { shipments: number } } | null;
+  clientProfile: {
+    companyName?: string;
+    address?: string;
+    vatNumber?: string | null;
+    _count?: { shipments: number };
+  } | null;
 };
 
 function userDeleteDescription(user: User): string {
