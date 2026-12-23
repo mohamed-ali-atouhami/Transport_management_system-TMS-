@@ -3,6 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { getActorForAction } from "@/lib/rbac";
+import {
+  entityIdSchema,
+  notificationFiltersSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput } from "@/lib/parse-action-input";
 import type { NotificationStatus, NotificationType } from "@prisma/client";
 
 /**
@@ -26,20 +31,28 @@ export async function getNotifications(filters?: {
     }
     const userId = authResult.actor.userId;
 
-    const page = filters?.page || 1;
-    const limit = filters?.limit || 20;
+    const filterParsed = parseActionInput(notificationFiltersSchema, filters ?? {});
+    if (!filterParsed.ok) {
+      return {
+        success: false,
+        error: filterParsed.error,
+        data: [],
+        total: 0,
+      };
+    }
+    const { page, limit, status, type } = filterParsed.data;
     const skip = (page - 1) * limit;
 
     const where: any = {
       userId,
     };
 
-    if (filters?.status) {
-      where.status = filters.status;
+    if (status) {
+      where.status = status;
     }
 
-    if (filters?.type) {
-      where.type = filters.type;
+    if (type) {
+      where.type = type;
     }
 
     const [notifications, total] = await Promise.all([
@@ -110,6 +123,12 @@ export async function getUnreadCount() {
  * Mark a notification as read
  */
 export async function markAsRead(notificationId: string) {
+  const idParsed = parseActionInput(entityIdSchema, notificationId);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
+  }
+  notificationId = idParsed.data;
+
   try {
     const authResult = await getActorForAction();
     if (!authResult.ok) {
@@ -197,6 +216,12 @@ export async function markAllAsRead() {
  * Delete a notification
  */
 export async function deleteNotification(notificationId: string) {
+  const idParsed = parseActionInput(entityIdSchema, notificationId);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
+  }
+  notificationId = idParsed.data;
+
   try {
     const authResult = await getActorForAction();
     if (!authResult.ok) {
@@ -244,6 +269,12 @@ export async function deleteNotification(notificationId: string) {
  * Get a single notification by ID
  */
 export async function getNotificationById(notificationId: string) {
+  const idParsed = parseActionInput(entityIdSchema, notificationId);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error, data: null };
+  }
+  notificationId = idParsed.data;
+
   try {
     const authResult = await getActorForAction();
     if (!authResult.ok) {

@@ -3,6 +3,8 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { getActorForPasswordChangeAction } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { changePasswordInputSchema } from "@/lib/FormValidationSchema";
+import { parseActionInput } from "@/lib/parse-action-input";
 import { clientErrorMessage } from "@/lib/safe-action";
 
 /**
@@ -10,6 +12,11 @@ import { clientErrorMessage } from "@/lib/safe-action";
  * The flag is only cleared after Clerk accepts the current password and stores the new one.
  */
 export async function changePassword(currentPassword: string, newPassword: string) {
+  const parsed = parseActionInput(changePasswordInputSchema, { currentPassword, newPassword });
+  if (!parsed.ok) {
+    return { success: false, message: parsed.error };
+  }
+
   try {
     const authResult = await getActorForPasswordChangeAction();
     if (!authResult.ok) {
@@ -17,20 +24,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
     }
     const userId = authResult.actor.userId;
 
-    const current = currentPassword?.trim() ?? "";
-    const next = newPassword ?? "";
-
-    if (!current || !next) {
-      return { success: false, message: "Current password and new password are required" };
-    }
-
-    if (next.length < 8) {
-      return { success: false, message: "New password must be at least 8 characters" };
-    }
-
-    if (next === current) {
-      return { success: false, message: "New password must be different from the current password" };
-    }
+    const current = parsed.data.currentPassword.trim();
+    const next = parsed.data.newPassword;
 
     const clerk = await clerkClient();
 

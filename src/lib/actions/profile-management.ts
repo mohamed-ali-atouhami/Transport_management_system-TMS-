@@ -3,6 +3,14 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
+import {
+  clientProfileSchema,
+  driverProfileSchema,
+  driverStatusUpdateInputSchema,
+  type ClientProfileSchema,
+  type DriverProfileSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput } from "@/lib/parse-action-input";
 
 // ==================== Types ====================
 
@@ -11,29 +19,14 @@ type CurrentState = {
   error: boolean | string;
 };
 
-type DriverProfileSchema = {
-  id: string;
-  userId: string;
-  licenseNumber: string;
-  experienceYears: number;
-  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
-};
-
-type ClientProfileSchema = {
-  id: string;
-  userId: string;
-  companyName: string;
-  address: string;
-  vatNumber?: string | null;
-};
-
 // ==================== Update Driver Profile ====================
 
 export async function updateDriverProfile(currentState: CurrentState, formData: DriverProfileSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Driver profile ID is required' };
+  const parsed = parseActionInput(driverProfileSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -104,6 +97,12 @@ export async function updateDriverProfile(currentState: CurrentState, formData: 
 // ==================== Update Driver Status ====================
 
 export async function updateDriverStatus(driverId: string, status: "ACTIVE" | "INACTIVE" | "SUSPENDED") {
+  const parsed = parseActionInput(driverStatusUpdateInputSchema, { driverId, status });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ driverId, status } = parsed.data);
+
   try {
     await requireRole("admin");
 
@@ -152,10 +151,11 @@ export async function updateDriverStatus(driverId: string, status: "ACTIVE" | "I
 // ==================== Update Client Profile ====================
 
 export async function updateClientProfile(currentState: CurrentState, formData: ClientProfileSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Client profile ID is required' };
+  const parsed = parseActionInput(clientProfileSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");

@@ -2,7 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
-import { TripSchema } from "@/lib/FormValidationSchema";
+import {
+  smartSuggestionsDateInputSchema,
+  tripSchema,
+  tripStatusUpdateInputSchema,
+  updateTripInputSchema,
+  type TripSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { createNotification } from "@/lib/create-notification";
 import { activeTripOverlapWhere, revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 import { clientErrorMessage } from "@/lib/safe-action";
@@ -19,10 +26,11 @@ type CurrentState = {
 // ==================== Create Trip ====================
 
 export async function createTrip(currentState: CurrentState, formData: TripSchema) {
-  if (!formData || !formData.driverId || !formData.vehicleId || !formData.departure || !formData.destination || !formData.dateStart) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Missing required fields' };
+  const parsed = parseActionInput(tripSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -138,10 +146,11 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
 // ==================== Update Trip ====================
 
 export async function updateTrip(currentState: CurrentState, formData: TripSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Trip ID is required' };
+  const parsed = parseActionInput(updateTripInputSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -259,11 +268,11 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
 // ==================== Delete Trip ====================
 
 export async function deleteTrip(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No trip was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -321,6 +330,12 @@ export async function deleteTrip(formData: FormData) {
 // ==================== Update Trip Status ====================
 
 export async function updateTripStatus(tripId: string, status: TripStatus) {
+  const parsed = parseActionInput(tripStatusUpdateInputSchema, { tripId, status });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ tripId, status } = parsed.data);
+
   try {
     await requireRole("admin");
 
@@ -528,6 +543,13 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
 // ==================== Get Smart Driver Suggestions ====================
 
 export async function getSmartDriverSuggestions(dateStart: Date, dateEnd?: Date | null) {
+  const parsed = parseActionInput(smartSuggestionsDateInputSchema, { dateStart, dateEnd });
+  if (!parsed.ok) {
+    return [];
+  }
+  dateStart = parsed.data.dateStart;
+  dateEnd = parsed.data.dateEnd;
+
   try {
     await requireRole("admin");
 
@@ -633,6 +655,13 @@ export async function getSmartDriverSuggestions(dateStart: Date, dateEnd?: Date 
 // ==================== Get Smart Vehicle Suggestions ====================
 
 export async function getSmartVehicleSuggestions(dateStart: Date, dateEnd?: Date | null) {
+  const parsed = parseActionInput(smartSuggestionsDateInputSchema, { dateStart, dateEnd });
+  if (!parsed.ok) {
+    return [];
+  }
+  dateStart = parsed.data.dateStart;
+  dateEnd = parsed.data.dateEnd;
+
   try {
     await requireRole("admin");
 

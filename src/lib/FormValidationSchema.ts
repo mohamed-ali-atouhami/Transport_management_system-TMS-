@@ -55,7 +55,7 @@ export const userSchema = z.object({
   if (data.role === "DRIVER" && !data.licenseNumber?.trim()) {
     ctx.addIssue({
       code: "custom",
-      message: "License number is required for a driver",
+      message: "A license number is required for a driver.",
       path: ["licenseNumber"],
     });
   }
@@ -147,3 +147,183 @@ export const clientProfileSchema = z.object({
 });
 
 export type ClientProfileSchema = z.infer<typeof clientProfileSchema>;
+
+// --- M1 PR7: shared server-action inputs ---
+
+export const entityIdSchema = z.string().trim().min(1, { message: "ID is required" }).max(64);
+
+export const updateTripInputSchema = tripSchema.extend({
+  id: entityIdSchema,
+});
+
+export const updateShipmentInputSchema = shipmentSchema.extend({
+  id: entityIdSchema,
+});
+
+export const updateVehicleInputSchema = vehicleSchema.extend({
+  id: entityIdSchema,
+});
+
+export const updateExpenseInputSchema = expenseSchema.extend({
+  id: entityIdSchema,
+});
+
+export const tripStatusSchema = z.enum(["PLANNED", "ONGOING", "COMPLETED", "CANCELLED"]);
+export const shipmentStatusSchema = z.enum([
+  "PENDING",
+  "ASSIGNED",
+  "IN_TRANSIT",
+  "DELIVERED",
+  "CANCELLED",
+]);
+export const issueStatusSchema = z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]);
+export const issueTypeSchema = z.enum([
+  "VEHICLE_BREAKDOWN",
+  "ACCIDENT",
+  "DELAY",
+  "SHIPMENT_PROBLEM",
+  "OTHER",
+]);
+export const priorityLevelSchema = z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]);
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const notificationFiltersSchema = paginationSchema.extend({
+  status: z.enum(["UNREAD", "READ"]).optional(),
+  type: z.enum(["SYSTEM", "TRIP", "PAYMENT", "SHIPMENT", "GENERAL"]).optional(),
+});
+
+export const tripStatusUpdateInputSchema = z.object({
+  tripId: entityIdSchema,
+  status: tripStatusSchema,
+});
+
+export const shipmentStatusUpdateInputSchema = z.object({
+  shipmentId: entityIdSchema,
+  status: shipmentStatusSchema,
+});
+
+export const assignShipmentToTripInputSchema = z.object({
+  shipmentId: entityIdSchema,
+  tripId: entityIdSchema,
+});
+
+export const reportTripIssueInputSchema = z.object({
+  tripId: entityIdSchema,
+  issueType: issueTypeSchema,
+  description: z.string().trim().min(1, { message: "Description is required" }).max(5000),
+  severity: priorityLevelSchema,
+});
+
+export const issueStatusUpdateInputSchema = z.object({
+  issueId: entityIdSchema,
+  status: issueStatusSchema,
+  resolution: z.string().trim().max(5000).optional(),
+});
+
+export const issueListFiltersSchema = z.object({
+  status: issueStatusSchema.optional(),
+  severity: priorityLevelSchema.optional(),
+  type: issueTypeSchema.optional(),
+  search: z.string().trim().max(200).optional(),
+});
+
+export const vehicleStatusUpdateInputSchema = z.object({
+  vehicleId: entityIdSchema,
+  status: z.enum(["ACTIVE", "IN_MAINTENANCE", "INACTIVE"]),
+});
+
+export const driverStatusUpdateInputSchema = z.object({
+  driverId: entityIdSchema,
+  status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED"]),
+});
+
+export const smartSuggestionsDateInputSchema = z.object({
+  dateStart: z.coerce.date(),
+  dateEnd: z.coerce.date().optional().nullable(),
+});
+
+export const expensesListQuerySchema = z.object({
+  search: z.string().max(200).optional().default(""),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  sort: z.enum(["date", "amount", "type"]).default("date"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  tripId: entityIdSchema.optional(),
+  vehicleId: entityIdSchema.optional(),
+  type: z.enum(["FUEL", "TOLL", "REPAIR", "MAINTENANCE", "OTHER"]).optional(),
+});
+
+const roleFieldsRefine = (
+  data: {
+    role: "ADMIN" | "DRIVER" | "CLIENT";
+    licenseNumber?: string;
+    companyName?: string;
+    address?: string;
+  },
+  ctx: z.RefinementCtx,
+) => {
+  if (data.role === "DRIVER" && !data.licenseNumber?.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      message: "A license number is required for a driver.",
+      path: ["licenseNumber"],
+    });
+  }
+  if (data.role === "CLIENT") {
+    if (!data.companyName?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Company name is required for a client",
+        path: ["companyName"],
+      });
+    }
+    if (!data.address?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Address is required for a client",
+        path: ["address"],
+      });
+    }
+  }
+};
+
+export const inviteUserInputSchema = z
+  .object({
+    name: z.string().trim().min(1, { message: "Name is required" }),
+    email: z.union([z.string().email(), z.literal("")]).optional(),
+    username: z.string().trim().min(1, { message: "Username is required" }),
+    role: z.enum(["ADMIN", "DRIVER", "CLIENT"]),
+    phone: z.string().optional(),
+    licenseNumber: z.string().optional(),
+    experienceYears: z.coerce.number().min(0).optional(),
+    companyName: z.string().optional(),
+    address: z.string().optional(),
+    vatNumber: z.string().optional(),
+  })
+  .superRefine(roleFieldsRefine);
+
+export const assignUserRoleInputSchema = z
+  .object({
+    identifier: z.string().trim().min(1, { message: "Email or username is required" }),
+    role: z.enum(["ADMIN", "DRIVER", "CLIENT"]),
+    licenseNumber: z.string().optional(),
+    experienceYears: z.coerce.number().min(0).optional(),
+    companyName: z.string().optional(),
+    address: z.string().optional(),
+    vatNumber: z.string().optional(),
+  })
+  .superRefine(roleFieldsRefine);
+
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, { message: "Current password is required" }),
+    newPassword: z.string().min(8, { message: "New password must be at least 8 characters" }),
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "New password must be different from the current password",
+    path: ["newPassword"],
+  });

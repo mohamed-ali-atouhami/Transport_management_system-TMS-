@@ -3,6 +3,12 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { getActorForAction } from "@/lib/rbac";
+import {
+  reportTripIssueInputSchema,
+  tripStatusUpdateInputSchema,
+} from "@/lib/FormValidationSchema";
+import { issueReportThrottleMessage } from "@/lib/action-throttle";
+import { parseActionInput } from "@/lib/parse-action-input";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
 import { revalidatePath } from "next/cache";
@@ -12,6 +18,12 @@ import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
  * Update trip status (driver can only update their own trips)
  */
 export async function driverUpdateTripStatus(tripId: string, status: TripStatus) {
+  const parsed = parseActionInput(tripStatusUpdateInputSchema, { tripId, status });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ tripId, status } = parsed.data);
+
   try {
     const authResult = await getActorForAction();
     if (!authResult.ok) {
@@ -272,6 +284,17 @@ export async function reportTripIssue(
   description: string,
   severity: PriorityLevel
 ) {
+  const parsed = parseActionInput(reportTripIssueInputSchema, {
+    tripId,
+    issueType,
+    description,
+    severity,
+  });
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
+  }
+  ({ tripId, issueType, description, severity } = parsed.data);
+
   try {
     const authResult = await getActorForAction();
     if (!authResult.ok) {
@@ -330,6 +353,11 @@ export async function reportTripIssue(
         success: false,
         error: "Issues can only be reported while the trip is planned or ongoing",
       };
+    }
+
+    const throttleMsg = await issueReportThrottleMessage(driverProfile.id);
+    if (throttleMsg) {
+      return { success: false, error: throttleMsg };
     }
 
     // Create issue record

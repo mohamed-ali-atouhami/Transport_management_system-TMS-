@@ -17,8 +17,8 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR3** | `mustChangePassword` enforcement | Merged on `tms_v2` (`135f549`) |
 | **PR4** | Application deletion guards | Merged on `tms_v2` (`61e86e8`) |
 | **PR5** | Idempotent provisioning + webhook + reconcile script | Merged on `tms_v2` (#16, docs #17) |
-| **PR6** | `safeAction` + sanitized errors | In progress (`v2/m1-safe-action`) |
-| PR7 | Server-side Zod + throttles | Pending |
+| **PR6** | `safeAction` + sanitized errors | Merged on `tms_v2` (#18) |
+| **PR7** | Server-side Zod + throttles | In progress (`v2/m1-server-validation`) |
 | PR8 | Cloudinary hardening | Pending |
 | (after PR4) | Delete-rule DB migration on `tms_v2` only | Pending |
 
@@ -78,6 +78,15 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] Workflow `console.log` lines removed from `trip-management.ts`
 - [x] Tests in `test/Units/safe-action.test.ts`; invite auth test updated
 
+## PR7 acceptance
+
+- [x] `parse-action-input.ts` + extended `FormValidationSchema` (ids, status updates, filters, invite/assign, change password)
+- [x] All nine action modules parse inputs with Zod before business logic
+- [x] `change-password` uses `changePasswordInputSchema`
+- [x] Notification/issue/expense list queries reject `limit` above 100
+- [x] `requestShipment` + `reportTripIssue` per-user throttles (`action-throttle.ts`)
+- [x] Tests: `parse-action-input.test.ts`, `action-throttle.test.ts`
+
 ## Status
 
-**PR5** merged on `tms_v2`. **PR6** on `v2/m1-safe-action`. Next: **PR7** server-side Zod.
+**PR6** merged on `tms_v2`. **PR7** on `v2/m1-server-validation`. Next: **PR8** Cloudinary.

@@ -3,7 +3,14 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
-import { ExpenseSchema } from "@/lib/FormValidationSchema";
+import {
+  entityIdSchema,
+  expenseSchema,
+  expensesListQuerySchema,
+  updateExpenseInputSchema,
+  type ExpenseSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { auth } from "@clerk/nextjs/server";
 import { oneOf, sortDirection } from "@/lib/list-query";
 import { revalidateTransportData } from "@/lib/trip-rules";
@@ -18,10 +25,11 @@ type CurrentState = {
 // ==================== Create Expense ====================
 
 export async function createExpense(currentState: CurrentState, formData: ExpenseSchema) {
-  if (!formData || !formData.type || !formData.amount || !formData.date) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Missing required fields' };
+  const parsed = parseActionInput(expenseSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -92,10 +100,11 @@ export async function createExpense(currentState: CurrentState, formData: Expens
 // ==================== Update Expense ====================
 
 export async function updateExpense(currentState: CurrentState, formData: ExpenseSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'Expense ID is required' };
+  const parsed = parseActionInput(updateExpenseInputSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -160,11 +169,11 @@ export async function updateExpense(currentState: CurrentState, formData: Expens
 // ==================== Delete Expense ====================
 
 export async function deleteExpense(formData: FormData) {
-  const id = formData.get("id") as string;
-
-  if (!id) {
-    return { success: false, error: "No expense was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -183,16 +192,7 @@ export async function deleteExpense(formData: FormData) {
 
 // ==================== Get Expenses ====================
 
-export async function getExpenses({
-  search = "",
-  page = 1,
-  limit = 10,
-  sort = "date",
-  order = "desc",
-  tripId,
-  vehicleId,
-  type,
-}: {
+type ExpensesListQuery = {
   search?: string;
   page?: number;
   limit?: number;
@@ -201,7 +201,20 @@ export async function getExpenses({
   tripId?: string;
   vehicleId?: string;
   type?: string;
-} = {}) {
+};
+
+export async function getExpenses(query: ExpensesListQuery = {}) {
+  const parsed = parseActionInput(expensesListQuerySchema, query ?? {});
+  if (!parsed.ok) {
+    return {
+      expenses: [],
+      count: 0,
+      totalPages: 0,
+      error: parsed.error,
+    };
+  }
+  const { search, page, limit, sort, order, tripId, vehicleId, type } = parsed.data;
+
   try {
     await requireRole("admin");
 
@@ -293,6 +306,12 @@ export async function getExpenses({
 // ==================== Get Expense ====================
 
 export async function getExpense(id: string) {
+  const idParsed = parseActionInput(entityIdSchema, id);
+  if (!idParsed.ok) {
+    return null;
+  }
+  id = idParsed.data;
+
   try {
     await requireRole("admin");
 

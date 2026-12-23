@@ -3,7 +3,14 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { getActor, requireRole } from "@/lib/rbac";
-import { UserSchema } from "@/lib/FormValidationSchema";
+import {
+  assignUserRoleInputSchema,
+  entityIdSchema,
+  inviteUserInputSchema,
+  userSchema,
+  type UserSchema,
+} from "@/lib/FormValidationSchema";
+import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
 import { generateOneTimePassword } from "@/lib/temporary-password";
 import {
@@ -11,7 +18,7 @@ import {
   provisionInputFromClerkApiUser,
   upsertProvisionedUser,
 } from "@/lib/services/user-provisioning";
-import { clientErrorMessage, DomainError } from "@/lib/safe-action";
+import { clientErrorMessage } from "@/lib/safe-action";
 
 async function deleteClerkAccountOrReport(
   deleteUser: (userId: string) => Promise<unknown>,
@@ -74,10 +81,11 @@ async function getRoleChangeBlockReason(
 // ==================== Update User ====================
 
 export async function updateUser(currentState: CurrentState, formData: UserSchema) {
-  if (!formData || !formData.id) {
-    console.error('Invalid form data received:', formData);
-    return { success: false, error: 'User ID is required' };
+  const parsed = parseActionInput(userSchema, formData);
+  if (!parsed.ok) {
+    return { success: false, error: parsed.error };
   }
+  formData = parsed.data;
 
   try {
     await requireRole("admin");
@@ -269,11 +277,11 @@ export async function updateUser(currentState: CurrentState, formData: UserSchem
 // ==================== Delete User ====================
 
 export async function deleteUser(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No user was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -346,11 +354,11 @@ export async function deleteUser(formData: FormData) {
 // ==================== Deactivate User ====================
 
 export async function deactivateUser(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No user was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -381,11 +389,11 @@ export async function deactivateUser(formData: FormData) {
 // ==================== Activate User ====================
 
 export async function activateUser(formData: FormData) {
-  const id = formData.get("id") as string;
-  
-  if (!id) {
-    return { success: false, error: "No user was selected" };
+  const idParsed = parseFormDataId(formData);
+  if (!idParsed.ok) {
+    return { success: false, error: idParsed.error };
   }
+  const id = idParsed.data.id;
 
   try {
     await requireRole("admin");
@@ -441,13 +449,14 @@ export type InviteUserResult = {
 };
 
 export async function inviteUser(input: InviteUserInput): Promise<InviteUserResult> {
+  const parsed = parseActionInput(inviteUserInputSchema, input);
+  if (!parsed.ok) {
+    return { success: false, message: parsed.error };
+  }
+  input = parsed.data;
+
   try {
     await requireRole("admin");
-
-    // Validate username is provided
-    if (!input.username || input.username.trim().length === 0) {
-      throw new DomainError("Username is required");
-    }
 
     if (input.role === "DRIVER" && !input.licenseNumber?.trim()) {
       return { success: false, message: "A license number is required for a driver." };
@@ -563,6 +572,12 @@ export type AdminResetPasswordResult = {
 };
 
 export async function adminResetUserPassword(targetUserId: string): Promise<AdminResetPasswordResult> {
+  const idParsed = parseActionInput(entityIdSchema, targetUserId);
+  if (!idParsed.ok) {
+    return { success: false, message: idParsed.error };
+  }
+  targetUserId = idParsed.data;
+
   try {
     const actor = await getActor();
     if (actor.role !== "admin") {
@@ -634,6 +649,12 @@ type AssignUserRoleInput = {
 };
 
 export async function assignUserRole(input: AssignUserRoleInput) {
+  const parsed = parseActionInput(assignUserRoleInputSchema, input);
+  if (!parsed.ok) {
+    return { success: false, message: parsed.error };
+  }
+  input = parsed.data;
+
   try {
     await requireRole("admin");
 
