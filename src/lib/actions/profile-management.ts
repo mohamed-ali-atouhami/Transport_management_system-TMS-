@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
 
 // ==================== Types ====================
@@ -92,11 +93,10 @@ export async function updateDriverProfile(currentState: CurrentState, formData: 
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating driver profile:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update driver profile",
+      error: clientErrorMessage(error, "Failed to update driver profile", "updatedriverprofile"),
     };
   }
 }
@@ -141,11 +141,10 @@ export async function updateDriverStatus(driverId: string, status: "ACTIVE" | "I
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating driver status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update driver status",
+      error: clientErrorMessage(error, "Failed to update driver status", "updatedriverstatus"),
     };
   }
 }
@@ -186,11 +185,10 @@ export async function updateClientProfile(currentState: CurrentState, formData: 
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating client profile:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update client profile",
+      error: clientErrorMessage(error, "Failed to update client profile", "updateclientprofile"),
     };
   }
 }

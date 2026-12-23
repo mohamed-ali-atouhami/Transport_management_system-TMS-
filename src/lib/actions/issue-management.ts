@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { auth } from "@clerk/nextjs/server";
 import { requireRole } from "@/lib/rbac";
 import type { IssueStatus } from "@prisma/client";
@@ -91,11 +92,10 @@ export async function getAllIssues(filters?: {
       success: true,
       data: issues,
     };
-  } catch (error: any) {
-    console.error("Error fetching issues:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to fetch issues",
+      error: clientErrorMessage(error, "Failed to fetch issues", "getIssues"),
       data: [],
     };
   }
@@ -161,11 +161,10 @@ export async function updateIssueStatus(issueId: string, status: IssueStatus, re
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating issue status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update issue status",
+      error: clientErrorMessage(error, "Failed to update issue status", "updateissuestatus"),
     };
   }
 }
@@ -235,11 +234,10 @@ export async function getIssueById(issueId: string) {
       success: true,
       data: issue,
     };
-  } catch (error: any) {
-    console.error("Error fetching issue:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to fetch issue",
+      error: clientErrorMessage(error, "Failed to fetch issue", "fetchissue"),
     };
   }
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { clientErrorMessage } from "@/lib/safe-action";
 import { requireRole } from "@/lib/rbac";
 import { ShipmentSchema, ClientShipmentRequestSchema } from "@/lib/FormValidationSchema";
 import { auth } from "@clerk/nextjs/server";
@@ -131,11 +132,10 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error creating shipment:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to create shipment",
+      error: clientErrorMessage(error, "Failed to create shipment", "createshipment"),
     };
   }
 }
@@ -316,11 +316,10 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error updating shipment:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update shipment",
+      error: clientErrorMessage(error, "Failed to update shipment", "updateshipment"),
     };
   }
 }
@@ -361,9 +360,8 @@ export async function deleteShipment(formData: FormData) {
     revalidateTransportData();
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting shipment:", error);
-    return { success: false, error: error.message || "Failed to delete shipment" };
+  } catch (error: unknown) {
+    return { success: false, error: clientErrorMessage(error, "Failed to delete shipment", "deleteshipment") };
   }
 }
 
@@ -466,11 +464,10 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
     return {
       success: true,
     };
-  } catch (error: any) {
-    console.error("Error updating shipment status:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to update shipment status",
+      error: clientErrorMessage(error, "Failed to update shipment status", "updateshipmentstatus"),
     };
   }
 }
@@ -589,11 +586,10 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error creating shipment request:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to create shipment request",
+      error: clientErrorMessage(error, "Failed to create shipment request", "createshipmentrequest"),
     };
   }
 }
@@ -695,11 +691,10 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
       success: true,
       error: false,
     };
-  } catch (error: any) {
-    console.error("Error assigning shipment to trip:", error);
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Failed to assign shipment to trip",
+      error: clientErrorMessage(error, "Failed to assign shipment to trip", "assignshipmenttotrip"),
     };
   }
 }

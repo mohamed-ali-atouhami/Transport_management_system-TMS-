@@ -561,7 +561,7 @@ describe("user roles", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.message).toContain("admin");
+    expect(result.message).toMatch(/permission|not allowed/i);
     expect(createUser).not.toHaveBeenCalled();
   });
 });

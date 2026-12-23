@@ -203,7 +203,7 @@ export async function requireRole(requiredRole: UserRole): Promise<UserRole> {
   if (actor.role !== requiredRole) {
     throw new AuthError(
       "FORBIDDEN",
-      `Unauthorized: Requires ${requiredRole} role, but user has ${actor.role}`,
+      "You do not have permission to perform this action",
     );
   }
   return actor.role;
@@ -217,7 +217,7 @@ export async function requireAnyRole(requiredRoles: UserRole[]): Promise<UserRol
   if (!requiredRoles.includes(actor.role)) {
     throw new AuthError(
       "FORBIDDEN",
-      `Unauthorized: Requires one of [${requiredRoles.join(", ")}], but user has ${actor.role}`,
+      "You do not have permission to perform this action",
     );
   }
   return actor.role;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getActorForAction } from "@/lib/rbac";
 import { generateUploadSignature } from "@/lib/cloudinary";
+import { clientErrorMessage } from "@/lib/safe-action";
 
 /**
  * GET /api/upload/signature
@@ -42,11 +43,16 @@ export async function GET(request: NextRequest) {
       timestamp,
       folder: requestedFolder,
     });
-  } catch (error: any) {
-    console.error("Error generating upload signature:", error);
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: error.message || "Failed to generate upload signature" },
-      { status: 500 }
+      {
+        error: clientErrorMessage(
+          error,
+          "Failed to generate upload signature",
+          "uploadSignature",
+        ),
+      },
+      { status: 500 },
     );
   }
 }
