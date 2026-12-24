@@ -46,24 +46,8 @@ export default async function DriverPage() {
   today.setHours(0, 0, 0, 0);
 
   // Fetch driver's trips with related data
-  const [
-    allTrips,
-    upcomingTrips,
-    currentTrip,
-    totalTrips,
-    activeTrips,
-    completedTrips,
-    tripsThisMonth,
-  ] = await Promise.all([
-    // All trips for stats
-    prisma.trip.findMany({
-      where: { driverId: driverProfile.id },
-      select: {
-        id: true,
-        status: true,
-        dateStart: true,
-      },
-    }),
+  const [upcomingTrips, currentTrip, totalTrips, activeTrips, completedTrips, tripsThisMonth] =
+    await Promise.all([
     // Upcoming trips (PLANNED, ordered by date)
     prisma.trip.findMany({
       where: {

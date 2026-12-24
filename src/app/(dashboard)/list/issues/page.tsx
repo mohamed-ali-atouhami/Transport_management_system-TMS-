@@ -174,7 +174,7 @@ export default async function IssuesPage({ searchParams }: Props) {
   }
 
   // Fetch issues and counts
-  const [issuesData, count, openCount, inProgressCount, resolvedCount, closedCount] = await Promise.all([
+  const [issuesData, count, openCount, inProgressCount, resolvedCount] = await Promise.all([
     prisma.issue.findMany({
       where: query,
       include: {
@@ -210,7 +210,6 @@ export default async function IssuesPage({ searchParams }: Props) {
     prisma.issue.count({ where: { ...query, status: "OPEN" } }),
     prisma.issue.count({ where: { ...query, status: "IN_PROGRESS" } }),
     prisma.issue.count({ where: { ...query, status: "RESOLVED" } }),
-    prisma.issue.count({ where: { ...query, status: "CLOSED" } }),
   ]);
 
   redirectIfPagePastEnd("/list/issues", params, pageNumber, count, ITEMS_PER_PAGE);

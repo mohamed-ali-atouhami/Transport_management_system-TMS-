@@ -20,6 +20,7 @@ export type Vehicle = {
   lastServiceDate: Date | null;
   capacityWeight: number | null;
   capacityVolume: number | null;
+  image: string | null;
   createdAt: Date;
 };
 
@@ -45,6 +46,7 @@ export function VehicleActions({ vehicle }: VehicleActionsProps) {
     lastServiceDate: vehicle.lastServiceDate,
     capacityWeight: vehicle.capacityWeight,
     capacityVolume: vehicle.capacityVolume,
+    image: vehicle.image,
   };
 
   return (

@@ -38,6 +38,8 @@ import {
   updateUser,
 } from "@/lib/actions/user-management";
 import { deleteTrip } from "@/lib/actions/trip-management";
+import { updateVehicle } from "@/lib/actions/vehicle-management";
+import { availableVehicleWhere } from "@/lib/vehicle-availability";
 
 const state = { success: false, error: false as const };
 
@@ -604,5 +606,126 @@ describe("user roles", () => {
     expect(result.success).toBe(false);
     expect(result.message).toMatch(/permission|not allowed/i);
     expect(createUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("M1b quick fixes", () => {
+  it("B1: editing a vehicle without changing image does not clear the stored URL", async () => {
+    const id = stamp();
+    const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim() || "demo";
+    const imageUrl = `https://res.cloudinary.com/${cloud}/image/upload/v1/transport-management/vehicles/van-${id}.jpg`;
+    let vehicleId = "";
+
+    try {
+      const vehicle = await prisma.vehicle.create({
+        data: {
+          plateNumber: `IMG-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "X",
+          status: "ACTIVE",
+          image: imageUrl,
+          mileage: 100,
+        },
+      });
+      vehicleId = vehicle.id;
+
+      const result = await updateVehicle(state, {
+        id: vehicleId,
+        plateNumber: vehicle.plateNumber,
+        type: vehicle.type,
+        brand: vehicle.brand,
+        model: "X2",
+        status: "ACTIVE",
+        image: imageUrl,
+        mileage: 100,
+      });
+
+      expect(result.success).toBe(true);
+      const updated = await prisma.vehicle.findUniqueOrThrow({ where: { id: vehicleId } });
+      expect(updated.image).toBe(imageUrl);
+      expect(updated.model).toBe("X2");
+    } finally {
+      if (vehicleId) {
+        await prisma.vehicle.deleteMany({ where: { id: vehicleId } });
+      }
+    }
+  });
+
+  it("B5: vehicles on an ongoing trip covering now are not counted as available", async () => {
+    const id = stamp();
+    const driverUserId = `test-avail-driver-${id}`;
+    let vehicleFreeId = "";
+    let vehicleBusyId = "";
+    let tripId = "";
+    const now = new Date();
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: driverUserId,
+          name: "Avail Driver",
+          username: `avail-${id}`,
+          password: "clerk_managed",
+          role: "DRIVER",
+        },
+      });
+      const driver = await prisma.driverProfile.create({
+        data: {
+          userId: driverUserId,
+          licenseNumber: `AV-${id}`,
+          status: "ACTIVE",
+        },
+      });
+      const free = await prisma.vehicle.create({
+        data: {
+          plateNumber: `FRE-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "Free",
+          status: "ACTIVE",
+        },
+      });
+      vehicleFreeId = free.id;
+      const busy = await prisma.vehicle.create({
+        data: {
+          plateNumber: `BSY-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "Busy",
+          status: "ACTIVE",
+        },
+      });
+      vehicleBusyId = busy.id;
+      const trip = await prisma.trip.create({
+        data: {
+          driverId: driver.id,
+          vehicleId: busy.id,
+          departure: "A",
+          destination: "B",
+          dateStart: new Date(now.getTime() - 60 * 60 * 1000),
+          dateEnd: null,
+          status: "ONGOING",
+        },
+      });
+      tripId = trip.id;
+
+      const available = await prisma.vehicle.count({ where: availableVehicleWhere(now) });
+      expect(available).toBeGreaterThanOrEqual(1);
+      const ids = (
+        await prisma.vehicle.findMany({
+          where: availableVehicleWhere(now),
+          select: { id: true },
+        })
+      ).map((v) => v.id);
+      expect(ids).toContain(vehicleFreeId);
+      expect(ids).not.toContain(vehicleBusyId);
+    } finally {
+      await cleanup({
+        users: [driverUserId],
+        vehicles: [vehicleFreeId, vehicleBusyId].filter(Boolean),
+        trips: tripId ? [tripId] : [],
+      });
+    }
   });
 });
