@@ -10,6 +10,7 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
+import { availableVehicleWhere } from "@/lib/vehicle-availability";
 import { Badge } from "@/components/ui/badge";
 import { VehicleActions } from "@/components/admin/tables/VehicleActions";
 import { TableRow, TableCell } from "@/components/ui/table";
@@ -100,12 +101,15 @@ export default async function VehiclesPage({ searchParams }: Props) {
     query.status = vehicleStatus;
   }
 
+  const now = new Date();
+
   // Fetch stats and vehicles
-  const [totalVehicles, activeVehicles, inMaintenanceVehicles, vehiclesData, count] =
+  const [totalVehicles, activeVehicles, inMaintenanceVehicles, availableNowCount, vehiclesData, count] =
     await Promise.all([
       prisma.vehicle.count(),
       prisma.vehicle.count({ where: { status: "ACTIVE" } }),
       prisma.vehicle.count({ where: { status: "IN_MAINTENANCE" } }),
+      prisma.vehicle.count({ where: availableVehicleWhere(now) }),
       prisma.vehicle.findMany({
         where: query,
         take: ITEMS_PER_PAGE,
@@ -127,8 +131,6 @@ export default async function VehiclesPage({ searchParams }: Props) {
     capacityWeight: vehicle.capacityWeight ? Number(vehicle.capacityWeight) : null,
     capacityVolume: vehicle.capacityVolume ? Number(vehicle.capacityVolume) : null,
   })) as Vehicle[];
-
-  const availableVehicles = activeVehicles;
 
   return (
     <div className="space-y-6">
@@ -158,7 +160,7 @@ export default async function VehiclesPage({ searchParams }: Props) {
         />
         <StatsCard
           title="Available Now"
-          value={availableVehicles.toString()}
+          value={availableNowCount.toString()}
           icon={Truck}
         />
       </div>

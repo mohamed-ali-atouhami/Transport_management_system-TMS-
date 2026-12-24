@@ -64,6 +64,7 @@ const config = {
           4: "hsl(var(--chart-4))",
           5: "hsl(var(--chart-5))",
         },
+        medaliSkyLight: "#e8f4fc",
       },
       keyframes: {
         "accordion-down": {

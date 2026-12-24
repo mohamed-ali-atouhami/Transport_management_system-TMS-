@@ -130,7 +130,12 @@ export async function updateVehicle(currentState: CurrentState, formData: Vehicl
     if (formData.brand !== undefined) updateData.brand = formData.brand;
     if (formData.model !== undefined) updateData.model = formData.model;
     if (formData.status !== undefined) updateData.status = formData.status;
-    if (formData.image !== undefined) updateData.image = formData.image || null;
+    if (formData.image !== undefined) {
+      const nextImage = formData.image || null;
+      if (nextImage !== existing.image) {
+        updateData.image = nextImage;
+      }
+    }
     if (formData.mileage !== undefined) updateData.mileage = formData.mileage;
     if (formData.purchaseDate !== undefined) {
       updateData.purchaseDate = formData.purchaseDate || null;

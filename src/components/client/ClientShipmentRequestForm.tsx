@@ -50,7 +50,9 @@ export default function ClientShipmentRequestForm({
 
   useEffect(() => {
     if (state?.success === true) {
-      toast.success("Shipment request submitted successfully! You will receive a tracking number once it's assigned to a trip.");
+      toast.success(
+        "Shipment request submitted successfully! Your tracking number is on the request details.",
+      );
       form.reset();
       if (setOpen) {
         setOpen(false);
@@ -235,7 +237,7 @@ export default function ClientShipmentRequestForm({
         <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
           <p className="text-sm text-blue-800">
             <strong>Note:</strong> Your shipment request will be reviewed by our team. 
-            You'll receive a tracking number and pricing information once it's assigned to a trip.
+            A tracking number is assigned as soon as your request is saved. Pricing may be updated when a trip is assigned.
           </p>
         </div>
 
