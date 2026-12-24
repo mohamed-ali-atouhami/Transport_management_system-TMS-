@@ -100,7 +100,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] `prisma/schema.prisma`: `Shipment.client` uses `onDelete: Restrict`
 - [x] Migration `20251224110000_shipment_client_restrict` (CASCADE → RESTRICT on `Shipment_clientId_fkey`)
 - [x] Integration test: direct `clientProfile.delete` with shipments fails with `P2003`
-- [ ] Operator: Neon `tms-v2` after merge (`MIGRATE_DEPLOY_ACK=tms-v2` + integration deploy script)
+- [x] Operator: Neon `tms-v2` after merge (`MIGRATE_DEPLOY_ACK=tms-v2` + `npm run prisma:migrate:deploy:integration`) — 2026-12-24: applied `20251224110000_shipment_client_restrict`; migrate status up to date
 - [ ] Production **main** stays CASCADE until approved **v2.0.1** cutover step
 
 ## Status
