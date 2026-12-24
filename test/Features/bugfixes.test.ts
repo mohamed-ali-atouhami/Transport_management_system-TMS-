@@ -330,6 +330,47 @@ describe("M1 PR4 deletion guards", () => {
     }
   });
 
+  it("database RESTRICT blocks deleting a client profile that still has shipments", async () => {
+    const id = stamp();
+    const clientUserId = `test-restrict-client-${id}`;
+
+    try {
+      await prisma.user.create({
+        data: {
+          id: clientUserId,
+          name: "Restrict Client",
+          username: `restrict-client-${id}`,
+          password: "clerk_managed",
+          role: "CLIENT",
+        },
+      });
+      const client = await prisma.clientProfile.create({
+        data: {
+          userId: clientUserId,
+          companyName: `Restrict Co ${id}`,
+          address: "1 Test Rd",
+        },
+      });
+      await prisma.shipment.create({
+        data: {
+          clientId: client.id,
+          trackingNumber: `RESTRICT-${id}`,
+          description: "FK guard",
+          price: 1,
+          pickupAddress: "A",
+          deliveryAddress: "B",
+          status: "PENDING",
+        },
+      });
+
+      await expect(prisma.clientProfile.delete({ where: { id: client.id } })).rejects.toMatchObject({
+        code: "P2003",
+      });
+    } finally {
+      await cleanup({ users: [clientUserId] });
+    }
+  });
+
   it("refuses to delete a trip that has reported issues", async () => {
     const id = stamp();
     const driver = await prisma.driverProfile.findUniqueOrThrow({
