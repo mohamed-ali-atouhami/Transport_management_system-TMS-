@@ -19,8 +19,8 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR5** | Idempotent provisioning + webhook + reconcile script | Merged on `tms_v2` (#16, docs #17) |
 | **PR6** | `safeAction` + sanitized errors | Merged on `tms_v2` (#18) |
 | **PR7** | Server-side Zod + throttles | Merged on `tms_v2` (#19) |
-| **PR8** | Cloudinary hardening | In progress (`v2/m1-cloudinary`) |
-| (after PR4) | Delete-rule DB migration on `tms_v2` only | Pending |
+| **PR8** | Cloudinary hardening | Merged on `tms_v2` (#20) |
+| **Delete-rule** | `Shipment.client` ON DELETE RESTRICT migration | In progress (`v2/m1-shipment-client-restrict`) |
 
 ## PR1 acceptance
 
@@ -95,6 +95,14 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 - [x] User/vehicle `image` URLs validated against account Cloudinary host in `FormValidationSchema`
 - [x] Tests in `test/Units/cloudinary-upload.test.ts`
 
+## Delete-rule migration acceptance
+
+- [x] `prisma/schema.prisma`: `Shipment.client` uses `onDelete: Restrict`
+- [x] Migration `20251224110000_shipment_client_restrict` (CASCADE → RESTRICT on `Shipment_clientId_fkey`)
+- [x] Integration test: direct `clientProfile.delete` with shipments fails with `P2003`
+- [ ] Operator: Neon `tms-v2` after merge (`MIGRATE_DEPLOY_ACK=tms-v2` + integration deploy script)
+- [ ] Production **main** stays CASCADE until approved **v2.0.1** cutover step
+
 ## Status
 
-**PR7** merged on `tms_v2`. **PR8** on `v2/m1-cloudinary`. After merge: M1 complete (then delete-rule migration separate).
+**M1 PR1–PR8** merged on `tms_v2`. **Delete-rule** migration is its own PR (schema safety net; production **main** still CASCADE until approved cutover window).
