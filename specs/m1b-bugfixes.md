@@ -16,8 +16,8 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 | PR | Scope | Status |
 |----|--------|--------|
 | (a) | B1, B5, B6, cleanup (dead query, chart tokens, sign-in class) | Merged |
-| (b) | B2 client shipment notifications | Ready for PR (`v2/m1b-client-notifications`) |
-| (c) | B3 wizard suggestions refresh | Pending |
+| (b) | B2 client shipment notifications | Merged |
+| (c) | B3 wizard suggestions refresh | Ready for PR (`v2/m1b-wizard-suggestions`) |
 | (d) | B4 notifications paging | Pending |
 | (e) | Workflow rules (inactive driver, D20 capacity/transitions, tracking retry, etc.) | Pending |
 | (f) | D3/D4 policy (driver cancel, price/contact visibility) | Pending |
@@ -37,6 +37,12 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 - [x] Type `SHIPMENT`; link to shipment detail (or list if several)
 - [x] Tests: unit copy + integration B2; `npm test` green (77 passed)
 
+## PR (c) acceptance
+
+- [x] Driver/vehicle suggestions refetch when `dateStart` / `dateEnd` key changes
+- [x] Changing dates on step 1 clears prior driver/vehicle picks before step 2
+- [x] Unit test for `suggestionDateKey`; `npm test` green (79 passed)
+
 ## Status
 
-**M1b PR (a)** merged. **PR (b)** on branch `v2/m1b-client-notifications`.
+**M1b PR (a)–(b)** merged. **PR (c)** on branch `v2/m1b-wizard-suggestions`.
