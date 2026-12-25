@@ -15,8 +15,8 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 
 | PR | Scope | Status |
 |----|--------|--------|
-| (a) | B1, B5, B6, cleanup (dead query, chart tokens, sign-in class) | Ready for PR |
-| (b) | B2 client shipment notifications | Pending |
+| (a) | B1, B5, B6, cleanup (dead query, chart tokens, sign-in class) | Merged |
+| (b) | B2 client shipment notifications | Ready for PR (`v2/m1b-client-notifications`) |
 | (c) | B3 wizard suggestions refresh | Pending |
 | (d) | B4 notifications paging | Pending |
 | (e) | Workflow rules (inactive driver, D20 capacity/transitions, tracking retry, etc.) | Pending |
@@ -30,6 +30,13 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 - [x] Cleanup: remove unused `allTrips` query; drop unused `closedCount` fetch; `--chart-1..5`; sign-in background class defined
 - [x] Regression tests for B1 and B5; `npm test` green (73 passed)
 
+## PR (b) acceptance
+
+- [x] Shared helper `notifyClientsOnTripShipmentMove` (one notice per client, only their tracking numbers)
+- [x] `updateTripStatus` (admin) and `driverUpdateTripStatus` notify on in transit / delivered / trip cancel
+- [x] Type `SHIPMENT`; link to shipment detail (or list if several)
+- [x] Tests: unit copy + integration B2; `npm test` green (77 passed)
+
 ## Status
 
-**M1b** started 2026-12-24 on branch `v2/m1b-quick-fixes` (PR a).
+**M1b PR (a)** merged. **PR (b)** on branch `v2/m1b-client-notifications`.
