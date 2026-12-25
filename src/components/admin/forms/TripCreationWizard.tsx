@@ -24,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowRight, ArrowLeft, CheckCircle2, User, Truck, Route, Calendar, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { suggestionDateKey } from "@/lib/trip-wizard-suggestions";
 
 interface TripCreationWizardProps {
   setOpen: (open: boolean) => void;
@@ -120,14 +121,17 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
     tripId: "",
   });
 
-  // Load smart suggestions when moving to step 2 or 3
+  const suggestionKey = suggestionDateKey(formData.dateStart, formData.dateEnd);
+
+  // Refetch when entering driver/vehicle steps or when route dates change (B3).
   useEffect(() => {
-    if (currentStep === 2 && formData.dateStart && !drivers.length) {
+    if (currentStep === 2 && suggestionKey) {
       loadDriverSuggestions();
-    } else if (currentStep === 3 && formData.dateStart && !vehicles.length) {
+    } else if (currentStep === 3 && suggestionKey) {
       loadVehicleSuggestions();
     }
-  }, [currentStep, formData.dateStart]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loaders read latest formData; key + step drive refetch
+  }, [currentStep, suggestionKey]);
 
   // Handle form submission success
   useEffect(() => {
@@ -192,13 +196,27 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
         form.setError("dateEnd", { message: "End date must be after the start date" });
         return;
       }
-      setFormData({
-        ...formData,
+      const nextDates = {
         departure: values.departure as string,
         destination: values.destination as string,
         dateStart: values.dateStart as Date,
         dateEnd: (values.dateEnd as Date | null) || null,
+      };
+      const nextKey = suggestionDateKey(nextDates.dateStart, nextDates.dateEnd);
+      const datesChanged = nextKey !== suggestionKey;
+
+      setFormData({
+        ...formData,
+        ...nextDates,
       });
+
+      if (datesChanged) {
+        setDrivers([]);
+        setVehicles([]);
+        form.setValue("driverId", "");
+        form.setValue("vehicleId", "");
+      }
+
       setCurrentStep(2);
     } else if (currentStep === 2) {
       // Validate step 2
