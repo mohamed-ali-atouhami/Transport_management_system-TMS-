@@ -11,6 +11,10 @@ import {
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { createNotification } from "@/lib/create-notification";
+import {
+  notifyClientsOnTripShipmentMove,
+  type ClientShipmentMoveKind,
+} from "@/lib/trip-client-notifications";
 import { activeTripOverlapWhere, revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 import { clientErrorMessage } from "@/lib/safe-action";
 
@@ -376,6 +380,9 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
       };
     }
 
+    let clientShipmentIds: string[] = [];
+    let clientShipmentMove: ClientShipmentMoveKind | null = null;
+
     // Use transaction to update trip and shipments atomically
     await prisma.$transaction(async (tx) => {
       const updateData: any = { status };
@@ -433,6 +440,8 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           }
 
           updatedShipmentsCount = assignedShipments.length;
+          clientShipmentIds = assignedShipments.map((s) => s.id);
+          clientShipmentMove = "IN_TRANSIT";
         }
       } else if (status === "COMPLETED" && trip.status === "ONGOING") {
         // Deliver cargo that is moving, and cargo assigned after the trip already started.
@@ -461,6 +470,8 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           }
 
           updatedShipmentsCount = deliverableShipments.length;
+          clientShipmentIds = deliverableShipments.map((s) => s.id);
+          clientShipmentMove = "DELIVERED";
         }
       } else if (status === "CANCELLED") {
         // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
@@ -480,6 +491,8 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           });
 
           updatedShipmentsCount = cancellableShipments.length;
+          clientShipmentIds = cancellableShipments.map((s) => s.id);
+          clientShipmentMove = "CANCELLED";
         }
 
         await syncTripTotalCost(tripId, tx);
@@ -523,6 +536,18 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
           message: `Trip ${updatedTrip.departure} → ${updatedTrip.destination} is now ${status}`,
           type: "TRIP_UPDATE",
           link: `/list/trips/${tripId}`,
+        });
+      }
+
+      if (clientShipmentMove && clientShipmentIds.length > 0) {
+        await notifyClientsOnTripShipmentMove({
+          tripId,
+          shipmentIds: clientShipmentIds,
+          kind: clientShipmentMove,
+          route: {
+            departure: updatedTrip.departure,
+            destination: updatedTrip.destination,
+          },
         });
       }
     }

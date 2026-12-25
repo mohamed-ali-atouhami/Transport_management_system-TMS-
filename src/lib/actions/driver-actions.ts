@@ -11,6 +11,10 @@ import { issueReportThrottleMessage } from "@/lib/action-throttle";
 import { parseActionInput } from "@/lib/parse-action-input";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
+import {
+  notifyClientsOnTripShipmentMove,
+  type ClientShipmentMoveKind,
+} from "@/lib/trip-client-notifications";
 import { revalidatePath } from "next/cache";
 import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 
@@ -100,6 +104,9 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
       };
     }
 
+    let clientShipmentIds: string[] = [];
+    let clientShipmentMove: ClientShipmentMoveKind | null = null;
+
     // Use transaction to update trip and shipments atomically
     await prisma.$transaction(async (tx) => {
       const updateData: any = { status };
@@ -155,6 +162,8 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           }
 
           updatedShipmentsCount = assignedShipments.length;
+          clientShipmentIds = assignedShipments.map((s) => s.id);
+          clientShipmentMove = "IN_TRANSIT";
         }
       } else if (status === "COMPLETED" && trip.status === "ONGOING") {
         const deliverableShipments = trip.shipments.filter(
@@ -182,6 +191,8 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           }
 
           updatedShipmentsCount = deliverableShipments.length;
+          clientShipmentIds = deliverableShipments.map((s) => s.id);
+          clientShipmentMove = "DELIVERED";
         }
       } else if (status === "CANCELLED") {
         // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
@@ -201,6 +212,8 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           });
 
           updatedShipmentsCount = cancellableShipments.length;
+          clientShipmentIds = cancellableShipments.map((s) => s.id);
+          clientShipmentMove = "CANCELLED";
         }
 
         await syncTripTotalCost(tripId, tx);
@@ -258,6 +271,18 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           message: `Driver ${updatedTrip.driver.user.name} updated trip ${updatedTrip.departure} → ${updatedTrip.destination} to ${status}`,
           type: "TRIP_UPDATE",
           link: `/list/trips/${tripId}`,
+        });
+      }
+
+      if (clientShipmentMove && clientShipmentIds.length > 0) {
+        await notifyClientsOnTripShipmentMove({
+          tripId,
+          shipmentIds: clientShipmentIds,
+          kind: clientShipmentMove,
+          route: {
+            departure: updatedTrip.departure,
+            destination: updatedTrip.destination,
+          },
         });
       }
     }

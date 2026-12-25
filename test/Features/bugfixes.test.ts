@@ -31,6 +31,7 @@ import { prisma } from "@/lib/prisma";
 import { TEST_CLERK_IDS, ensureTestIdentityUsers } from "../helpers/fixtures";
 import { assignShipmentToTrip, updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { createTrip, getSmartDriverSuggestions, updateTripStatus } from "@/lib/actions/trip-management";
+import { driverUpdateTripStatus } from "@/lib/actions/driver-actions";
 import {
   adminResetUserPassword,
   deleteUser,
@@ -726,6 +727,85 @@ describe("M1b quick fixes", () => {
         vehicles: [vehicleFreeId, vehicleBusyId].filter(Boolean),
         trips: tripId ? [tripId] : [],
       });
+    }
+  });
+
+  it("B2: client receives SHIPMENT notification when driver starts a planned trip", async () => {
+    const id = stamp();
+    let vehicleId = "";
+    let tripId = "";
+    const tracking = `TRK-B2-${id}`;
+
+    const driverProfile = await prisma.driverProfile.findFirstOrThrow({
+      where: { userId: TEST_CLERK_IDS.driver },
+    });
+    const clientProfile = await prisma.clientProfile.findFirstOrThrow({
+      where: { userId: TEST_CLERK_IDS.client },
+    });
+
+    try {
+      const vehicle = await prisma.vehicle.create({
+        data: {
+          plateNumber: `B2-${id}`.slice(0, 20),
+          type: "Van",
+          brand: "Test",
+          model: "B2",
+          status: "ACTIVE",
+        },
+      });
+      vehicleId = vehicle.id;
+      const trip = await prisma.trip.create({
+        data: {
+          driverId: driverProfile.id,
+          vehicleId: vehicle.id,
+          departure: "Origin B2",
+          destination: "Dest B2",
+          dateStart: new Date("2026-09-01T10:00:00.000Z"),
+          dateEnd: null,
+          status: "PLANNED",
+          totalCost: 0,
+        },
+      });
+      tripId = trip.id;
+      const shipment = await prisma.shipment.create({
+        data: {
+          clientId: clientProfile.id,
+          tripId: trip.id,
+          trackingNumber: tracking,
+          description: "Notify test",
+          price: 10,
+          pickupAddress: "P",
+          deliveryAddress: "D",
+          status: "ASSIGNED",
+        },
+      });
+
+      await prisma.notification.deleteMany({ where: { userId: TEST_CLERK_IDS.client } });
+
+      auth.mockResolvedValue({
+        userId: TEST_CLERK_IDS.driver,
+        sessionClaims: { metadata: { role: "driver" } },
+      });
+
+      const result = await driverUpdateTripStatus(trip.id, "ONGOING");
+      expect(result.success).toBe(true);
+
+      const note = await prisma.notification.findFirst({
+        where: { userId: TEST_CLERK_IDS.client, type: "SHIPMENT" },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(note).toBeTruthy();
+      expect(note?.message).toContain(tracking);
+      expect(note?.message).toMatch(/in transit/i);
+
+      auth.mockResolvedValue({
+        userId: TEST_CLERK_IDS.admin,
+        sessionClaims: { metadata: { role: "admin" } },
+      });
+
+      await prisma.shipment.deleteMany({ where: { id: shipment.id } });
+    } finally {
+      await cleanup({ vehicles: vehicleId ? [vehicleId] : [], trips: tripId ? [tripId] : [] });
     }
   });
 });
