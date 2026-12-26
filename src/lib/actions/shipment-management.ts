@@ -22,6 +22,8 @@ import {
   resolveShipmentStatus,
   statusForNewShipment,
 } from "@/lib/shipment-status";
+import { capacityExceededMessage } from "@/lib/shipment-capacity";
+import { allocateUniqueTrackingNumber } from "@/lib/tracking-number";
 
 // ==================== Types ====================
 
@@ -185,6 +187,17 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
       return {
         success: false,
         error: "Shipment not found",
+      };
+    }
+
+    if (
+      processedFormData.clientId &&
+      processedFormData.clientId !== existingShipment.clientId &&
+      existingShipment.status !== "PENDING"
+    ) {
+      return {
+        success: false,
+        error: "The client can only be changed while the shipment is still pending.",
       };
     }
 
@@ -487,15 +500,6 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
  * Generate a unique tracking number
  * Format: TRK-YYYYMMDD-XXXX (e.g., TRK-20250115-0001)
  */
-function generateTrackingNumber(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const random = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
-  return `TRK-${year}${month}${day}-${random}`;
-}
-
 export async function requestShipment(currentState: CurrentState, formData: ClientShipmentRequestSchema) {
   const parsed = parseActionInput(clientShipmentRequestSchema, formData);
   if (!parsed.ok) {
@@ -533,19 +537,12 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
       return { success: false, error: throttleMsg };
     }
 
-    // Generate unique tracking number
-    let trackingNumber = generateTrackingNumber();
-    let attempts = 0;
-    while (attempts < 10) {
-      const existing = await prisma.shipment.findUnique({
-        where: { trackingNumber },
-      });
-      if (!existing) break;
-      trackingNumber = generateTrackingNumber();
-      attempts++;
-    }
+    const trackingNumber = await allocateUniqueTrackingNumber(async (candidate) => {
+      const existing = await prisma.shipment.findUnique({ where: { trackingNumber: candidate } });
+      return existing != null;
+    });
 
-    if (attempts >= 10) {
+    if (!trackingNumber) {
       return {
         success: false,
         error: "Failed to generate unique tracking number. Please try again.",
@@ -645,7 +642,12 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
     const trip = await prisma.trip.findUnique({
       where: { id: tripId },
       include: {
-        shipments: true,
+        shipments: {
+          select: { weight: true, volume: true },
+        },
+        vehicle: {
+          select: { capacityWeight: true, capacityVolume: true },
+        },
       },
     });
 
@@ -654,6 +656,23 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
         success: false,
         error: "Trip not found",
       };
+    }
+
+    const toLoadLine = (line: { weight: typeof shipment.weight; volume: typeof shipment.volume }) => ({
+      weight: line.weight != null ? Number(line.weight) : null,
+      volume: line.volume != null ? Number(line.volume) : null,
+    });
+
+    const capacityError = capacityExceededMessage(
+      {
+        capacityWeight: trip.vehicle.capacityWeight ? Number(trip.vehicle.capacityWeight) : null,
+        capacityVolume: trip.vehicle.capacityVolume ? Number(trip.vehicle.capacityVolume) : null,
+      },
+      trip.shipments.map(toLoadLine),
+      toLoadLine(shipment),
+    );
+    if (capacityError) {
+      return { success: false, error: capacityError };
     }
 
     if (trip.status !== "PLANNED" && trip.status !== "ONGOING") {

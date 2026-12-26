@@ -93,10 +93,17 @@ export default function TripForm({
 
   const drivers = relatedData?.drivers || [];
   const vehicles = relatedData?.vehicles || [];
+  const fieldsLocked =
+    type === "edit" && (data?.status === "COMPLETED" || data?.status === "CANCELLED");
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {fieldsLocked && (
+          <p className="text-sm text-muted-foreground rounded-md border bg-muted/40 px-3 py-2">
+            This trip is finished. Only notes can be edited.
+          </p>
+        )}
         {data && (
           <FormField
             control={form.control}
@@ -118,7 +125,7 @@ export default function TripForm({
             render={({ field }: { field: any }) => (
               <FormItem>
                 <FormLabel>Driver *</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || ""}>
+                <Select onValueChange={field.onChange} value={field.value || ""} disabled={fieldsLocked}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select driver" />
@@ -143,7 +150,7 @@ export default function TripForm({
             render={({ field }: { field: any }) => (
               <FormItem>
                 <FormLabel>Vehicle *</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || ""}>
+                <Select onValueChange={field.onChange} value={field.value || ""} disabled={fieldsLocked}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select vehicle" />
@@ -171,7 +178,7 @@ export default function TripForm({
               <FormItem>
                 <FormLabel>Departure *</FormLabel>
                 <FormControl>
-                  <Input placeholder="Departure location" {...field} />
+                  <Input placeholder="Departure location" {...field} disabled={fieldsLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -185,7 +192,7 @@ export default function TripForm({
               <FormItem>
                 <FormLabel>Destination *</FormLabel>
                 <FormControl>
-                  <Input placeholder="Destination location" {...field} />
+                  <Input placeholder="Destination location" {...field} disabled={fieldsLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -203,6 +210,7 @@ export default function TripForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
+                    disabled={fieldsLocked}
                     value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
                       field.onChange(e.target.value ? new Date(e.target.value) : undefined);
@@ -223,6 +231,7 @@ export default function TripForm({
                 <FormControl>
                   <Input
                     type="datetime-local"
+                    disabled={fieldsLocked}
                     value={toDateTimeLocalValue(field.value)}
                     onChange={(e) => {
                       field.onChange(e.target.value ? new Date(e.target.value) : null);
@@ -246,6 +255,7 @@ export default function TripForm({
                   <Input
                     type="number"
                     placeholder="e.g., 120"
+                    disabled={fieldsLocked}
                     value={field.value ?? ""}
                     onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : null)}
                   />
@@ -266,6 +276,7 @@ export default function TripForm({
                     type="number"
                     step="0.01"
                     placeholder="e.g., 150.5"
+                    disabled={fieldsLocked}
                     value={field.value ?? ""}
                     onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
                   />

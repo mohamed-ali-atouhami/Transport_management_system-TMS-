@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, CheckCircle, XCircle, Clock, FileText } from "lucide-react";
 import { updateIssueStatus } from "@/lib/actions/issue-management";
+import { allowedIssueTransitions } from "@/lib/issue-rules";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -41,6 +42,8 @@ export function IssueActions({ issue }: IssueActionsProps) {
   const [resolution, setResolution] = useState("");
   const [targetStatus, setTargetStatus] = useState<"RESOLVED" | "CLOSED" | "IN_PROGRESS" | null>(null);
   const router = useRouter();
+  const allowed = new Set(allowedIssueTransitions(issue.status));
+
   const handleStatusChange = (status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED", needsResolution = false) => {
     if (needsResolution) {
       setTargetStatus(status as "RESOLVED" | "CLOSED");
@@ -89,31 +92,31 @@ export function IssueActions({ issue }: IssueActionsProps) {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {issue.status === "OPEN" && (
+          {allowed.has("IN_PROGRESS") && (
             <DropdownMenuItem onClick={() => handleStatusChange("IN_PROGRESS")}>
               <Clock className="mr-2 h-4 w-4" />
               Mark as In Progress
             </DropdownMenuItem>
           )}
-          {(issue.status === "OPEN" || issue.status === "IN_PROGRESS") && (
-            <>
-              <DropdownMenuItem onClick={() => handleStatusChange("RESOLVED", true)}>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Mark as Resolved
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleStatusChange("CLOSED", true)}>
-                <XCircle className="mr-2 h-4 w-4" />
-                Close Issue
-              </DropdownMenuItem>
-            </>
+          {allowed.has("RESOLVED") && (
+            <DropdownMenuItem onClick={() => handleStatusChange("RESOLVED", true)}>
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Mark as Resolved
+            </DropdownMenuItem>
           )}
-          {issue.status === "RESOLVED" && (
+          {allowed.has("CLOSED") && issue.status !== "RESOLVED" && (
+            <DropdownMenuItem onClick={() => handleStatusChange("CLOSED", true)}>
+              <XCircle className="mr-2 h-4 w-4" />
+              Close Issue
+            </DropdownMenuItem>
+          )}
+          {allowed.has("CLOSED") && issue.status === "RESOLVED" && (
             <DropdownMenuItem onClick={() => handleStatusChange("CLOSED")}>
               <XCircle className="mr-2 h-4 w-4" />
               Close Issue
             </DropdownMenuItem>
           )}
-          {issue.status === "CLOSED" && (
+          {allowed.has("OPEN") && (
             <DropdownMenuItem onClick={() => handleStatusChange("OPEN")}>
               <FileText className="mr-2 h-4 w-4" />
               Reopen Issue
