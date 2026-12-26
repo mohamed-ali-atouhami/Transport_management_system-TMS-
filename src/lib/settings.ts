@@ -1,5 +1,8 @@
 export const ITEMS_PER_PAGE = 5;
 
+/** Notifications page size (matches `notificationFiltersSchema` default). */
+export const NOTIFICATIONS_PER_PAGE = 20;
+
 type RouteAccessMap = {
   [key: string]: string[];
 };

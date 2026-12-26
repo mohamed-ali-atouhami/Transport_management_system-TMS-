@@ -212,7 +212,7 @@ export const paginationSchema = z.object({
 
 export const notificationFiltersSchema = paginationSchema.extend({
   status: z.enum(["UNREAD", "READ"]).optional(),
-  type: z.enum(["SYSTEM", "TRIP", "PAYMENT", "SHIPMENT", "GENERAL"]).optional(),
+  type: z.enum(["SYSTEM", "TRIP_UPDATE", "PAYMENT", "SHIPMENT", "GENERAL"]).optional(),
 });
 
 export const tripStatusUpdateInputSchema = z.object({

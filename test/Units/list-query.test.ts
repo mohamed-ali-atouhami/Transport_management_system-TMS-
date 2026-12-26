@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampedListPage, listPage, oneOf, sortDirection } from "@/lib/list-query";
+import { clampedListPage, hrefIfPagePastEnd, listPage, oneOf, sortDirection } from "@/lib/list-query";
 
 describe("list query params", () => {
   it("rejects page numbers that would make Prisma skip a negative or empty window", () => {
@@ -28,5 +28,11 @@ describe("list query params", () => {
     expect(clampedListPage(3, 6, 5)).toBe(2);
     expect(clampedListPage(2, 6, 5)).toBeNull();
     expect(clampedListPage(4, 0, 5)).toBeNull();
+  });
+
+  it("hrefIfPagePastEnd matches list redirect behavior for client routes", () => {
+    const q = new URLSearchParams("page=99");
+    expect(hrefIfPagePastEnd("/notifications", q, 99, 25, 20)).toBe("/notifications?page=2");
+    expect(hrefIfPagePastEnd("/notifications", q, 2, 25, 20)).toBeNull();
   });
 });

@@ -27,6 +27,30 @@ export function clampedListPage(page: number, count: number, pageSize: number): 
   return page > last ? last : null;
 }
 
+/**
+ * Client-side equivalent of {@link redirectIfPagePastEnd}: when `page` is past the last page,
+ * returns the URL to replace with (last valid page). Otherwise `null`.
+ */
+export function hrefIfPagePastEnd(
+  pathname: string,
+  currentQuery: URLSearchParams,
+  page: number,
+  count: number,
+  pageSize: number,
+): string | null {
+  const nextPage = clampedListPage(page, count, pageSize);
+  if (nextPage === null) return null;
+
+  const next = new URLSearchParams(currentQuery.toString());
+  if (nextPage > 1) {
+    next.set("page", String(nextPage));
+  } else {
+    next.delete("page");
+  }
+  const query = next.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 /** Send the browser to the last page that has rows, keeping the other filters. */
 export function redirectIfPagePastEnd(
   pathname: string,
