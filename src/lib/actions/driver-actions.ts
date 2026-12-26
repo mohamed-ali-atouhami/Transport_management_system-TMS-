@@ -16,7 +16,11 @@ import {
   type ClientShipmentMoveKind,
 } from "@/lib/trip-client-notifications";
 import { revalidatePath } from "next/cache";
-import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
+import { revalidateTransportData } from "@/lib/trip-rules";
+import {
+  DRIVER_CANNOT_CANCEL_TRIP_MESSAGE,
+  DRIVER_ALLOWED_TRIP_TRANSITIONS,
+} from "@/lib/driver-policy";
 
 /**
  * Update trip status (driver can only update their own trips)
@@ -89,15 +93,12 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
       };
     }
 
-    // Validate status transition
-    const validTransitions: Record<string, string[]> = {
-      PLANNED: ["ONGOING", "CANCELLED"],
-      ONGOING: ["COMPLETED", "CANCELLED"],
-      COMPLETED: [],
-      CANCELLED: [],
-    };
+    if (status === "CANCELLED") {
+      return { success: false, error: DRIVER_CANNOT_CANCEL_TRIP_MESSAGE };
+    }
 
-    if (!validTransitions[trip.status].includes(status)) {
+    const allowed = DRIVER_ALLOWED_TRIP_TRANSITIONS[trip.status];
+    if (!allowed.includes(status)) {
       return {
         success: false,
         error: `Cannot change status from ${trip.status} to ${status}`,
@@ -194,29 +195,6 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
           clientShipmentIds = deliverableShipments.map((s) => s.id);
           clientShipmentMove = "DELIVERED";
         }
-      } else if (status === "CANCELLED") {
-        // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
-        const cancellableShipments = trip.shipments.filter(
-          (s) => s.status !== "DELIVERED" && s.status !== "CANCELLED"
-        );
-
-        if (cancellableShipments.length > 0) {
-          await tx.shipment.updateMany({
-            where: {
-              id: { in: cancellableShipments.map((s) => s.id) },
-              status: { notIn: ["DELIVERED", "CANCELLED"] },
-            },
-            data: {
-              status: "CANCELLED",
-            },
-          });
-
-          updatedShipmentsCount = cancellableShipments.length;
-          clientShipmentIds = cancellableShipments.map((s) => s.id);
-          clientShipmentMove = "CANCELLED";
-        }
-
-        await syncTripTotalCost(tripId, tx);
       }
     });
 
@@ -245,9 +223,6 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
       } else if (status === "COMPLETED") {
         driverTitle = "Trip Completed";
         driverMessage = `You completed the trip from ${updatedTrip.departure} to ${updatedTrip.destination}`;
-      } else if (status === "CANCELLED") {
-        driverTitle = "Trip Cancelled";
-        driverMessage = `You cancelled the trip from ${updatedTrip.departure} to ${updatedTrip.destination}`;
       }
 
       await createNotification({

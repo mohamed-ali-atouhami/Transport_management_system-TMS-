@@ -1,5 +1,5 @@
 import { requirePageActor } from "@/lib/rbac";
-import { canSeeTripInternalDetails, canViewTrip } from "@/lib/policies";
+import { canSeeTripFinancials, canViewTrip } from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -104,6 +104,7 @@ export default async function TripDetailPage({ params }: Props) {
               user: {
                 select: {
                   name: true,
+                  phone: true,
                 },
               },
             },
@@ -139,7 +140,7 @@ export default async function TripDetailPage({ params }: Props) {
   const isAdmin = actor.role === "admin";
   const isDriver = actor.role === "driver";
   const isClient = actor.role === "client";
-  const showInternal = canSeeTripInternalDetails(actor);
+  const showFinancials = canSeeTripFinancials(actor);
   const visibleShipments = isClient
     ? trip.shipments.filter((shipment) => shipment.clientId === actor.clientProfileId)
     : trip.shipments;
@@ -479,6 +480,9 @@ export default async function TripDetailPage({ params }: Props) {
                           <p className="text-sm text-gray-600 mb-1">{shipment.description}</p>
                           <p className="text-xs text-gray-500">
                             Client: {shipment.client.user.name}
+                            {isDriver && shipment.client.user.phone
+                              ? ` · ${shipment.client.user.phone}`
+                              : ""}
                           </p>
                           <p className="text-xs text-gray-500">
                             {shipment.pickupAddress} → {shipment.deliveryAddress}
@@ -497,8 +501,8 @@ export default async function TripDetailPage({ params }: Props) {
             </CardContent>
           </Card>
 
-          {/* Expenses are internal. Clients only see their own cargo. */}
-          {!isClient && (
+          {/* Expenses are admin-only financials. */}
+          {showFinancials && (
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -576,7 +580,7 @@ export default async function TripDetailPage({ params }: Props) {
                 <p className="text-sm text-gray-600 mb-1">Status</p>
                 <Badge className={getStatusColor(trip.status)}>{trip.status}</Badge>
               </div>
-              {!isClient && (
+              {showFinancials && (
                 <>
                   <Separator />
                   <div>
@@ -590,7 +594,7 @@ export default async function TripDetailPage({ params }: Props) {
                 <p className="text-sm text-gray-600 mb-1">Shipments</p>
                 <p className="text-xl font-semibold">{visibleShipments.length} assigned</p>
               </div>
-              {!isClient && (
+              {showFinancials && (
                 <>
                   <Separator />
                   <div>

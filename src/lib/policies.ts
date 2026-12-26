@@ -61,11 +61,25 @@ export function canViewClientProfile(actor: Actor, clientProfileId: string): boo
   }
 }
 
-/** Positive allow-list for internal fields (expenses, driver PII, admin actions). */
+/** Positive allow-list for internal fields (expenses, admin-only actions). */
 export function canSeeTripInternalDetails(actor: Actor): boolean {
-  return actor.role === "admin" || actor.role === "driver";
+  return actor.role === "admin";
 }
 
 export function canSeeShipmentInternalDetails(actor: Actor): boolean {
-  return actor.role === "admin" || actor.role === "driver";
+  return actor.role === "admin";
+}
+
+/** D4: shipment price is visible to admin and client, not drivers. */
+export function canSeeShipmentPrice(actor: Actor): boolean {
+  return actor.role === "admin" || actor.role === "client";
+}
+
+/** D4: drivers see client phone for delivery; email is admin/client only. */
+export function canSeeShipmentClientEmail(actor: Actor): boolean {
+  return actor.role === "admin" || actor.role === "client";
+}
+
+export function canSeeTripFinancials(actor: Actor): boolean {
+  return actor.role === "admin";
 }

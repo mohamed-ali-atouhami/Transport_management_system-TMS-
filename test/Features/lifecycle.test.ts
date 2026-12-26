@@ -21,7 +21,7 @@ import { prisma } from "@/lib/prisma";
 import { driverUpdateTripStatus } from "@/lib/actions/driver-actions";
 import { updateDriverStatus } from "@/lib/actions/profile-management";
 import { assignShipmentToTrip, requestShipment, updateShipment } from "@/lib/actions/shipment-management";
-import { createTrip, deleteTrip } from "@/lib/actions/trip-management";
+import { createTrip, deleteTrip, updateTripStatus } from "@/lib/actions/trip-management";
 import { updateUser as saveUser } from "@/lib/actions/user-management";
 
 const state = { success: false, error: false as const };
@@ -196,7 +196,11 @@ describe("operational lifecycle", () => {
       expect(Number((await prisma.trip.findUnique({ where: { id: secondTripId } }))?.totalCost)).toBe(80);
 
       signIn(driver!.userId, "driver");
-      const cancelled = await driverUpdateTripStatus(secondTripId, "CANCELLED");
+      const driverCancel = await driverUpdateTripStatus(secondTripId, "CANCELLED");
+      expect(driverCancel.success).toBe(false);
+
+      signIn(admin!.id, "admin");
+      const cancelled = await updateTripStatus(secondTripId, "CANCELLED");
       expect(cancelled.success).toBe(true);
       expect((await prisma.shipment.findUnique({ where: { id: secondShipment!.id } }))?.status).toBe("CANCELLED");
       expect(Number((await prisma.trip.findUnique({ where: { id: secondTripId } }))?.totalCost)).toBe(0);

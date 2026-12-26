@@ -1,5 +1,9 @@
 import { requirePageActor } from "@/lib/rbac";
-import { canViewShipment } from "@/lib/policies";
+import {
+  canViewShipment,
+  canSeeShipmentPrice,
+  canSeeShipmentClientEmail,
+} from "@/lib/policies";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -144,6 +148,8 @@ export default async function ShipmentDetailPage({ params }: Props) {
   }
 
   const isAdmin = actor.role === "admin";
+  const showPrice = canSeeShipmentPrice(actor);
+  const showClientEmail = canSeeShipmentClientEmail(actor);
 
   // Prepare related data for forms
   const clients = isAdmin
@@ -339,14 +345,16 @@ export default async function ShipmentDetailPage({ params }: Props) {
                     <p className="font-medium">{Number(shipment.volume).toLocaleString()} m³</p>
                   </div>
                 )}
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Price</p>
-                  <p className="text-xl font-bold">
-                    {Number(shipment.price) === 0 && shipment.status === "PENDING"
-                      ? "Not set"
-                      : formatCurrency(Number(shipment.price))}
-                  </p>
-                </div>
+                {showPrice && (
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Price</p>
+                    <p className="text-xl font-bold">
+                      {Number(shipment.price) === 0 && shipment.status === "PENDING"
+                        ? "Not set"
+                        : formatCurrency(Number(shipment.price))}
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -522,10 +530,12 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   <p className="text-sm text-gray-600 mb-1">Contact Person</p>
                   <p className="font-medium">{shipment.client.user.name}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Email</p>
-                  <p className="font-medium">{shipment.client.user.email}</p>
-                </div>
+                {showClientEmail && (
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Email</p>
+                    <p className="font-medium">{shipment.client.user.email}</p>
+                  </div>
+                )}
                 {shipment.client.user.phone && (
                   <div>
                     <p className="text-sm text-gray-600 mb-1">Phone</p>
@@ -570,15 +580,19 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   {shipment.priority}
                 </Badge>
               </div>
-              <Separator />
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Price</p>
-                <p className="text-2xl font-bold">
-                  {Number(shipment.price) === 0 && shipment.status === "PENDING"
-                    ? "Not set"
-                    : formatCurrency(Number(shipment.price))}
-                </p>
-              </div>
+              {showPrice && (
+                <>
+                  <Separator />
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Price</p>
+                    <p className="text-2xl font-bold">
+                      {Number(shipment.price) === 0 && shipment.status === "PENDING"
+                        ? "Not set"
+                        : formatCurrency(Number(shipment.price))}
+                    </p>
+                  </div>
+                </>
+              )}
               <Separator />
               {shipment.weight && (
                 <>

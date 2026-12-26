@@ -3,7 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Package, Truck, Clock, CheckCircle2, XCircle, AlertCircle, Play } from "lucide-react";
+import { MapPin, Package, Truck, Clock, CheckCircle2, AlertCircle, Play } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { driverUpdateTripStatus } from "@/lib/actions/driver-actions";
@@ -44,7 +44,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
     setTrip(initialTrip);
   }, [initialTrip]);
 
-  const handleStatusUpdate = async (newStatus: "COMPLETED" | "CANCELLED") => {
+  const handleStatusUpdate = async (newStatus: "COMPLETED") => {
     if (!trip) return;
 
     // Optimistic update - update UI immediately
@@ -53,7 +53,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
     startTransition(async () => {
       const result = await driverUpdateTripStatus(trip.id, newStatus);
       if (result.success) {
-        toast.success(`Trip ${newStatus === "COMPLETED" ? "completed" : "cancelled"} successfully`);
+        toast.success("Trip completed successfully");
         // Refresh server data in background without full page reload
         router.refresh();
       } else {
@@ -89,7 +89,6 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
   const isPlanned = trip.status === "PLANNED";
   const canStart = trip.status === "PLANNED";
   const canComplete = trip.status === "ONGOING";
-  const canCancel = trip.status === "PLANNED" || trip.status === "ONGOING";
 
   const handleStartTrip = async () => {
     if (!trip) return;
@@ -275,22 +274,6 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
               Complete Trip
-            </Button>
-          )}
-          {canCancel && (
-            <Button
-              onClick={() => {
-                if (window.confirm("Cancel this trip? Shipments that are not delivered will be cancelled too.")) {
-                  handleStatusUpdate("CANCELLED");
-                }
-              }}
-              disabled={isPending}
-              variant="destructive"
-              size="sm"
-              className="flex-1"
-            >
-              <XCircle className="mr-2 h-4 w-4" />
-              Cancel
             </Button>
           )}
         </div>
