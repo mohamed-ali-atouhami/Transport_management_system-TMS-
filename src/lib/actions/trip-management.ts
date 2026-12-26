@@ -15,7 +15,12 @@ import {
   notifyClientsOnTripShipmentMove,
   type ClientShipmentMoveKind,
 } from "@/lib/trip-client-notifications";
-import { activeTripOverlapWhere, revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
+import {
+  activeTripOverlapWhere,
+  isFinishedTripStatus,
+  revalidateTransportData,
+  syncTripTotalCost,
+} from "@/lib/trip-rules";
 import { clientErrorMessage } from "@/lib/safe-action";
 
 // ==================== Types ====================
@@ -56,6 +61,13 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
       return {
         success: false,
         error: "Driver is not active",
+      };
+    }
+
+    if (!driver.user.isActive) {
+      return {
+        success: false,
+        error: "This driver's user account is inactive. Reactivate the user before assigning trips.",
       };
     }
 
@@ -168,6 +180,52 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
         success: false,
         error: "Trip not found",
       };
+    }
+
+    if (isFinishedTripStatus(existingTrip.status)) {
+      const sameDriver = !formData.driverId || formData.driverId === existingTrip.driverId;
+      const sameVehicle = !formData.vehicleId || formData.vehicleId === existingTrip.vehicleId;
+      const sameDeparture = !formData.departure || formData.departure === existingTrip.departure;
+      const sameDestination = !formData.destination || formData.destination === existingTrip.destination;
+      const sameStart =
+        !formData.dateStart || formData.dateStart.getTime() === existingTrip.dateStart.getTime();
+      const sameEnd =
+        formData.dateEnd === undefined ||
+        (formData.dateEnd?.getTime() ?? null) === (existingTrip.dateEnd?.getTime() ?? null);
+      const sameEstimated =
+        formData.estimatedDuration === undefined ||
+        (formData.estimatedDuration ?? null) === (existingTrip.estimatedDuration ?? null);
+      const sameActual =
+        formData.actualDuration === undefined ||
+        (formData.actualDuration ?? null) === (existingTrip.actualDuration ?? null);
+      const sameDistance =
+        formData.distance === undefined ||
+        (formData.distance != null ? Number(formData.distance) : null) ===
+          (existingTrip.distance != null ? Number(existingTrip.distance) : null);
+
+      if (
+        !sameDriver ||
+        !sameVehicle ||
+        !sameDeparture ||
+        !sameDestination ||
+        !sameStart ||
+        !sameEnd ||
+        !sameEstimated ||
+        !sameActual ||
+        !sameDistance
+      ) {
+        return {
+          success: false,
+          error: "Finished trips can only be updated by editing notes.",
+        };
+      }
+
+      await prisma.trip.update({
+        where: { id: formData.id },
+        data: { notes: formData.notes ?? null },
+      });
+      revalidateTransportData();
+      return { success: true, error: false };
     }
 
     // Only a newly chosen driver or vehicle has to be active.

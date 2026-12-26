@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 
 type TripWriter = Prisma.TransactionClient | typeof prisma;
 
+export function isFinishedTripStatus(status: string): boolean {
+  return status === "COMPLETED" || status === "CANCELLED";
+}
+
 /**
  * A planned/ongoing trip overlaps the requested window when the two ranges intersect.
  * A missing end date means the trip stays open, so it conflicts with anything that

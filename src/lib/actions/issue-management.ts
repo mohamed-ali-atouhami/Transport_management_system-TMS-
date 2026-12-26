@@ -12,6 +12,7 @@ import {
 import { parseActionInput } from "@/lib/parse-action-input";
 import type { IssueStatus } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
+import { issueStatusTransitionError } from "@/lib/issue-rules";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -130,21 +131,6 @@ export async function updateIssueStatus(issueId: string, status: IssueStatus, re
   try {
     await requireRole("admin");
 
-    const updateData: any = {
-      status,
-    };
-
-    if (status === "RESOLVED" || status === "CLOSED") {
-      updateData.resolvedAt = new Date();
-      if (resolution) {
-        updateData.resolution = resolution;
-      }
-    } else {
-      updateData.resolvedAt = null;
-      updateData.resolution = null;
-    }
-
-    // Get issue before update to check if status is changing to resolved
     const issue = await prisma.issue.findUnique({
       where: { id: issueId },
       include: {
@@ -160,6 +146,29 @@ export async function updateIssueStatus(issueId: string, status: IssueStatus, re
         },
       },
     });
+
+    if (!issue) {
+      return { success: false, error: "Issue not found" };
+    }
+
+    const transitionError = issueStatusTransitionError(issue.status, status);
+    if (transitionError) {
+      return { success: false, error: transitionError };
+    }
+
+    const updateData: any = {
+      status,
+    };
+
+    if (status === "RESOLVED" || status === "CLOSED") {
+      updateData.resolvedAt = new Date();
+      if (resolution) {
+        updateData.resolution = resolution;
+      }
+    } else {
+      updateData.resolvedAt = null;
+      updateData.resolution = null;
+    }
 
     await prisma.issue.update({
       where: { id: issueId },
