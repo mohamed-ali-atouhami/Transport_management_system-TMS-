@@ -43,7 +43,7 @@ type Shipment = {
   } | null;
 };
 
-const getColumns = (isAdmin: boolean): TableColumn[] => {
+const getColumns = (isAdmin: boolean, isDriver: boolean): TableColumn[] => {
   const baseColumns: TableColumn[] = [
     {
       header: "Tracking Number",
@@ -95,12 +95,16 @@ const getColumns = (isAdmin: boolean): TableColumn[] => {
         ],
       },
     },
-    {
-      header: "Price",
-      accessor: "price",
-      className: "hidden lg:table-cell",
-      sortable: true,
-    },
+    ...(!isDriver
+      ? [
+          {
+            header: "Price",
+            accessor: "price",
+            className: "hidden lg:table-cell",
+            sortable: true,
+          } satisfies TableColumn,
+        ]
+      : []),
     {
       header: "Trip",
       accessor: "trip",
@@ -396,7 +400,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
             shipments={serializedShipments}
             clients={clientsData}
             trips={tripsData}
-            columns={getColumns(isAdmin)}
+            columns={getColumns(isAdmin, isDriver)}
             isAdmin={isAdmin}
           />
         </Suspense>

@@ -19,8 +19,8 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 | (b) | B2 client shipment notifications | Merged |
 | (c) | B3 wizard suggestions refresh | Merged |
 | (d) | B4 notifications paging | Merged |
-| (e) | Workflow rules (inactive driver, D20, issues, capacity, tracking) | Ready for PR (`v2/m1b-workflow-rules`) |
-| (f) | D3/D4 policy (driver cancel, price/contact visibility) | Pending |
+| (e) | Workflow rules (inactive driver, D20, issues, capacity, tracking) | Merged (#27) |
+| (f) | D3/D4 policy (driver cancel, price/contact visibility) | Ready for PR (`v2/m1b-driver-policy`) |
 
 ## PR (e) acceptance
 
@@ -32,6 +32,14 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 - [x] `allocateUniqueTrackingNumber` helper (client request path)
 - [x] Unit + integration tests; `npm test` green (89 passed)
 
+## PR (f) acceptance (D3, D4)
+
+- [x] **D3:** Drivers cannot set trip `CANCELLED` (`driverUpdateTripStatus` + UI: no cancel buttons; prompt to report issue)
+- [x] **D4:** Drivers do not see shipment **price** (list + detail) or trip **financials** (total cost, expenses)
+- [x] **D4:** Drivers keep client **phone** on shipment detail and trip shipment cards; client **email** hidden
+- [x] Admin cancel path unchanged (`updateTripStatus`); lifecycle test updated
+- [x] `driver-policy.ts` + policy helpers; unit + integration tests
+
 ## Status
 
-**M1b PR (a)–(d)** merged. **PR (e)** on branch `v2/m1b-workflow-rules`.
+**M1b PR (a)–(e)** merged. **PR (f)** on branch `v2/m1b-driver-policy`.
