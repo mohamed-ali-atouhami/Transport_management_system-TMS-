@@ -19,8 +19,11 @@ import {
 } from "@/lib/actions/notification-management";
 import { Bell, Check, CheckCheck, Trash2, ExternalLink } from "lucide-react";
 import { formatDistanceToNow, format, isToday, isYesterday, isThisWeek } from "date-fns";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { NOTIFICATIONS_PER_PAGE } from "@/lib/settings";
+import Pagination from "@/components/admin/tables/Pagination";
+import { hrefIfPagePastEnd, listPage } from "@/lib/list-query";
 
 type NotificationStatus = "UNREAD" | "READ";
 type NotificationType = "SYSTEM" | "TRIP_UPDATE" | "SHIPMENT" | "PAYMENT" | "GENERAL";
@@ -30,15 +33,23 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<NotificationStatus | "ALL">("ALL");
   const [typeFilter, setTypeFilter] = useState<NotificationType | "ALL">("ALL");
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const page = listPage(searchParams.get("page") ?? undefined);
+
+  const goToFirstPage = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", "1");
+    router.replace(`${pathname}?${params.toString()}`);
+  };
 
   const fetchNotifications = async () => {
     setLoading(true);
     const filters: any = {
       page,
-      limit: 50,
+      limit: NOTIFICATIONS_PER_PAGE,
     };
 
     if (statusFilter !== "ALL") {
@@ -51,8 +62,21 @@ export default function NotificationsPage() {
 
     const result = await getNotifications(filters);
     if (result.success) {
+      const totalCount = result.total || 0;
+      const fixHref = hrefIfPagePastEnd(
+        pathname,
+        new URLSearchParams(searchParams.toString()),
+        page,
+        totalCount,
+        NOTIFICATIONS_PER_PAGE,
+      );
+      if (fixHref) {
+        router.replace(fixHref);
+        setLoading(false);
+        return;
+      }
       setNotifications(result.data || []);
-      setTotal(result.total || 0);
+      setTotal(totalCount);
     } else {
       toast.error(result.error || "Failed to load notifications");
     }
@@ -179,7 +203,7 @@ export default function NotificationsPage() {
                 value={statusFilter}
                 onValueChange={(value) => {
                   setStatusFilter(value as NotificationStatus | "ALL");
-                  setPage(1);
+                  goToFirstPage();
                 }}
               >
                 <SelectTrigger>
@@ -198,7 +222,7 @@ export default function NotificationsPage() {
                 value={typeFilter}
                 onValueChange={(value) => {
                   setTypeFilter(value as NotificationType | "ALL");
-                  setPage(1);
+                  goToFirstPage();
                 }}
               >
                 <SelectTrigger>
@@ -309,7 +333,12 @@ export default function NotificationsPage() {
               </div>
             </div>
           )}
+
         </div>
+      )}
+
+      {!loading && total > 0 && (
+        <Pagination page={page} totalCount={total} pageSize={NOTIFICATIONS_PER_PAGE} />
       )}
     </div>
   );

@@ -17,8 +17,8 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 |----|--------|--------|
 | (a) | B1, B5, B6, cleanup (dead query, chart tokens, sign-in class) | Merged |
 | (b) | B2 client shipment notifications | Merged |
-| (c) | B3 wizard suggestions refresh | Ready for PR (`v2/m1b-wizard-suggestions`) |
-| (d) | B4 notifications paging | Pending |
+| (c) | B3 wizard suggestions refresh | Merged |
+| (d) | B4 notifications paging | Ready for PR (`v2/m1b-notifications-paging`) |
 | (e) | Workflow rules (inactive driver, D20 capacity/transitions, tracking retry, etc.) | Pending |
 | (f) | D3/D4 policy (driver cancel, price/contact visibility) | Pending |
 
@@ -43,6 +43,14 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 - [x] Changing dates on step 1 clears prior driver/vehicle picks before step 2
 - [x] Unit test for `suggestionDateKey`; `npm test` green (79 passed)
 
+## PR (d) acceptance
+
+- [x] Notifications use shared `Pagination` with `?page=` URL (same as list pages) + `pageSize={NOTIFICATIONS_PER_PAGE}`
+- [x] Past-end `?page=` clamped via `hrefIfPagePastEnd` (parity with list `redirectIfPagePastEnd`)
+- [x] Page size `NOTIFICATIONS_PER_PAGE` (20), aligned with server schema
+- [x] Trip type filter schema uses `TRIP_UPDATE` (matches Prisma + UI)
+- [x] Integration test for paging; `npm test` green
+
 ## Status
 
-**M1b PR (a)–(b)** merged. **PR (c)** on branch `v2/m1b-wizard-suggestions`.
+**M1b PR (a)–(c)** merged. **PR (d)** on branch `v2/m1b-notifications-paging`.

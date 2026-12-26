@@ -4,12 +4,19 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-export default function Pagination({page, totalCount}: {page: number, totalCount: number}) {
-    const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-    const rawStart = totalCount === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
+type PaginationProps = {
+    page: number;
+    totalCount: number;
+    /** Defaults to `ITEMS_PER_PAGE` (admin tables). Notifications pass `NOTIFICATIONS_PER_PAGE`. */
+    pageSize?: number;
+};
+
+export default function Pagination({ page, totalCount, pageSize = ITEMS_PER_PAGE }: PaginationProps) {
+    const totalPages = Math.ceil(totalCount / pageSize);
+    const rawStart = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
     const pastEnd = rawStart > totalCount;
     const start = pastEnd ? 0 : rawStart;
-    const end = pastEnd ? 0 : Math.min(page * ITEMS_PER_PAGE, totalCount);
+    const end = pastEnd ? 0 : Math.min(page * pageSize, totalCount);
     const router = useRouter();
     const handlePageClick = (page: number) => {
         const params = new URLSearchParams(window.location.search);
