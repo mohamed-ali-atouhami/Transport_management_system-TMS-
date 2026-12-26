@@ -20,7 +20,7 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 | **PR6** | `safeAction` + sanitized errors | Merged on `tms_v2` (#18) |
 | **PR7** | Server-side Zod + throttles | Merged on `tms_v2` (#19) |
 | **PR8** | Cloudinary hardening | Merged on `tms_v2` (#20) |
-| **Delete-rule** | `Shipment.client` ON DELETE RESTRICT migration | In progress (`v2/m1-shipment-client-restrict`) |
+| **Delete-rule** | `Shipment.client` ON DELETE RESTRICT migration | Merged on `tms_v2` + Neon `tms-v2` |
 
 ## PR1 acceptance
 
@@ -105,4 +105,4 @@ M0, M0b. Decisions D1, D2, D3 (ordering), D11.
 
 ## Status
 
-**M1 PR1–PR8** merged on `tms_v2`. **Delete-rule** migration is its own PR (schema safety net; production **main** still CASCADE until approved cutover window).
+**M1 complete** on `tms_v2`: PR1–PR8 + delete-rule migration on integration DB. Production **main** DB still CASCADE until approved **v2.0.1** (`delete-rule-release` in roadmap).

@@ -20,7 +20,7 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 | (c) | B3 wizard suggestions refresh | Merged |
 | (d) | B4 notifications paging | Merged |
 | (e) | Workflow rules (inactive driver, D20, issues, capacity, tracking) | Merged (#27) |
-| (f) | D3/D4 policy (driver cancel, price/contact visibility) | Ready for PR (`v2/m1b-driver-policy`) |
+| (f) | D3/D4 policy (driver cancel, price/contact visibility) | Merged |
 
 ## PR (e) acceptance
 
@@ -42,4 +42,14 @@ Decisions: D3, D4, D16 (part), D20 — plan defaults apply unless noted.
 
 ## Status
 
-**M1b PR (a)–(e)** merged. **PR (f)** on branch `v2/m1b-driver-policy`.
+**M1b complete** on `tms_v2`: PRs **(a)–(f)** merged. Optional follow-ups: `/list/maintenance` route vs page → **M5**; hands-on `BROWSER_TEST_STEPS.md` step 14 before cutover.
+
+## Deferred (later milestones, not blockers)
+
+| Item | Where it lands |
+|------|----------------|
+| `/list/maintenance` in `routeAccessMap` with no page yet | **M5** — build maintenance CRUD **or** remove map entry |
+| Broader dead code / deps sweep | **M2** |
+| Production `Shipment.client` RESTRICT on **main** | **delete-rule release v2.0.1** (plan todo `delete-rule-release`, after cutover window) |
+| Per-role E2E + runbooks + cutover rehearsal | **M10** |
+| Optional milestone git tags (`m0`, `m1`, `m1b`, …) | Anytime; convention in plan §17, not required for code |
