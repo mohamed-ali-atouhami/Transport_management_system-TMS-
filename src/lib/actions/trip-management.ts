@@ -1,7 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/rbac";
+import { getActor, requireRole } from "@/lib/rbac";
+import { transitionTrip } from "@/lib/services/trip-transition";
 import {
   smartSuggestionsDateInputSchema,
   tripSchema,
@@ -11,10 +12,7 @@ import {
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { createNotification } from "@/lib/create-notification";
-import {
-  notifyClientsOnTripShipmentMove,
-  type ClientShipmentMoveKind,
-} from "@/lib/trip-client-notifications";
+import { notifyClientsOnTripShipmentMove } from "@/lib/trip-client-notifications";
 import {
   activeTripOverlapWhere,
   isFinishedTripStatus,
@@ -400,214 +398,45 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
 
   try {
     await requireRole("admin");
-
-    // Fetch trip with its shipments
-    const trip = await prisma.trip.findUnique({
-      where: { id: tripId },
-      include: {
-        shipments: {
-          select: {
-            id: true,
-            status: true,
-            pickupDate: true,
-            deliveryDate: true,
-          },
-        },
-      },
-    });
-
-    if (!trip) {
-      return {
-        success: false,
-        error: "Trip not found",
-      };
+    const actor = await getActor();
+    const result = await transitionTrip(actor, tripId, status);
+    if (!result.ok) {
+      return { success: false, error: result.error };
     }
 
-    // Validate status transition
-    const validTransitions: Record<string, string[]> = {
-      PLANNED: ["ONGOING", "CANCELLED"],
-      ONGOING: ["COMPLETED", "CANCELLED"],
-      COMPLETED: [],
-      CANCELLED: [],
-    };
-
-    if (!validTransitions[trip.status].includes(status)) {
-      return {
-        success: false,
-        error: `Cannot change status from ${trip.status} to ${status}`,
-      };
-    }
-
-    let clientShipmentIds: string[] = [];
-    let clientShipmentMove: ClientShipmentMoveKind | null = null;
-
-    // Use transaction to update trip and shipments atomically
-    await prisma.$transaction(async (tx) => {
-      const updateData: any = { status };
-
-      // Stamp the real end time. Monthly revenue filters on dateEnd, so a
-      // completed trip with no end date never showed up on the dashboard.
-      if (status === "COMPLETED" && !trip.dateEnd) {
-        updateData.dateEnd = new Date();
-      }
-
-      if (status === "COMPLETED" && !trip.actualDuration) {
-        const end = updateData.dateEnd ?? trip.dateEnd ?? new Date();
-        const duration = Math.round(
-          (new Date(end).getTime() - new Date(trip.dateStart).getTime()) / (1000 * 60)
-        );
-        updateData.actualDuration = Math.max(duration, 0);
-      }
-
-      // Update trip status
-      await tx.trip.update({
-        where: { id: tripId },
-        data: updateData,
-      });
-
-      // Workflow Automation: Auto-update shipment statuses based on trip status change
-      const now = new Date();
-      let updatedShipmentsCount = 0;
-
-      if (status === "ONGOING" && trip.status === "PLANNED") {
-        // Rule 1: Trip PLANNED → ONGOING: Update ASSIGNED shipments to IN_TRANSIT
-        const assignedShipments = trip.shipments.filter(
-          (s) => s.status === "ASSIGNED"
-        );
-
-        if (assignedShipments.length > 0) {
-          // Update status to IN_TRANSIT
-          await tx.shipment.updateMany({
-            where: {
-              id: { in: assignedShipments.map((s) => s.id) },
-              status: "ASSIGNED",
-            },
-            data: {
-              status: "IN_TRANSIT",
-            },
-          });
-
-          // Set pickupDate for shipments that don't have it
-          for (const shipment of assignedShipments) {
-            if (!shipment.pickupDate) {
-              await tx.shipment.update({
-                where: { id: shipment.id },
-                data: { pickupDate: now },
-              });
-            }
-          }
-
-          updatedShipmentsCount = assignedShipments.length;
-          clientShipmentIds = assignedShipments.map((s) => s.id);
-          clientShipmentMove = "IN_TRANSIT";
-        }
-      } else if (status === "COMPLETED" && trip.status === "ONGOING") {
-        // Deliver cargo that is moving, and cargo assigned after the trip already started.
-        const deliverableShipments = trip.shipments.filter(
-          (s) => s.status === "IN_TRANSIT" || s.status === "ASSIGNED"
-        );
-
-        if (deliverableShipments.length > 0) {
-          await tx.shipment.updateMany({
-            where: {
-              id: { in: deliverableShipments.map((s) => s.id) },
-              status: { in: ["IN_TRANSIT", "ASSIGNED"] },
-            },
-            data: {
-              status: "DELIVERED",
-            },
-          });
-
-          for (const shipment of deliverableShipments) {
-            if (!shipment.deliveryDate) {
-              await tx.shipment.update({
-                where: { id: shipment.id },
-                data: { deliveryDate: now },
-              });
-            }
-          }
-
-          updatedShipmentsCount = deliverableShipments.length;
-          clientShipmentIds = deliverableShipments.map((s) => s.id);
-          clientShipmentMove = "DELIVERED";
-        }
-      } else if (status === "CANCELLED") {
-        // Rule 3: Trip → CANCELLED: Cancel all shipments that aren't already DELIVERED or CANCELLED
-        const cancellableShipments = trip.shipments.filter(
-          (s) => s.status !== "DELIVERED" && s.status !== "CANCELLED"
-        );
-
-        if (cancellableShipments.length > 0) {
-          await tx.shipment.updateMany({
-            where: {
-              id: { in: cancellableShipments.map((s) => s.id) },
-              status: { notIn: ["DELIVERED", "CANCELLED"] },
-            },
-            data: {
-              status: "CANCELLED",
-            },
-          });
-
-          updatedShipmentsCount = cancellableShipments.length;
-          clientShipmentIds = cancellableShipments.map((s) => s.id);
-          clientShipmentMove = "CANCELLED";
-        }
-
-        await syncTripTotalCost(tripId, tx);
-      }
+    await createNotification({
+      userId: result.driver.userId,
+      title: "Trip Status Updated",
+      message: `Trip ${result.departure} → ${result.destination} is now ${status}`,
+      type: "TRIP_UPDATE",
+      link: `/list/trips/${tripId}`,
     });
 
-    // Notify driver and admin about status change
-    const updatedTrip = await prisma.trip.findUnique({
-      where: { id: tripId },
-      include: {
-        driver: {
-          include: {
-            user: {
-              select: { id: true },
-            },
-          },
-        },
-      },
+    const admins = await prisma.user.findMany({
+      where: { role: "ADMIN", isActive: true },
+      select: { id: true },
     });
 
-    if (updatedTrip) {
-      // Notify driver
+    for (const admin of admins) {
       await createNotification({
-        userId: updatedTrip.driver.user.id,
+        userId: admin.id,
         title: "Trip Status Updated",
-        message: `Trip ${updatedTrip.departure} → ${updatedTrip.destination} is now ${status}`,
+        message: `Trip ${result.departure} → ${result.destination} is now ${status}`,
         type: "TRIP_UPDATE",
         link: `/list/trips/${tripId}`,
       });
+    }
 
-      // Notify all admins
-      const admins = await prisma.user.findMany({
-        where: { role: "ADMIN", isActive: true },
-        select: { id: true },
+    if (result.clientShipmentMove && result.clientShipmentIds.length > 0) {
+      await notifyClientsOnTripShipmentMove({
+        tripId,
+        shipmentIds: result.clientShipmentIds,
+        kind: result.clientShipmentMove,
+        route: {
+          departure: result.departure,
+          destination: result.destination,
+        },
       });
-
-      for (const admin of admins) {
-        await createNotification({
-          userId: admin.id,
-          title: "Trip Status Updated",
-          message: `Trip ${updatedTrip.departure} → ${updatedTrip.destination} is now ${status}`,
-          type: "TRIP_UPDATE",
-          link: `/list/trips/${tripId}`,
-        });
-      }
-
-      if (clientShipmentMove && clientShipmentIds.length > 0) {
-        await notifyClientsOnTripShipmentMove({
-          tripId,
-          shipmentIds: clientShipmentIds,
-          kind: clientShipmentMove,
-          route: {
-            departure: updatedTrip.departure,
-            destination: updatedTrip.destination,
-          },
-        });
-      }
     }
 
     revalidateTransportData();

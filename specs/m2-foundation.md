@@ -12,8 +12,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 
 | PR | Scope | Status |
 |----|--------|--------|
-| (a) | Shared profile guards + dashboard/list pages use them | Ready for PR (`v2/m2-page-actor`) |
-| (b) | `transitionTrip` service | Pending |
+| (a) | Shared profile guards + dashboard/list pages use them | Merged (#30) |
+| (b) | `transitionTrip` service | Ready for PR (`v2/m2-trip-transition`) |
 | (c) | Shipment assignment + `notifyAdmins` | Pending |
 | (d) | `status.ts`, `format.ts`, `StatusBadge` | Pending |
 | (e) | Prisma-derived entity types + `ActionResult` | Pending |
@@ -28,3 +28,10 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 - [x] Driver/client dashboards; trips & shipments lists use profile helpers (no inline “profile not found” blocks)
 - [x] Admin/drivers/clients lists unchanged behaviour via `requirePageActor`
 - [x] `test/Units/rbac-profile-ids.test.ts`; **97** tests green
+
+## PR (b) acceptance
+
+- [x] `src/lib/services/trip-transition.ts` — shared transaction + shipment workflow + role rules
+- [x] `updateTripStatus` / `driverUpdateTripStatus` call service; keep distinct notification copy
+- [x] Driver D3 cancel block and ownership enforced in service
+- [x] `test/Units/trip-transition.test.ts`; full `npm test` green
