@@ -111,24 +111,21 @@ function redirectForAuthError(error: AuthError): never {
   }
 }
 
-/**
- * Dashboard pages: load Actor and enforce allowed roles. Default-deny auth errors → safe redirects.
- */
-/**
- * Dashboard pages for driver/client roles: Actor already loaded; require profile id or safe redirect.
- */
-export function requireDriverProfileId(actor: Actor): string {
-  if (!actor.driverProfileId) {
+function requireProfileIdOrRedirect(profileId: string | null): string {
+  if (!profileId) {
     redirect("/account-disabled");
   }
-  return actor.driverProfileId;
+  return profileId;
 }
 
+/** Driver pages/lists: Actor role already enforced; require profile id or safe redirect. */
+export function requireDriverProfileId(actor: Actor): string {
+  return requireProfileIdOrRedirect(actor.driverProfileId);
+}
+
+/** Client pages/lists: Actor role already enforced; require profile id or safe redirect. */
 export function requireClientProfileId(actor: Actor): string {
-  if (!actor.clientProfileId) {
-    redirect("/account-disabled");
-  }
-  return actor.clientProfileId;
+  return requireProfileIdOrRedirect(actor.clientProfileId);
 }
 
 export async function requirePageActor(allowedRoles: UserRole[]): Promise<Actor> {
