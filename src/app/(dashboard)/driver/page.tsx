@@ -1,4 +1,5 @@
-import { requirePageActor } from "@/lib/rbac";
+import { requireDriverProfileId, requirePageActor } from "@/lib/rbac";
+import { loadDriverProfileForDashboard } from "@/lib/dashboard-profiles";
 import { prisma } from "@/lib/prisma";
 import DriverStatsCards from "@/components/driver/DriverStatsCards";
 import UpcomingTripsCard from "@/components/driver/UpcomingTripsCard";
@@ -12,29 +13,8 @@ import { Button } from "@/components/ui/button";
 export default async function DriverPage() {
   // Server-side role check - defense in depth
   const actor = await requirePageActor(["driver"]);
-
-  if (!actor.driverProfileId) {
-    return <div>Driver profile not found. Please contact administrator.</div>;
-  }
-
-  // Get driver profile
-  const driverProfile = await prisma.driverProfile.findUnique({
-    where: { id: actor.driverProfileId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-        },
-      },
-    },
-  });
-
-  if (!driverProfile) {
-    return <div>Driver profile not found. Please contact administrator.</div>;
-  }
+  const driverProfileId = requireDriverProfileId(actor);
+  const driverProfile = await loadDriverProfileForDashboard(driverProfileId);
 
   // Get current date for filtering
   const now = new Date();

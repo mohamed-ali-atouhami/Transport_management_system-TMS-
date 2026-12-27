@@ -9,7 +9,11 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { Suspense } from "react";
-import { requirePageActor } from "@/lib/rbac";
+import {
+  requireClientProfileId,
+  requireDriverProfileId,
+  requirePageActor,
+} from "@/lib/rbac";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 
 type Shipment = {
@@ -133,22 +137,8 @@ export default async function ShipmentsPage({ searchParams }: Props) {
   const isClient = actor.role === "client";
   const isDriver = actor.role === "driver";
 
-  let clientProfile: { id: string } | null = null;
-  let driverProfile: { id: string } | null = null;
-
-  if (isClient) {
-    if (!actor.clientProfileId) {
-      return <div>Client profile not found. Please contact administrator.</div>;
-    }
-    clientProfile = { id: actor.clientProfileId };
-  }
-
-  if (isDriver) {
-    if (!actor.driverProfileId) {
-      return <div>Driver profile not found. Please contact administrator.</div>;
-    }
-    driverProfile = { id: actor.driverProfileId };
-  }
+  const clientProfileId = isClient ? requireClientProfileId(actor) : null;
+  const driverProfileId = isDriver ? requireDriverProfileId(actor) : null;
 
   const resolvedParams = await searchParams;
   const { page, search, status, priority, sort, order, clientId, tripId } = resolvedParams;
@@ -160,15 +150,13 @@ export default async function ShipmentsPage({ searchParams }: Props) {
   // Filter by clientId if provided in query params (for admin viewing specific client's shipments)
   if (clientId && isAdmin) {
     query.clientId = clientId;
-  } else if (isClient && clientProfile) {
-    // If client, only show their shipments
-    query.clientId = clientProfile.id;
+  } else if (isClient && clientProfileId) {
+    query.clientId = clientProfileId;
   }
 
-  // If driver, only show shipments assigned to their trips
-  if (isDriver && driverProfile) {
+  if (isDriver && driverProfileId) {
     query.trip = {
-      driverId: driverProfile.id,
+      driverId: driverProfileId,
     };
   }
 
@@ -212,12 +200,12 @@ export default async function ShipmentsPage({ searchParams }: Props) {
   const statsQuery: Prisma.ShipmentWhereInput = {};
   if (clientId && isAdmin) {
     statsQuery.clientId = clientId;
-  } else if (isClient && clientProfile) {
-    statsQuery.clientId = clientProfile.id;
+  } else if (isClient && clientProfileId) {
+    statsQuery.clientId = clientProfileId;
   }
-  if (isDriver && driverProfile) {
+  if (isDriver && driverProfileId) {
     statsQuery.trip = {
-      driverId: driverProfile.id,
+      driverId: driverProfileId,
     };
   }
   if (tripId) {

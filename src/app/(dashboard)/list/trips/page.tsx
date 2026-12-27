@@ -1,4 +1,8 @@
-import { requirePageActor } from "@/lib/rbac";
+import {
+  requireClientProfileId,
+  requireDriverProfileId,
+  requirePageActor,
+} from "@/lib/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
@@ -116,22 +120,8 @@ export default async function TripsPage({ searchParams }: Props) {
   const isDriver = actor.role === "driver";
   const isClient = actor.role === "client";
 
-  let driverProfile: { id: string } | null = null;
-  let clientProfile: { id: string } | null = null;
-
-  if (isDriver) {
-    if (!actor.driverProfileId) {
-      return <div>Driver profile not found. Please contact administrator.</div>;
-    }
-    driverProfile = { id: actor.driverProfileId };
-  }
-
-  if (isClient) {
-    if (!actor.clientProfileId) {
-      return <div>Client profile not found. Please contact administrator.</div>;
-    }
-    clientProfile = { id: actor.clientProfileId };
-  }
+  const driverProfileId = isDriver ? requireDriverProfileId(actor) : null;
+  const clientProfileId = isClient ? requireClientProfileId(actor) : null;
 
   const resolvedParams = await searchParams;
   const { page, search, status, driverId, vehicleId, ...queryparams } = resolvedParams;
@@ -145,14 +135,13 @@ export default async function TripsPage({ searchParams }: Props) {
     query.driverId = driverId;
   } else if (vehicleId && isAdmin) {
     query.vehicleId = vehicleId;
-  } else if (isDriver && driverProfile) {
-    // Drivers see only their own trips
-    query.driverId = driverProfile.id;
-  } else if (isClient && clientProfile) {
+  } else if (isDriver && driverProfileId) {
+    query.driverId = driverProfileId;
+  } else if (isClient && clientProfileId) {
     // Clients see trips that have their shipments
     query.shipments = {
       some: {
-        clientId: clientProfile.id,
+        clientId: clientProfileId,
       },
     };
   }
@@ -188,12 +177,12 @@ export default async function TripsPage({ searchParams }: Props) {
     statsQuery.driverId = driverId;
   } else if (vehicleId && isAdmin) {
     statsQuery.vehicleId = vehicleId;
-  } else if (isDriver && driverProfile) {
-    statsQuery.driverId = driverProfile.id;
-  } else if (isClient && clientProfile) {
+  } else if (isDriver && driverProfileId) {
+    statsQuery.driverId = driverProfileId;
+  } else if (isClient && clientProfileId) {
     statsQuery.shipments = {
       some: {
-        clientId: clientProfile.id,
+        clientId: clientProfileId,
       },
     };
   }
