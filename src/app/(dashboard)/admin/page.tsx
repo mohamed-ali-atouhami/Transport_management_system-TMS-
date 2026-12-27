@@ -9,7 +9,6 @@ import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 
 export default async function AdminPage() {
-  // Server-side role check - defense in depth
   await requirePageActor(["admin"]);
 
   // Get current date for filtering

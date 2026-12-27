@@ -1,4 +1,5 @@
-import { requirePageActor } from "@/lib/rbac";
+import { requireClientProfileId, requirePageActor } from "@/lib/rbac";
+import { loadClientProfileForDashboard } from "@/lib/dashboard-profiles";
 import { prisma } from "@/lib/prisma";
 import ClientStatsCards from "@/components/client/ClientStatsCards";
 import ActiveShipmentsCard from "@/components/client/ActiveShipmentsCard";
@@ -12,29 +13,8 @@ import ShipmentRequestDialog from "@/components/client/ShipmentRequestDialog";
 export default async function ClientPage() {
   // Server-side role check - defense in depth
   const actor = await requirePageActor(["client"]);
-
-  if (!actor.clientProfileId) {
-    return <div>Client profile not found. Please contact administrator.</div>;
-  }
-
-  // Get client profile
-  const clientProfile = await prisma.clientProfile.findUnique({
-    where: { id: actor.clientProfileId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-        },
-      },
-    },
-  });
-
-  if (!clientProfile) {
-    return <div>Client profile not found. Please contact administrator.</div>;
-  }
+  const clientProfileId = requireClientProfileId(actor);
+  const clientProfile = await loadClientProfileForDashboard(clientProfileId);
 
   // Get current date for filtering
   const now = new Date();
