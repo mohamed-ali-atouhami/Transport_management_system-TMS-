@@ -37,3 +37,28 @@ export async function createNotification(data: {
     };
   }
 }
+
+/** Fan-out the same in-app notification to every active admin. */
+export async function notifyAdmins(payload: {
+  title: string;
+  message: string;
+  type?: NotificationType;
+  link?: string;
+}) {
+  const admins = await prisma.user.findMany({
+    where: { role: "ADMIN", isActive: true },
+    select: { id: true },
+  });
+
+  await Promise.all(
+    admins.map((admin) =>
+      createNotification({
+        userId: admin.id,
+        title: payload.title,
+        message: payload.message,
+        type: payload.type,
+        link: payload.link,
+      }),
+    ),
+  );
+}

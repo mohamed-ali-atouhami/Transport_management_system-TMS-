@@ -13,8 +13,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | PR | Scope | Status |
 |----|--------|--------|
 | (a) | Shared profile guards + dashboard/list pages use them | Merged (#30) |
-| (b) | `transitionTrip` service | Ready for PR (`v2/m2-trip-transition`) |
-| (c) | Shipment assignment + `notifyAdmins` | Pending |
+| (b) | `transitionTrip` service | Merged (#31) |
+| (c) | Shipment assignment + `notifyAdmins` | Ready for PR (`v2/m2-assignment-notify`) |
 | (d) | `status.ts`, `format.ts`, `StatusBadge` | Pending |
 | (e) | Prisma-derived entity types + `ActionResult` | Pending |
 | (f) | Dead code + stale generated client | Pending |
@@ -35,3 +35,10 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 - [x] `updateTripStatus` / `driverUpdateTripStatus` call service; keep distinct notification copy
 - [x] Driver D3 cancel block and ownership enforced in service
 - [x] `test/Units/trip-transition.test.ts`; full `npm test` green
+
+## PR (c) acceptance
+
+- [x] `assignPendingShipmentToTrip` in `src/lib/services/shipment-assignment.ts` (capacity, status, `syncTripTotalCost` in transaction)
+- [x] `notifyAdmins` in `create-notification.ts`; used in trip status, issue report, shipment request
+- [x] `assignShipmentToTrip` action delegates to service + client notification
+- [x] `test/Units/notify-admins.test.ts`; full `npm test` green
