@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { requireRole } from "@/lib/rbac";
+import { requireRole } from "@/lib/auth/rbac";
 import {
   entityIdSchema,
   expenseSchema,
@@ -13,7 +13,7 @@ import {
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { auth } from "@clerk/nextjs/server";
 import { oneOf, sortDirection } from "@/lib/list-query";
-import { revalidateTransportData } from "@/lib/trip-rules";
+import { revalidateTransportData } from "@/lib/domain/trip-rules";
 import type { FormActionState } from "@/types/action-result";
 import type { Prisma } from "@prisma/client";
 

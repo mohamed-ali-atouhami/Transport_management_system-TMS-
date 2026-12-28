@@ -2,7 +2,7 @@ import {
   requireClientProfileId,
   requireDriverProfileId,
   requirePageActor,
-} from "@/lib/rbac";
+} from "@/lib/auth/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";

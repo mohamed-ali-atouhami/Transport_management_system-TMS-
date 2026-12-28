@@ -1,7 +1,7 @@
 "use server";
 
 import { clerkClient } from "@clerk/nextjs/server";
-import { getActorForPasswordChangeAction } from "@/lib/rbac";
+import { getActorForPasswordChangeAction } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { changePasswordInputSchema } from "@/lib/FormValidationSchema";
 import { parseActionInput } from "@/lib/parse-action-input";

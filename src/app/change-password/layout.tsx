@@ -3,7 +3,7 @@ import {
   AuthError,
   getRoleDashboardPath,
   requirePasswordChangeActor,
-} from "@/lib/rbac";
+} from "@/lib/auth/rbac";
 
 export default async function ChangePasswordLayout({
   children,

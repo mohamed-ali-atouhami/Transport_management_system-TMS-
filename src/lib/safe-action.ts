@@ -1,4 +1,4 @@
-import { AuthError } from "@/lib/rbac";
+import { AuthError } from "@/lib/auth/rbac";
 
 /** User-facing failure the client may show verbatim. */
 export class DomainError extends Error {

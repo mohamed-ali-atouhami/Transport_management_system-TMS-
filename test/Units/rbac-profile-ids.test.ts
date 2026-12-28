@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Actor } from "@/lib/rbac";
+import type { Actor } from "@/lib/auth/rbac";
 
 const { redirect } = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
@@ -9,7 +9,7 @@ const { redirect } = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ redirect }));
 
-import { requireClientProfileId, requireDriverProfileId } from "@/lib/rbac";
+import { requireClientProfileId, requireDriverProfileId } from "@/lib/auth/rbac";
 
 function actor(partial: Partial<Actor> & Pick<Actor, "role">): Actor {
   return {

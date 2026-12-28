@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Actor } from "@/lib/rbac";
+import type { Actor } from "@/lib/auth/rbac";
 import {
   canViewClientProfile,
   canViewDriverProfile,
   canViewShipment,
   canViewTrip,
-} from "@/lib/policies";
+} from "@/lib/auth/policies";
 
 function actor(partial: Partial<Actor> & Pick<Actor, "role">): Actor {
   return {

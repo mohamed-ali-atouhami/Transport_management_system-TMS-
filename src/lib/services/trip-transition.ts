@@ -1,13 +1,13 @@
 import type { TripStatus } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import type { Actor } from "@/lib/rbac";
-import { syncTripTotalCost } from "@/lib/trip-rules";
+import type { Actor } from "@/lib/auth/rbac";
+import { syncTripTotalCost } from "@/lib/domain/trip-rules";
 import {
   DRIVER_ALLOWED_TRIP_TRANSITIONS,
   DRIVER_CANNOT_CANCEL_TRIP_MESSAGE,
-} from "@/lib/driver-policy";
-import type { ClientShipmentMoveKind } from "@/lib/trip-client-notifications";
+} from "@/lib/auth/driver-policy";
+import type { ClientShipmentMoveKind } from "@/lib/domain/trip-client-notifications";
 
 const ADMIN_ALLOWED_TRIP_TRANSITIONS: Record<TripStatus, TripStatus[]> = {
   PLANNED: ["ONGOING", "CANCELLED"],

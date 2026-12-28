@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { shipmentSchema, ShipmentSchema } from "@/lib/FormValidationSchema";
 import { toDateTimeLocalValue } from "@/lib/date-input";
-import { manualShipmentStatusChoices } from "@/lib/shipment-status";
+import { manualShipmentStatusChoices } from "@/lib/domain/shipment-status";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createShipment, updateShipment } from "@/lib/actions/shipment-management";

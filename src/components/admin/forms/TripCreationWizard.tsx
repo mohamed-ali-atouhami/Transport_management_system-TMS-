@@ -24,7 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowRight, ArrowLeft, CheckCircle2, User, Truck, Route, Calendar, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { suggestionDateKey } from "@/lib/trip-wizard-suggestions";
+import { suggestionDateKey } from "@/lib/domain/trip-wizard-suggestions";
 
 interface TripCreationWizardProps {
   setOpen: (open: boolean) => void;

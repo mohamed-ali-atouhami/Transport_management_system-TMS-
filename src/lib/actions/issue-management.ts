@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
 import { auth } from "@clerk/nextjs/server";
-import { requireRole } from "@/lib/rbac";
+import { requireRole } from "@/lib/auth/rbac";
 import {
   entityIdSchema,
   issueListFiltersSchema,
@@ -12,7 +12,7 @@ import {
 import { parseActionInput } from "@/lib/parse-action-input";
 import type { IssueStatus } from "@prisma/client";
 import { createNotification } from "@/lib/create-notification";
-import { issueStatusTransitionError } from "@/lib/issue-rules";
+import { issueStatusTransitionError } from "@/lib/domain/issue-rules";
 import { revalidatePath } from "next/cache";
 
 /**

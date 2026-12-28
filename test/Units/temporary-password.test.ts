@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml } from "@/lib/escape-html";
-import { generateOneTimePassword } from "@/lib/temporary-password";
+import { generateOneTimePassword } from "@/lib/auth/temporary-password";
 
 describe("temporary-password (M1 PR2)", () => {
   it("generateOneTimePassword meets length and charset rules", () => {

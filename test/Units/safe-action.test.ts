@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AuthError } from "@/lib/rbac";
+import { AuthError } from "@/lib/auth/rbac";
 import {
   authErrorClientMessage,
   clientErrorMessage,

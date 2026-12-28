@@ -3,8 +3,8 @@ import {
   canSeeShipmentClientEmail,
   canSeeShipmentPrice,
   canSeeTripFinancials,
-} from "@/lib/policies";
-import type { Actor } from "@/lib/rbac";
+} from "@/lib/auth/policies";
+import type { Actor } from "@/lib/auth/rbac";
 
 function actor(partial: Partial<Actor> & Pick<Actor, "role">): Actor {
   return {

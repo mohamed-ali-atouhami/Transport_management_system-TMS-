@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateUploadSignature } from "@/lib/cloudinary/signature";
 import { canRequestUploadSignature, isValidUploadFolderPath } from "@/lib/cloudinary/upload-policy";
-import { getActorForAction } from "@/lib/rbac";
+import { getActorForAction } from "@/lib/auth/rbac";
 import { clientErrorMessage } from "@/lib/safe-action";
 
 /**

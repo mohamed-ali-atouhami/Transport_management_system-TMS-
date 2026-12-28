@@ -1,4 +1,4 @@
-import { requireDriverProfileId, requirePageActor } from "@/lib/rbac";
+import { requireDriverProfileId, requirePageActor } from "@/lib/auth/rbac";
 import { loadDriverProfileForDashboard } from "@/lib/dashboard-profiles";
 import { prisma } from "@/lib/prisma";
 import DriverStatsCards from "@/components/driver/DriverStatsCards";

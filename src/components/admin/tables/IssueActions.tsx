@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, CheckCircle, XCircle, Clock, FileText } from "lucide-react";
 import { updateIssueStatus } from "@/lib/actions/issue-management";
-import { allowedIssueTransitions } from "@/lib/issue-rules";
+import { allowedIssueTransitions } from "@/lib/domain/issue-rules";
 import { toast } from "sonner";
 import {
   Dialog,

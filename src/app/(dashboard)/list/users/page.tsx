@@ -1,7 +1,7 @@
 import { InviteUserForm } from "@/components/admin/forms/invite-user-form";
 import { AssignUserRoleForm } from "@/components/admin/forms/assign-user-role-form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { requirePageActor } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/auth/rbac";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ITEMS_PER_PAGE } from "@/lib/settings";

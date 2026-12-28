@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedIssueTransitions, canTransitionIssueStatus } from "@/lib/issue-rules";
+import { allowedIssueTransitions, canTransitionIssueStatus } from "@/lib/domain/issue-rules";
 
 describe("issue-rules", () => {
   it("allows the same transitions as IssueActions", () => {

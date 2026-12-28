@@ -1,5 +1,5 @@
-import { requirePageActor } from "@/lib/rbac";
-import { canViewClientProfile } from "@/lib/policies";
+import { requirePageActor } from "@/lib/auth/rbac";
+import { canViewClientProfile } from "@/lib/auth/policies";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";

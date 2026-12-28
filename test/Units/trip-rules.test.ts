@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeTripOverlapWhere } from "@/lib/trip-rules";
+import { activeTripOverlapWhere } from "@/lib/domain/trip-rules";
 
 describe("activeTripOverlapWhere", () => {
   it("treats a missing end date as open-ended", () => {

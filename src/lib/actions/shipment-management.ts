@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { requireRole } from "@/lib/rbac";
+import { requireRole } from "@/lib/auth/rbac";
 import {
   assignShipmentToTripInputSchema,
   clientShipmentRequestSchema,
@@ -17,13 +17,13 @@ import { shipmentRequestThrottleMessage } from "@/lib/action-throttle";
 import { auth } from "@clerk/nextjs/server";
 import { createNotification, notifyAdmins } from "@/lib/create-notification";
 import { assignPendingShipmentToTrip } from "@/lib/services/shipment-assignment";
-import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
+import { revalidateTransportData, syncTripTotalCost } from "@/lib/domain/trip-rules";
 import {
   canTransitionShipmentStatus,
   resolveShipmentStatus,
   statusForNewShipment,
-} from "@/lib/shipment-status";
-import { allocateUniqueTrackingNumber } from "@/lib/tracking-number";
+} from "@/lib/domain/shipment-status";
+import { allocateUniqueTrackingNumber } from "@/lib/domain/tracking-number";
 import type { FormActionState } from "@/types/action-result";
 import type { Prisma } from "@prisma/client";
 

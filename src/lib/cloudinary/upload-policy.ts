@@ -1,4 +1,4 @@
-import type { UserRole } from "@/lib/rbac";
+import type { UserRole } from "@/lib/auth/rbac";
 
 /** Formats included in the signed upload parameters (must match client validation). */
 export const CLOUDINARY_ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;

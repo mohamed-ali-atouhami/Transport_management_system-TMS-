@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DRIVER_CANNOT_CANCEL_TRIP_MESSAGE } from "@/lib/driver-policy";
-import type { Actor } from "@/lib/rbac";
+import { DRIVER_CANNOT_CANCEL_TRIP_MESSAGE } from "@/lib/auth/driver-policy";
+import type { Actor } from "@/lib/auth/rbac";
 
 const { auth } = vi.hoisted(() => ({
   auth: vi.fn(),

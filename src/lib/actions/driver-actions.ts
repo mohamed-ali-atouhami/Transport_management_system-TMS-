@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { getActorForAction } from "@/lib/rbac";
+import { getActorForAction } from "@/lib/auth/rbac";
 import {
   reportTripIssueInputSchema,
   tripStatusUpdateInputSchema,
@@ -11,9 +11,9 @@ import { issueReportThrottleMessage } from "@/lib/action-throttle";
 import { parseActionInput } from "@/lib/parse-action-input";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
 import { createNotification, notifyAdmins } from "@/lib/create-notification";
-import { notifyClientsOnTripShipmentMove } from "@/lib/trip-client-notifications";
+import { notifyClientsOnTripShipmentMove } from "@/lib/domain/trip-client-notifications";
 import { revalidatePath } from "next/cache";
-import { revalidateTransportData } from "@/lib/trip-rules";
+import { revalidateTransportData } from "@/lib/domain/trip-rules";
 import { transitionTrip } from "@/lib/services/trip-transition";
 
 /**

@@ -40,7 +40,7 @@ import {
 } from "@/lib/actions/user-management";
 import { deleteTrip } from "@/lib/actions/trip-management";
 import { updateVehicle } from "@/lib/actions/vehicle-management";
-import { availableVehicleWhere } from "@/lib/vehicle-availability";
+import { availableVehicleWhere } from "@/lib/domain/vehicle-availability";
 
 const state = { success: false, error: false as const };
 
