@@ -4,6 +4,8 @@ import path from "path";
 const radixId = path.join(__dirname, "src/lib/radix-id.ts");
 
 const nextConfig: NextConfig = {
+  // Standalone output only for `DOCKER_BUILD=1` (see Dockerfile). Vercel builds stay default.
+  ...(process.env.DOCKER_BUILD === "1" ? { output: "standalone" as const } : {}),
   turbopack: {
     resolveAlias: {
       "@radix-ui/react-id": "./src/lib/radix-id.ts",

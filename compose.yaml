@@ -1,0 +1,25 @@
+# Local Postgres + pgvector for TMS (M3). Does not attach existing Docker volumes.
+# Bind to localhost only. If port 5432 is already in use, stop the other service or change the host port mapping.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: tms-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: tms
+      POSTGRES_PASSWORD: tms
+      POSTGRES_DB: tms_db
+    volumes:
+      - tms_pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tms -d tms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  tms_pgdata:
