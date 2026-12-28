@@ -14,17 +14,12 @@ import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { auth } from "@clerk/nextjs/server";
 import { oneOf, sortDirection } from "@/lib/list-query";
 import { revalidateTransportData } from "@/lib/trip-rules";
-
-// ==================== Types ====================
-
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
+import type { FormActionState } from "@/types/action-result";
+import type { Prisma } from "@prisma/client";
 
 // ==================== Create Expense ====================
 
-export async function createExpense(currentState: CurrentState, formData: ExpenseSchema) {
+export async function createExpense(currentState: FormActionState, formData: ExpenseSchema) {
   const parsed = parseActionInput(expenseSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -99,7 +94,7 @@ export async function createExpense(currentState: CurrentState, formData: Expens
 
 // ==================== Update Expense ====================
 
-export async function updateExpense(currentState: CurrentState, formData: ExpenseSchema) {
+export async function updateExpense(currentState: FormActionState, formData: ExpenseSchema) {
   const parsed = parseActionInput(updateExpenseInputSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -220,7 +215,7 @@ export async function getExpenses(query: ExpensesListQuery = {}) {
 
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.ExpenseWhereInput = {};
 
     if (search) {
       where.OR = [
@@ -242,7 +237,7 @@ export async function getExpenses(query: ExpensesListQuery = {}) {
     }
 
     const direction = sortDirection(order);
-    const orderBy: any = {};
+    const orderBy: Prisma.ExpenseOrderByWithRelationInput = {};
     if (sort === "amount") {
       orderBy.amount = direction;
     } else if (sort === "date") {
@@ -344,7 +339,7 @@ export async function getExpense(id: string) {
     });
 
     return expense;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching expense:", error);
     return null;
   }
@@ -369,7 +364,7 @@ export async function getTripsForExpense() {
     });
 
     return trips;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching trips:", error);
     return [];
   }
@@ -395,7 +390,7 @@ export async function getVehiclesForExpense() {
     });
 
     return vehicles;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching vehicles:", error);
     return [];
   }

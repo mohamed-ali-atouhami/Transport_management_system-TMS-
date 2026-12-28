@@ -14,41 +14,7 @@ import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { TripsTable } from "@/components/admin/tables/TripsTable";
 import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
-
-type Trip = {
-  id: string;
-  driverId: string;
-  vehicleId: string;
-  departure: string;
-  destination: string;
-  dateStart: Date;
-  dateEnd: Date | null;
-  estimatedDuration: number | null;
-  actualDuration: number | null;
-  distance: number | null;
-  status: "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
-  totalCost: number;
-  notes: string | null;
-  createdAt: Date;
-  driver: {
-    id: string;
-    user: {
-      id: string;
-      name: string;
-      email: string;
-    };
-  };
-  vehicle: {
-    id: string;
-    plateNumber: string;
-    brand: string;
-    model: string;
-  };
-  _count: {
-    shipments: number;
-    expenses: number;
-  };
-};
+import { tripListInclude, type TripListItem } from "@/types/entities";
 
 const getColumns = (isAdmin: boolean, showCost: boolean): TableColumn[] => {
   const baseColumns: TableColumn[] = [
@@ -164,7 +130,7 @@ export default async function TripsPage({ searchParams }: Props) {
   // Handle sorting
   const sort = resolvedParams.sort || "dateStart";
   const order = sortDirection(resolvedParams.order);
-  let orderBy: any = { dateStart: "desc" };
+  let orderBy: Prisma.TripOrderByWithRelationInput = { dateStart: "desc" };
   if (sort === "dateStart") {
     orderBy = { dateStart: order };
   } else if (sort === "totalCost") {
@@ -196,34 +162,7 @@ export default async function TripsPage({ searchParams }: Props) {
       prisma.trip.count({ where: { ...statsQuery, status: "COMPLETED" } }),
       prisma.trip.findMany({
         where: query,
-        include: {
-          driver: {
-            select: {
-              id: true,
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  email: true,
-                },
-              },
-            },
-          },
-          vehicle: {
-            select: {
-              id: true,
-              plateNumber: true,
-              brand: true,
-              model: true,
-            },
-          },
-          _count: {
-            select: {
-              shipments: true,
-              expenses: true,
-            },
-          },
-        },
+        include: tripListInclude,
         take: ITEMS_PER_PAGE,
         skip: (pageNumber - 1) * ITEMS_PER_PAGE,
         orderBy,
@@ -296,7 +235,7 @@ export default async function TripsPage({ searchParams }: Props) {
       shipments: trip._count.shipments,
       expenses: isClient ? 0 : trip._count.expenses,
     },
-  })) as Trip[];
+  })) as TripListItem[];
 
   const driversData = drivers.map((driver) => ({
     id: driver.id,

@@ -9,22 +9,7 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { listPage, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
-
-type Client = {
-  id: string;
-  userId: string;
-  companyName: string;
-  address: string;
-  vatNumber: string | null;
-  createdAt: Date;
-  user: {
-    id: string;
-    name: string;
-    email: string | null;
-    phone: string | null;
-    image: string | null;
-  };
-};
+import { clientListInclude, type ClientListItem } from "@/types/entities";
 
 const getColumns = (): TableColumn[] => [
   {
@@ -106,17 +91,7 @@ export default async function ClientsPage({ searchParams }: Props) {
   const [clientsData, count] = await Promise.all([
     prisma.clientProfile.findMany({
       where: query,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            image: true,
-          },
-        },
-      },
+      include: clientListInclude,
       take: ITEMS_PER_PAGE,
       skip: (pageNumber - 1) * ITEMS_PER_PAGE,
       orderBy,
@@ -128,15 +103,7 @@ export default async function ClientsPage({ searchParams }: Props) {
 
   redirectIfPagePastEnd("/list/clients", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
 
-  const serializedClients = clientsData.map((client) => ({
-    id: client.id,
-    userId: client.userId,
-    companyName: client.companyName,
-    address: client.address,
-    vatNumber: client.vatNumber,
-    createdAt: client.createdAt,
-    user: client.user,
-  })) as Client[];
+  const serializedClients: ClientListItem[] = clientsData;
 
   return (
     <div className="space-y-6">

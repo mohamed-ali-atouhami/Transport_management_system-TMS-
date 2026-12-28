@@ -7,44 +7,10 @@ import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
-
-type Trip = {
-  id: string;
-  driverId: string;
-  vehicleId: string;
-  departure: string;
-  destination: string;
-  dateStart: Date;
-  dateEnd: Date | null;
-  estimatedDuration: number | null;
-  actualDuration: number | null;
-  distance: number | null;
-  status: "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
-  totalCost: number;
-  notes: string | null;
-  createdAt: Date;
-  driver: {
-    id: string;
-    user: {
-      id: string;
-      name: string;
-      email: string;
-    };
-  };
-  vehicle: {
-    id: string;
-    plateNumber: string;
-    brand: string;
-    model: string;
-  };
-  _count: {
-    shipments: number;
-    expenses: number;
-  };
-};
+import type { TripListItem } from "@/types/entities";
 
 type TripsTableProps = {
-  trips: Trip[];
+  trips: TripListItem[];
   drivers: Array<{ id: string; name: string; email: string; licenseNumber: string }>;
   vehicles: Array<{ id: string; label: string; plateNumber: string; brand: string; model: string; type: string }>;
   columns: TableColumn[];
@@ -64,7 +30,7 @@ const formatDate = (date: Date | null) => {
 };
 
 export function TripsTable({ trips, drivers, vehicles, columns, isAdmin = false }: TripsTableProps) {
-  const renderRow = (trip: Trip) => {
+  const renderRow = (trip: TripListItem) => {
     return (
       <TableRow key={trip.id} className="hover:bg-gray-50">
         <TableCell>

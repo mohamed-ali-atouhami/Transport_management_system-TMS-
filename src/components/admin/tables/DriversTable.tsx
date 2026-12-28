@@ -1,7 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { DriverActions, Driver } from "@/components/admin/tables/DriverActions";
+import { DriverActions } from "@/components/admin/tables/DriverActions";
+import type { DriverListItem } from "@/types/entities";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Table, { TableColumn } from "./Table";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
 
 type DriversTableProps = {
-  drivers: Driver[];
+  drivers: DriverListItem[];
   columns: TableColumn[];
 };
 
@@ -24,7 +25,7 @@ const getInitials = (name: string) => {
 };
 
 export function DriversTable({ drivers, columns }: DriversTableProps) {
-  const renderRow = (driver: Driver) => {
+  const renderRow = (driver: DriverListItem) => {
     return (
       <TableRow key={driver.id} className="hover:bg-gray-50">
         <TableCell>

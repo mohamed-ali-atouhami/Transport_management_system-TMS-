@@ -9,35 +9,7 @@ import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 import { IssuesTable } from "@/components/admin/tables/IssuesTable";
-
-type Issue = {
-  id: string;
-  tripId: string;
-  driverId: string;
-  type: "VEHICLE_BREAKDOWN" | "ACCIDENT" | "DELAY" | "SHIPMENT_PROBLEM" | "OTHER";
-  severity: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-  description: string;
-  status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
-  resolution: string | null;
-  resolvedAt: Date | null;
-  createdAt: Date;
-  trip: {
-    id: string;
-    departure: string;
-    destination: string;
-    status: string;
-    dateStart: Date;
-  };
-  driver: {
-    id: string;
-    user: {
-      id: string;
-      name: string;
-      email: string;
-      image: string | null;
-    };
-  };
-};
+import { issueListInclude, type IssueListItem } from "@/types/entities";
 
 const getColumns = (): TableColumn[] => [
   {
@@ -177,29 +149,7 @@ export default async function IssuesPage({ searchParams }: Props) {
   const [issuesData, count, openCount, inProgressCount, resolvedCount] = await Promise.all([
     prisma.issue.findMany({
       where: query,
-      include: {
-        trip: {
-          select: {
-            id: true,
-            departure: true,
-            destination: true,
-            status: true,
-            dateStart: true,
-          },
-        },
-        driver: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
-              },
-            },
-          },
-        },
-      },
+      include: issueListInclude,
       orderBy: {
         createdAt: "desc",
       },
@@ -214,7 +164,7 @@ export default async function IssuesPage({ searchParams }: Props) {
 
   redirectIfPagePastEnd("/list/issues", params, pageNumber, count, ITEMS_PER_PAGE);
 
-  const serializedIssues = issuesData as Issue[];
+  const serializedIssues: IssueListItem[] = issuesData;
 
   return (
     <div className="space-y-6">

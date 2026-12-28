@@ -7,30 +7,15 @@ import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye, Truck } from "lucide-react";
-
-type Vehicle = {
-  id: string;
-  plateNumber: string;
-  type: string;
-  brand: string;
-  model: string;
-  status: "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";
-  image: string | null;
-  mileage: number;
-  purchaseDate: Date | null;
-  lastServiceDate: Date | null;
-  capacityWeight: number | null;
-  capacityVolume: number | null;
-  createdAt: Date;
-};
+import type { VehicleListItem } from "@/types/entities";
 
 type VehiclesTableProps = {
-  vehicles: Vehicle[];
+  vehicles: VehicleListItem[];
   columns: TableColumn[];
 };
 
 export function VehiclesTable({ vehicles, columns }: VehiclesTableProps) {
-  const renderRow = (vehicle: Vehicle) => {
+  const renderRow = (vehicle: VehicleListItem) => {
     return (
       <TableRow key={vehicle.id} className="hover:bg-gray-50">
         <TableCell>

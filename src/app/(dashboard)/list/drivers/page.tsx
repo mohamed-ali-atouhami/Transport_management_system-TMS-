@@ -9,22 +9,7 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { listPage, oneOf, redirectIfPagePastEnd, sortDirection } from "@/lib/list-query";
-
-type Driver = {
-  id: string;
-  userId: string;
-  licenseNumber: string;
-  experienceYears: number;
-  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
-  createdAt: Date;
-  user: {
-    id: string;
-    name: string;
-    email: string | null;
-    phone: string | null;
-    image: string | null;
-  };
-};
+import { driverListInclude, type DriverListItem } from "@/types/entities";
 
 const getColumns = (): TableColumn[] => [
   {
@@ -122,17 +107,7 @@ export default async function DriversPage({ searchParams }: Props) {
   const [driversData, count, stats] = await Promise.all([
     prisma.driverProfile.findMany({
       where: query,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            image: true,
-          },
-        },
-      },
+      include: driverListInclude,
       take: ITEMS_PER_PAGE,
       skip: (pageNumber - 1) * ITEMS_PER_PAGE,
       orderBy,
@@ -153,15 +128,7 @@ export default async function DriversPage({ searchParams }: Props) {
 
   redirectIfPagePastEnd("/list/drivers", resolvedParams, pageNumber, count, ITEMS_PER_PAGE);
 
-  const serializedDrivers = driversData.map((driver) => ({
-    id: driver.id,
-    userId: driver.userId,
-    licenseNumber: driver.licenseNumber,
-    experienceYears: driver.experienceYears,
-    status: driver.status,
-    createdAt: driver.createdAt,
-    user: driver.user,
-  })) as Driver[];
+  const serializedDrivers: DriverListItem[] = driversData;
 
   return (
     <div className="space-y-6">

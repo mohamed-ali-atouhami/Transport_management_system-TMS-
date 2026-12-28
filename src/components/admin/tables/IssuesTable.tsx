@@ -8,38 +8,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
-
-type Issue = {
-  id: string;
-  tripId: string;
-  driverId: string;
-  type: "VEHICLE_BREAKDOWN" | "ACCIDENT" | "DELAY" | "SHIPMENT_PROBLEM" | "OTHER";
-  severity: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-  description: string;
-  status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
-  resolution: string | null;
-  resolvedAt: Date | null;
-  createdAt: Date;
-  trip: {
-    id: string;
-    departure: string;
-    destination: string;
-    status: string;
-    dateStart: Date;
-  };
-  driver: {
-    id: string;
-    user: {
-      id: string;
-      name: string;
-      email: string;
-      image: string | null;
-    };
-  };
-};
+import type { IssueListItem } from "@/types/entities";
 
 type IssuesTableProps = {
-  issues: Issue[];
+  issues: IssueListItem[];
   columns: TableColumn[];
 };
 
@@ -59,7 +31,7 @@ export function IssuesTable({ issues, columns }: IssuesTableProps) {
     <Table
       columns={columns}
       data={issues}
-      renderRow={(issue: Issue) => (
+      renderRow={(issue: IssueListItem) => (
         <TableRow key={issue.id}>
           <TableCell className="font-medium">
             <div className="flex items-center gap-2">

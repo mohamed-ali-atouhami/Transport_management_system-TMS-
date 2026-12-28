@@ -24,19 +24,16 @@ import {
   statusForNewShipment,
 } from "@/lib/shipment-status";
 import { allocateUniqueTrackingNumber } from "@/lib/tracking-number";
+import type { FormActionState } from "@/types/action-result";
+import type { Prisma } from "@prisma/client";
 
 // ==================== Types ====================
 
 type ShipmentStatus = "PENDING" | "ASSIGNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
 
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
-
 // ==================== Create Shipment ====================
 
-export async function createShipment(currentState: CurrentState, formData: ShipmentSchema) {
+export async function createShipment(currentState: FormActionState, formData: ShipmentSchema) {
   const parsed = parseActionInput(shipmentSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -146,7 +143,7 @@ export async function createShipment(currentState: CurrentState, formData: Shipm
 
 // ==================== Update Shipment ====================
 
-export async function updateShipment(currentState: CurrentState, formData: ShipmentSchema) {
+export async function updateShipment(currentState: FormActionState, formData: ShipmentSchema) {
   const parsed = parseActionInput(updateShipmentInputSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -257,7 +254,7 @@ export async function updateShipment(currentState: CurrentState, formData: Shipm
       }
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.ShipmentUncheckedUpdateInput = {};
 
     if (processedFormData.clientId) updateData.clientId = processedFormData.clientId;
     if (processedFormData.tripId !== undefined) updateData.tripId = processedFormData.tripId;
@@ -431,7 +428,7 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
       }
     }
 
-    const updateData: any = { status };
+    const updateData: Prisma.ShipmentUncheckedUpdateInput = { status };
 
     if (status === "IN_TRANSIT" && !shipment.pickupDate) {
       updateData.pickupDate = new Date();
@@ -500,7 +497,7 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
  * Generate a unique tracking number
  * Format: TRK-YYYYMMDD-XXXX (e.g., TRK-20250115-0001)
  */
-export async function requestShipment(currentState: CurrentState, formData: ClientShipmentRequestSchema) {
+export async function requestShipment(currentState: FormActionState, formData: ClientShipmentRequestSchema) {
   const parsed = parseActionInput(clientShipmentRequestSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -750,7 +747,7 @@ export async function getAvailableTripsForAssignment(shipmentId?: string) {
     });
 
     return tripsWithScore;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching available trips:", error);
     return [];
   }

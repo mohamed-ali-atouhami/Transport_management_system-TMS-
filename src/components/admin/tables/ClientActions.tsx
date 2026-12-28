@@ -8,25 +8,10 @@ import { MoreHorizontal, User } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClientProfileSchema } from "@/lib/FormValidationSchema";
-
-export type Client = {
-  id: string;
-  userId: string;
-  companyName: string;
-  address: string;
-  vatNumber: string | null;
-  createdAt: Date;
-  user: {
-    id: string;
-    name: string;
-    email: string | null;
-    phone: string | null;
-    image: string | null;
-  };
-};
+import type { ClientListItem } from "@/types/entities";
 
 interface ClientActionsProps {
-  client: Client;
+  client: ClientListItem;
 }
 
 export function ClientActions({ client }: ClientActionsProps) {

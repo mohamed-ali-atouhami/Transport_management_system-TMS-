@@ -8,41 +8,10 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Settings, Package } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-export type Shipment = {
-  id: string;
-  tripId: string | null;
-  clientId: string;
-  trackingNumber: string;
-  description: string;
-  weight: number | null;
-  volume: number | null;
-  price: number;
-  pickupAddress: string;
-  deliveryAddress: string;
-  priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-  status: "PENDING" | "ASSIGNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
-  pickupDate: Date | null;
-  deliveryDate: Date | null;
-  createdAt: Date;
-  client: {
-    id: string;
-    companyName: string;
-    user: {
-      id: string;
-      name: string;
-      email?: string;
-    };
-  };
-  trip: {
-    id: string;
-    departure: string;
-    destination: string;
-  } | null;
-};
+import type { ShipmentListItem } from "@/types/entities";
 
 interface ShipmentActionsProps {
-  shipment: Shipment;
+  shipment: ShipmentListItem;
   clients: Array<{ id: string; companyName: string; user: { name: string; email: string } }>;
   trips: Array<{ id: string; departure: string; destination: string; dateStart: Date }>;
 }

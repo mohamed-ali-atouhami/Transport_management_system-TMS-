@@ -10,17 +10,14 @@ import {
   type VehicleSchema,
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
+import type { FormActionState } from "@/types/action-result";
+import type { Prisma } from "@prisma/client";
 
 // ==================== Types ====================
 
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
-
 // ==================== Create Vehicle ====================
 
-export async function createVehicle(currentState: CurrentState, formData: VehicleSchema) {
+export async function createVehicle(currentState: FormActionState, formData: VehicleSchema) {
   const parsed = parseActionInput(vehicleSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -72,7 +69,7 @@ export async function createVehicle(currentState: CurrentState, formData: Vehicl
 
 // ==================== Update Vehicle ====================
 
-export async function updateVehicle(currentState: CurrentState, formData: VehicleSchema) {
+export async function updateVehicle(currentState: FormActionState, formData: VehicleSchema) {
   const parsed = parseActionInput(updateVehicleInputSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -123,7 +120,7 @@ export async function updateVehicle(currentState: CurrentState, formData: Vehicl
       }
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.VehicleUpdateInput = {};
 
     if (formData.plateNumber !== undefined) updateData.plateNumber = formData.plateNumber;
     if (formData.type !== undefined) updateData.type = formData.type;

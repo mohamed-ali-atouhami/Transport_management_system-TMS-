@@ -25,15 +25,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
-
-type Issue = {
-  id: string;
-  status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
-  resolution: string | null;
-};
+import type { IssueListItem } from "@/types/entities";
 
 type IssueActionsProps = {
-  issue: Issue;
+  issue: Pick<IssueListItem, "id" | "status" | "resolution">;
 };
 
 export function IssueActions({ issue }: IssueActionsProps) {

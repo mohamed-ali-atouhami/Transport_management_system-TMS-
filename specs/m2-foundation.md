@@ -15,8 +15,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | (a) | Shared profile guards + dashboard/list pages use them | Merged (#30) |
 | (b) | `transitionTrip` service | Merged (#31) |
 | (c) | Shipment assignment + `notifyAdmins` | Merged (#32) |
-| (d) | `lib/display/*`, `StatusBadge` | Ready for PR (`v2/m2-status-format`) |
-| (e) | Prisma-derived entity types + `ActionResult` | Pending |
+| (d) | `lib/display/*`, `StatusBadge` | Merged (#33) |
+| (e) | Prisma-derived entity types + `ActionResult` | Ready for PR (`v2/m2-types-action-result`) |
 | (f) | Dead code + stale generated client | Pending |
 | (g) | Dependency removals | Pending |
 | (h) | Next.js patch | Pending |
@@ -69,3 +69,11 @@ Keep at **`lib/` root:** `prisma.ts`, `utils.ts` (Next/shadcn convention).
 Existing: `actions/`, `services/` — unchanged. Orchestration stays in `services/`; pure rules in `domain/` after (f).
 
 **PR (f) acceptance (add when doing layout):** `npm test` green; no duplicate modules at old paths; grep/update any docs that cite old `@/lib/...` paths.
+
+## PR (e) acceptance
+
+- [x] `src/types/entities.ts` — Prisma `include` constants + list row types (`TripListItem`, `ShipmentListItem`, driver/client/vehicle/issue)
+- [x] `src/types/action-result.ts` — `FormActionState`, `FormActionResult`, `MessageActionResult`, helpers
+- [x] Admin list pages + tables + `*Actions` use shared entity types (no hand-copied row types)
+- [x] Form server actions use `FormActionState` instead of local `CurrentState`; several `any` update payloads typed with Prisma
+- [x] `test/Units/action-result.test.ts`; full `npm test` green
