@@ -17,8 +17,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | (c) | Shipment assignment + `notifyAdmins` | Merged (#32) |
 | (d) | `lib/display/*`, `StatusBadge` | Merged (#33) |
 | (e) | Prisma-derived entity types + `ActionResult` | Merged (#34) |
-| (f) | Dead code + stale generated client + `lib/auth`, `lib/domain` | Ready for PR (`v2/m2-dead-code-layout`) |
-| (g) | Dependency removals | Pending |
+| (f) | Dead code + stale generated client + `lib/auth`, `lib/domain` | Merged (#35) |
+| (g) | Dependency removals | Ready for PR (`v2/m2-deps-cleanup`) |
 | (h) | Next.js patch | Pending |
 
 ## PR (a) acceptance
@@ -82,3 +82,10 @@ Existing: `actions/`, `services/` — unchanged. Orchestration stays in `service
 - [x] `src/lib/auth/` — `rbac`, `policies`, `driver-policy`, `temporary-password` (imports `@/lib/auth/...`)
 - [x] `src/lib/domain/` — trip/shipment/issue rules, capacity, availability, tracking, wizard suggestions, trip client notifications (imports `@/lib/domain/...`)
 - [x] No duplicate modules at former `lib/` root paths; full `npm test` green
+
+## PR (g) acceptance
+
+- [x] Remove unused: `@tanstack/react-query`, devtools, `@tanstack/react-table`, `next-cloudinary`, `postgres`, `@neon/env`, `@neon/config`
+- [x] `AppProviders` — `ThemeProvider` + `Toaster` only (no React Query)
+- [x] `scripts/ensure-test-database.mjs` uses `pg` (already a dependency); remove root `neon.ts` tied to `@neon/config`
+- [x] `npm test` and production `npm run build` green
