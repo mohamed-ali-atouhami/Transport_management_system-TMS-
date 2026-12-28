@@ -11,7 +11,7 @@ import {
   type TripSchema,
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
-import { createNotification } from "@/lib/create-notification";
+import { createNotification, notifyAdmins } from "@/lib/create-notification";
 import { notifyClientsOnTripShipmentMove } from "@/lib/trip-client-notifications";
 import {
   activeTripOverlapWhere,
@@ -412,20 +412,12 @@ export async function updateTripStatus(tripId: string, status: TripStatus) {
       link: `/list/trips/${tripId}`,
     });
 
-    const admins = await prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
-      select: { id: true },
+    await notifyAdmins({
+      title: "Trip Status Updated",
+      message: `Trip ${result.departure} → ${result.destination} is now ${status}`,
+      type: "TRIP_UPDATE",
+      link: `/list/trips/${tripId}`,
     });
-
-    for (const admin of admins) {
-      await createNotification({
-        userId: admin.id,
-        title: "Trip Status Updated",
-        message: `Trip ${result.departure} → ${result.destination} is now ${status}`,
-        type: "TRIP_UPDATE",
-        link: `/list/trips/${tripId}`,
-      });
-    }
 
     if (result.clientShipmentMove && result.clientShipmentIds.length > 0) {
       await notifyClientsOnTripShipmentMove({

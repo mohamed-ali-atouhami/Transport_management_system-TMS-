@@ -10,7 +10,7 @@ import {
 import { issueReportThrottleMessage } from "@/lib/action-throttle";
 import { parseActionInput } from "@/lib/parse-action-input";
 import type { TripStatus, IssueType, PriorityLevel } from "@prisma/client";
-import { createNotification } from "@/lib/create-notification";
+import { createNotification, notifyAdmins } from "@/lib/create-notification";
 import { notifyClientsOnTripShipmentMove } from "@/lib/trip-client-notifications";
 import { revalidatePath } from "next/cache";
 import { revalidateTransportData } from "@/lib/trip-rules";
@@ -56,20 +56,12 @@ export async function driverUpdateTripStatus(tripId: string, status: TripStatus)
       link: `/list/trips/${tripId}`,
     });
 
-    const admins = await prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
-      select: { id: true },
+    await notifyAdmins({
+      title: "Driver Updated Trip Status",
+      message: `Driver ${result.driver.name} updated trip ${result.departure} → ${result.destination} to ${status}`,
+      type: "TRIP_UPDATE",
+      link: `/list/trips/${tripId}`,
     });
-
-    for (const admin of admins) {
-      await createNotification({
-        userId: admin.id,
-        title: "Driver Updated Trip Status",
-        message: `Driver ${result.driver.name} updated trip ${result.departure} → ${result.destination} to ${status}`,
-        type: "TRIP_UPDATE",
-        link: `/list/trips/${tripId}`,
-      });
-    }
 
     if (result.clientShipmentMove && result.clientShipmentIds.length > 0) {
       await notifyClientsOnTripShipmentMove({
@@ -201,21 +193,12 @@ export async function reportTripIssue(
       },
     });
 
-    // Notify all admins about the issue
-    const admins = await prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
-      select: { id: true },
+    await notifyAdmins({
+      title: "New Issue Reported",
+      message: `Driver ${driverProfile.user.name} reported a ${severity} issue: ${issueType}`,
+      type: "SYSTEM",
+      link: `/list/issues`,
     });
-
-    for (const admin of admins) {
-      await createNotification({
-        userId: admin.id,
-        title: "New Issue Reported",
-        message: `Driver ${driverProfile.user.name} reported a ${severity} issue: ${issueType}`,
-        type: "SYSTEM",
-        link: `/list/issues`,
-      });
-    }
 
     revalidatePath("/list/issues");
     revalidatePath("/admin");

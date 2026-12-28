@@ -15,14 +15,14 @@ import {
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { shipmentRequestThrottleMessage } from "@/lib/action-throttle";
 import { auth } from "@clerk/nextjs/server";
-import { createNotification } from "@/lib/create-notification";
+import { createNotification, notifyAdmins } from "@/lib/create-notification";
+import { assignPendingShipmentToTrip } from "@/lib/services/shipment-assignment";
 import { revalidateTransportData, syncTripTotalCost } from "@/lib/trip-rules";
 import {
   canTransitionShipmentStatus,
   resolveShipmentStatus,
   statusForNewShipment,
 } from "@/lib/shipment-status";
-import { capacityExceededMessage } from "@/lib/shipment-capacity";
 import { allocateUniqueTrackingNumber } from "@/lib/tracking-number";
 
 // ==================== Types ====================
@@ -577,20 +577,12 @@ export async function requestShipment(currentState: CurrentState, formData: Clie
       link: `/list/shipments/${shipment.id}`,
     });
 
-    const admins = await prisma.user.findMany({
-      where: { role: "ADMIN", isActive: true },
-      select: { id: true },
+    await notifyAdmins({
+      title: "New Shipment Request",
+      message: `${clientProfile.user.name} requested shipment ${shipment.trackingNumber}`,
+      type: "SHIPMENT",
+      link: `/list/shipments/${shipment.id}`,
     });
-
-    for (const admin of admins) {
-      await createNotification({
-        userId: admin.id,
-        title: "New Shipment Request",
-        message: `${clientProfile.user.name} requested shipment ${shipment.trackingNumber}`,
-        type: "SHIPMENT",
-        link: `/list/shipments/${shipment.id}`,
-      });
-    }
 
     revalidateTransportData();
 
@@ -618,112 +610,18 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
   try {
     await requireRole("admin");
 
-    // Validate shipment exists and is pending
-    const shipment = await prisma.shipment.findUnique({
-      where: { id: shipmentId },
-      include: { trip: true },
+    const assigned = await assignPendingShipmentToTrip(shipmentId, tripId);
+    if (!assigned.ok) {
+      return { success: false, error: assigned.error };
+    }
+
+    await createNotification({
+      userId: assigned.clientUserId,
+      title: "Shipment Assigned",
+      message: `Your shipment ${assigned.trackingNumber} has been assigned to a trip`,
+      type: "SHIPMENT",
+      link: `/list/shipments/${shipmentId}`,
     });
-
-    if (!shipment) {
-      return {
-        success: false,
-        error: "Shipment not found",
-      };
-    }
-
-    if (shipment.status !== "PENDING") {
-      return {
-        success: false,
-        error: "Only pending shipments can be assigned to trips",
-      };
-    }
-
-    // Validate trip exists and is available (PLANNED or ONGOING)
-    const trip = await prisma.trip.findUnique({
-      where: { id: tripId },
-      include: {
-        shipments: {
-          select: { weight: true, volume: true },
-        },
-        vehicle: {
-          select: { capacityWeight: true, capacityVolume: true },
-        },
-      },
-    });
-
-    if (!trip) {
-      return {
-        success: false,
-        error: "Trip not found",
-      };
-    }
-
-    const toLoadLine = (line: { weight: typeof shipment.weight; volume: typeof shipment.volume }) => ({
-      weight: line.weight != null ? Number(line.weight) : null,
-      volume: line.volume != null ? Number(line.volume) : null,
-    });
-
-    const capacityError = capacityExceededMessage(
-      {
-        capacityWeight: trip.vehicle.capacityWeight ? Number(trip.vehicle.capacityWeight) : null,
-        capacityVolume: trip.vehicle.capacityVolume ? Number(trip.vehicle.capacityVolume) : null,
-      },
-      trip.shipments.map(toLoadLine),
-      toLoadLine(shipment),
-    );
-    if (capacityError) {
-      return { success: false, error: capacityError };
-    }
-
-    if (trip.status !== "PLANNED" && trip.status !== "ONGOING") {
-      return {
-        success: false,
-        error: "Shipments can only be assigned to planned or ongoing trips",
-      };
-    }
-
-    // A shipment put on a trip that is already moving must enter IN_TRANSIT.
-    // Leaving it ASSIGNED means trip completion never marks it delivered.
-    const assignedStatus = trip.status === "ONGOING" ? "IN_TRANSIT" : "ASSIGNED";
-
-    await prisma.$transaction(async (tx) => {
-      await tx.shipment.update({
-        where: { id: shipmentId },
-        data: {
-          tripId: tripId,
-          status: assignedStatus,
-          ...(assignedStatus === "IN_TRANSIT" && !shipment.pickupDate
-            ? { pickupDate: new Date() }
-            : {}),
-        },
-      });
-
-      await syncTripTotalCost(tripId, tx);
-    });
-
-    // Notify client about shipment assignment
-    const updatedShipment = await prisma.shipment.findUnique({
-      where: { id: shipmentId },
-      include: {
-        client: {
-          include: {
-            user: {
-              select: { id: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (updatedShipment) {
-      await createNotification({
-        userId: updatedShipment.client.user.id,
-        title: "Shipment Assigned",
-        message: `Your shipment ${updatedShipment.trackingNumber} has been assigned to a trip`,
-        type: "SHIPMENT",
-        link: `/list/shipments/${shipmentId}`,
-      });
-    }
 
     revalidateTransportData();
 
