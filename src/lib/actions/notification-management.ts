@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { getActorForAction } from "@/lib/rbac";
+import { getActorForAction } from "@/lib/auth/rbac";
 import {
   entityIdSchema,
   notificationFiltersSchema,

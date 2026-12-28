@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacityExceededMessage } from "@/lib/shipment-capacity";
+import { capacityExceededMessage } from "@/lib/domain/shipment-capacity";
 
 describe("shipment-capacity", () => {
   it("blocks when total weight exceeds known capacity", () => {

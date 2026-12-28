@@ -1,4 +1,4 @@
-import { requireClientProfileId, requirePageActor } from "@/lib/rbac";
+import { requireClientProfileId, requirePageActor } from "@/lib/auth/rbac";
 import { loadClientProfileForDashboard } from "@/lib/dashboard-profiles";
 import { prisma } from "@/lib/prisma";
 import ClientStatsCards from "@/components/client/ClientStatsCards";

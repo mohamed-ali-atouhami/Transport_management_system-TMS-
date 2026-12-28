@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableVehicleWhere, tripCoveringInstantWhere } from "@/lib/vehicle-availability";
+import { availableVehicleWhere, tripCoveringInstantWhere } from "@/lib/domain/vehicle-availability";
 
 describe("vehicle-availability", () => {
   it("treats planned/ongoing trips that cover an instant as busy", () => {

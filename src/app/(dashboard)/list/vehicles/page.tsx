@@ -1,4 +1,4 @@
-import { requirePageActor } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/auth/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import FormContainer from "@/components/admin/forms/FormContainer";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +10,7 @@ import TableSearch from "@/components/admin/tables/TableSearch";
 import Pagination from "@/components/admin/tables/Pagination";
 import { Prisma } from "@prisma/client";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
-import { availableVehicleWhere } from "@/lib/vehicle-availability";
+import { availableVehicleWhere } from "@/lib/domain/vehicle-availability";
 import { Badge } from "@/components/ui/badge";
 import { VehicleActions } from "@/components/admin/tables/VehicleActions";
 import { TableRow, TableCell } from "@/components/ui/table";

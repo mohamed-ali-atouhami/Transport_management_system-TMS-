@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestionDateKey } from "@/lib/trip-wizard-suggestions";
+import { suggestionDateKey } from "@/lib/domain/trip-wizard-suggestions";
 
 describe("trip-wizard-suggestions", () => {
   it("changes key when start or end dates change", () => {

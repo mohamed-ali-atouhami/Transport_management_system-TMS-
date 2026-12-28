@@ -1,7 +1,7 @@
 import type { ShipmentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { syncTripTotalCost } from "@/lib/trip-rules";
-import { capacityExceededMessage } from "@/lib/shipment-capacity";
+import { syncTripTotalCost } from "@/lib/domain/trip-rules";
+import { capacityExceededMessage } from "@/lib/domain/shipment-capacity";
 
 export type AssignShipmentToTripResult =
   | {

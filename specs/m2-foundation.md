@@ -16,14 +16,14 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | (b) | `transitionTrip` service | Merged (#31) |
 | (c) | Shipment assignment + `notifyAdmins` | Merged (#32) |
 | (d) | `lib/display/*`, `StatusBadge` | Merged (#33) |
-| (e) | Prisma-derived entity types + `ActionResult` | Ready for PR (`v2/m2-types-action-result`) |
-| (f) | Dead code + stale generated client | Pending |
+| (e) | Prisma-derived entity types + `ActionResult` | Merged (#34) |
+| (f) | Dead code + stale generated client + `lib/auth`, `lib/domain` | Ready for PR (`v2/m2-dead-code-layout`) |
 | (g) | Dependency removals | Pending |
 | (h) | Next.js patch | Pending |
 
 ## PR (a) acceptance
 
-- [x] `requireDriverProfileId` / `requireClientProfileId` in `rbac.ts` (redirect to `/account-disabled` when role lacks profile id)
+- [x] `requireDriverProfileId` / `requireClientProfileId` in `auth/rbac.ts` (redirect to `/account-disabled` when role lacks profile id)
 - [x] `dashboard-profiles.ts` — shared load for driver/client dashboards
 - [x] Driver/client dashboards; trips & shipments lists use profile helpers (no inline “profile not found” blocks)
 - [x] Admin/drivers/clients lists unchanged behaviour via `requirePageActor`
@@ -60,15 +60,13 @@ Keep at **`lib/` root:** `prisma.ts`, `utils.ts` (Next/shadcn convention).
 |------|--------|----------------------------------------------------------------------|
 | **M2 (d)** — done on `v2/m2-status-format` | `display/` | `status.ts`, `format.ts` → `display/`; + `StatusBadge` in `components/` |
 | **M2 (d)** — done | `cloudinary/` | `cloudinary.ts` → `signature.ts`; `cloudinary-upload.ts` → `upload-policy.ts`; `image-validation.ts` |
-| **M2 (f)** | `auth/` | `rbac.ts`, `policies.ts`, `driver-policy.ts`, `temporary-password.ts` |
-| **M2 (f)** | `domain/` | `trip-rules.ts`, `shipment-status.ts`, `issue-rules.ts`, `shipment-capacity.ts`, `vehicle-availability.ts`, `tracking-number.ts`, `trip-wizard-suggestions.ts`, `trip-client-notifications.ts` |
+| **M2 (f)** — done on `v2/m2-dead-code-layout` | `auth/` | `rbac.ts`, `policies.ts`, `driver-policy.ts`, `temporary-password.ts` |
+| **M2 (f)** — done | `domain/` | `trip-rules.ts`, `shipment-status.ts`, `issue-rules.ts`, `shipment-capacity.ts`, `vehicle-availability.ts`, `tracking-number.ts`, `trip-wizard-suggestions.ts`, `trip-client-notifications.ts` |
 | **M2 (e)** (optional, with types/`ActionResult`) | `actions-core/` | `safe-action.ts`, `parse-action-input.ts`, `action-throttle.ts`, `FormValidationSchema.ts` |
 | **M4** | `list/` | `list-query.ts`, `dashboard-profiles.ts`, `settings.ts`; consider `date-input.ts` → `display/` |
 | **M5** | `notifications/` | `create-notification.ts`, `email.ts`, `escape-html.ts` |
 
 Existing: `actions/`, `services/` — unchanged. Orchestration stays in `services/`; pure rules in `domain/` after (f).
-
-**PR (f) acceptance (add when doing layout):** `npm test` green; no duplicate modules at old paths; grep/update any docs that cite old `@/lib/...` paths.
 
 ## PR (e) acceptance
 
@@ -77,3 +75,10 @@ Existing: `actions/`, `services/` — unchanged. Orchestration stays in `service
 - [x] Admin list pages + tables + `*Actions` use shared entity types (no hand-copied row types)
 - [x] Form server actions use `FormActionState` instead of local `CurrentState`; several `any` update payloads typed with Prisma
 - [x] `test/Units/action-result.test.ts`; full `npm test` green
+
+## PR (f) acceptance
+
+- [x] Delete stale `src/generated/prisma` (app uses `@prisma/client` from `prisma/schema.prisma` only); remove `eslintConfig.ignorePatterns` entry
+- [x] `src/lib/auth/` — `rbac`, `policies`, `driver-policy`, `temporary-password` (imports `@/lib/auth/...`)
+- [x] `src/lib/domain/` — trip/shipment/issue rules, capacity, availability, tracking, wizard suggestions, trip client notifications (imports `@/lib/domain/...`)
+- [x] No duplicate modules at former `lib/` root paths; full `npm test` green

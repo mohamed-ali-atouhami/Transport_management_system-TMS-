@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getActor, requireRole } from "@/lib/rbac";
+import { getActor, requireRole } from "@/lib/auth/rbac";
 import { transitionTrip } from "@/lib/services/trip-transition";
 import {
   smartSuggestionsDateInputSchema,
@@ -12,13 +12,13 @@ import {
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { createNotification, notifyAdmins } from "@/lib/create-notification";
-import { notifyClientsOnTripShipmentMove } from "@/lib/trip-client-notifications";
+import { notifyClientsOnTripShipmentMove } from "@/lib/domain/trip-client-notifications";
 import {
   activeTripOverlapWhere,
   isFinishedTripStatus,
   revalidateTransportData,
   syncTripTotalCost,
-} from "@/lib/trip-rules";
+} from "@/lib/domain/trip-rules";
 import { clientErrorMessage } from "@/lib/safe-action";
 import type { FormActionState } from "@/types/action-result";
 import type { Prisma } from "@prisma/client";

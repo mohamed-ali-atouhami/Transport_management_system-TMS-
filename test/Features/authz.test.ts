@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ensureTestIdentityUsers, TEST_CLERK_IDS } from "../helpers/fixtures";
 import { prisma } from "@/lib/prisma";
-import { AuthError, getActor } from "@/lib/rbac";
+import { AuthError, getActor } from "@/lib/auth/rbac";
 import { getUnreadCount } from "@/lib/actions/notification-management";
 
 const { auth } = vi.hoisted(() => ({

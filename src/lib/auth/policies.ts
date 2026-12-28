@@ -1,4 +1,4 @@
-import type { Actor } from "@/lib/rbac";
+import type { Actor } from "@/lib/auth/rbac";
 
 export function canViewTrip(
   actor: Actor,

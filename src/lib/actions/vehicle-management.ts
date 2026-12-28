@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { requireRole } from "@/lib/rbac";
+import { requireRole } from "@/lib/auth/rbac";
 import {
   updateVehicleInputSchema,
   vehicleSchema,

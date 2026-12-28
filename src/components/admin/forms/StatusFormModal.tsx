@@ -24,7 +24,7 @@ import { updateTripStatus } from "@/lib/actions/trip-management";
 import { updateVehicleStatus } from "@/lib/actions/vehicle-management";
 import { updateShipmentStatus } from "@/lib/actions/shipment-management";
 import { updateDriverStatus } from "@/lib/actions/profile-management";
-import { manualShipmentStatusChoices } from "@/lib/shipment-status";
+import { manualShipmentStatusChoices } from "@/lib/domain/shipment-status";
 
 type TripStatus = "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
 type VehicleStatus = "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";

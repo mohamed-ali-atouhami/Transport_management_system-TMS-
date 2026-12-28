@@ -1,4 +1,4 @@
-import { requirePageActor } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/auth/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import { prisma } from "@/lib/prisma";
 import { Users, UserCheck, UserX } from "lucide-react";

@@ -13,7 +13,7 @@ import {
   requireClientProfileId,
   requireDriverProfileId,
   requirePageActor,
-} from "@/lib/rbac";
+} from "@/lib/auth/rbac";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 import {
   shipmentAdminClientInclude,

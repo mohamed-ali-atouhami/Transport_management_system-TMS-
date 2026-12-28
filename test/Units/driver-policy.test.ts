@@ -3,7 +3,7 @@ import {
   DRIVER_ALLOWED_TRIP_TRANSITIONS,
   DRIVER_CANNOT_CANCEL_TRIP_MESSAGE,
   driverCanTransitionTrip,
-} from "@/lib/driver-policy";
+} from "@/lib/auth/driver-policy";
 
 describe("driver-policy (D3)", () => {
   it("allows start and complete only", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildClientShipmentMoveCopy } from "@/lib/trip-client-notifications";
+import { buildClientShipmentMoveCopy } from "@/lib/domain/trip-client-notifications";
 
 const route = { departure: "Casablanca", destination: "Rabat" };
 

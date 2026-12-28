@@ -2,7 +2,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { getActor, requireRole } from "@/lib/rbac";
+import { getActor, requireRole } from "@/lib/auth/rbac";
 import {
   assignUserRoleInputSchema,
   entityIdSchema,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/FormValidationSchema";
 import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { sendTemporaryPasswordEmail } from "@/lib/email";
-import { generateOneTimePassword } from "@/lib/temporary-password";
+import { generateOneTimePassword } from "@/lib/auth/temporary-password";
 import {
   deleteClerkUserTolerateMissing,
   provisionInputFromClerkApiUser,

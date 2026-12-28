@@ -1,9 +1,9 @@
-import { requirePageActor } from "@/lib/rbac";
+import { requirePageActor } from "@/lib/auth/rbac";
 import {
   canViewShipment,
   canSeeShipmentPrice,
   canSeeShipmentClientEmail,
-} from "@/lib/policies";
+} from "@/lib/auth/policies";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";

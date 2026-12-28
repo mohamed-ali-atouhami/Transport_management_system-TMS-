@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({
 import { prisma } from "@/lib/prisma";
 import { TEST_CLERK_IDS, ensureTestIdentityUsers } from "../helpers/fixtures";
 import { driverUpdateTripStatus } from "@/lib/actions/driver-actions";
-import { DRIVER_CANNOT_CANCEL_TRIP_MESSAGE } from "@/lib/driver-policy";
+import { DRIVER_CANNOT_CANCEL_TRIP_MESSAGE } from "@/lib/auth/driver-policy";
 
 function stamp() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

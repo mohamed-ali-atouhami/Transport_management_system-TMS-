@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDateInput, toDateInputValue, toDateTimeLocalValue } from "@/lib/date-input";
-import { manualShipmentStatusChoices, resolveShipmentStatus, statusForNewShipment } from "@/lib/shipment-status";
+import { manualShipmentStatusChoices, resolveShipmentStatus, statusForNewShipment } from "@/lib/domain/shipment-status";
 
 describe("date inputs", () => {
   it("shows a datetime-local value in local time", () => {
