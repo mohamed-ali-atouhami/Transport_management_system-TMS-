@@ -7,40 +7,10 @@ import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
-
-type Shipment = {
-  id: string;
-  tripId: string | null;
-  clientId: string;
-  trackingNumber: string;
-  description: string;
-  weight: number | null;
-  volume: number | null;
-  price: number;
-  pickupAddress: string;
-  deliveryAddress: string;
-  priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-  status: "PENDING" | "ASSIGNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
-  pickupDate: Date | null;
-  deliveryDate: Date | null;
-  createdAt: Date;
-  client: {
-    id: string;
-    companyName: string;
-    user: {
-      id: string;
-      name: string;
-    };
-  };
-  trip: {
-    id: string;
-    departure: string;
-    destination: string;
-  } | null;
-};
+import type { ShipmentListItem } from "@/types/entities";
 
 type ShipmentsTableProps = {
-  shipments: Shipment[];
+  shipments: ShipmentListItem[];
   clients: Array<{ id: string; companyName: string; user: { name: string; email: string } }>;
   trips: Array<{ id: string; departure: string; destination: string; dateStart: Date }>;
   columns: TableColumn[];
@@ -60,7 +30,7 @@ const formatDate = (date: Date | null) => {
 };
 
 export function ShipmentsTable({ shipments, clients, trips, columns, isAdmin = true }: ShipmentsTableProps) {
-  const renderRow = (shipment: Shipment) => {
+  const renderRow = (shipment: ShipmentListItem) => {
     return (
       <TableRow key={shipment.id} className="hover:bg-gray-50">
         <TableCell>

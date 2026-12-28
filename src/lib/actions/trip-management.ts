@@ -20,19 +20,16 @@ import {
   syncTripTotalCost,
 } from "@/lib/trip-rules";
 import { clientErrorMessage } from "@/lib/safe-action";
+import type { FormActionState } from "@/types/action-result";
+import type { Prisma } from "@prisma/client";
 
 // ==================== Types ====================
 
 type TripStatus = "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
 
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
-
 // ==================== Create Trip ====================
 
-export async function createTrip(currentState: CurrentState, formData: TripSchema) {
+export async function createTrip(currentState: FormActionState, formData: TripSchema) {
   const parsed = parseActionInput(tripSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -159,7 +156,7 @@ export async function createTrip(currentState: CurrentState, formData: TripSchem
 
 // ==================== Update Trip ====================
 
-export async function updateTrip(currentState: CurrentState, formData: TripSchema) {
+export async function updateTrip(currentState: FormActionState, formData: TripSchema) {
   const parsed = parseActionInput(updateTripInputSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -289,7 +286,7 @@ export async function updateTrip(currentState: CurrentState, formData: TripSchem
       }
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.TripUncheckedUpdateInput = {};
 
     if (formData.driverId) updateData.driverId = formData.driverId;
     if (formData.vehicleId) updateData.vehicleId = formData.vehicleId;
@@ -550,7 +547,7 @@ export async function getSmartDriverSuggestions(dateStart: Date, dateEnd?: Date 
     });
 
     return driversWithScore;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching smart driver suggestions:", error);
     return [];
   }
@@ -662,7 +659,7 @@ export async function getSmartVehicleSuggestions(dateStart: Date, dateEnd?: Date
     });
 
     return vehiclesWithScore;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching smart vehicle suggestions:", error);
     return [];
   }

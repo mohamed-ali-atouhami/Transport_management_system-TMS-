@@ -11,17 +11,11 @@ import {
   type DriverProfileSchema,
 } from "@/lib/FormValidationSchema";
 import { parseActionInput } from "@/lib/parse-action-input";
-
-// ==================== Types ====================
-
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
+import type { FormActionState } from "@/types/action-result";
 
 // ==================== Update Driver Profile ====================
 
-export async function updateDriverProfile(currentState: CurrentState, formData: DriverProfileSchema) {
+export async function updateDriverProfile(currentState: FormActionState, formData: DriverProfileSchema) {
   const parsed = parseActionInput(driverProfileSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };
@@ -150,7 +144,7 @@ export async function updateDriverStatus(driverId: string, status: "ACTIVE" | "I
 
 // ==================== Update Client Profile ====================
 
-export async function updateClientProfile(currentState: CurrentState, formData: ClientProfileSchema) {
+export async function updateClientProfile(currentState: FormActionState, formData: ClientProfileSchema) {
   const parsed = parseActionInput(clientProfileSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };

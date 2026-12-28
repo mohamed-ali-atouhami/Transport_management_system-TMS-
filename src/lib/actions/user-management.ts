@@ -19,6 +19,8 @@ import {
   upsertProvisionedUser,
 } from "@/lib/services/user-provisioning";
 import { clientErrorMessage } from "@/lib/safe-action";
+import type { FormActionState, MessageActionResult } from "@/types/action-result";
+import type { Prisma } from "@prisma/client";
 
 async function deleteClerkAccountOrReport(
   deleteUser: (userId: string) => Promise<unknown>,
@@ -37,11 +39,6 @@ async function deleteClerkAccountOrReport(
 }
 
 // ==================== Types ====================
-
-type CurrentState = {
-  success: boolean;
-  error: boolean | string;
-};
 
 /**
  * Changing a client to another role deletes ClientProfile, and shipments
@@ -80,7 +77,7 @@ async function getRoleChangeBlockReason(
 
 // ==================== Update User ====================
 
-export async function updateUser(currentState: CurrentState, formData: UserSchema) {
+export async function updateUser(currentState: FormActionState, formData: UserSchema) {
   const parsed = parseActionInput(userSchema, formData);
   if (!parsed.ok) {
     return { success: false, error: parsed.error };

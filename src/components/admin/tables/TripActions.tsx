@@ -7,44 +7,10 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Settings } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-export type Trip = {
-  id: string;
-  driverId: string;
-  vehicleId: string;
-  departure: string;
-  destination: string;
-  dateStart: Date;
-  dateEnd: Date | null;
-  estimatedDuration: number | null;
-  actualDuration: number | null;
-  distance: number | null;
-  status: "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED";
-  totalCost: number;
-  notes: string | null;
-  createdAt: Date;
-  driver: {
-    id: string;
-    user: {
-      id: string;
-      name: string;
-      email: string;
-    };
-  };
-  vehicle: {
-    id: string;
-    plateNumber: string;
-    brand: string;
-    model: string;
-  };
-  _count: {
-    shipments: number;
-    expenses: number;
-  };
-};
+import type { TripListItem } from "@/types/entities";
 
 interface TripActionsProps {
-  trip: Trip;
+  trip: TripListItem;
   drivers: Array<{ id: string; name: string; email: string; licenseNumber: string }>;
   vehicles: Array<{ id: string; label: string; plateNumber: string; brand: string; model: string; type: string }>;
 }

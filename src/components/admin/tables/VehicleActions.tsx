@@ -7,25 +7,10 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Settings } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-export type Vehicle = {
-  id: string;
-  plateNumber: string;
-  type: string;
-  brand: string;
-  model: string;
-  status: "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";
-  mileage: number;
-  purchaseDate: Date | null;
-  lastServiceDate: Date | null;
-  capacityWeight: number | null;
-  capacityVolume: number | null;
-  image: string | null;
-  createdAt: Date;
-};
+import type { VehicleListItem } from "@/types/entities";
 
 interface VehicleActionsProps {
-  vehicle: Vehicle;
+  vehicle: VehicleListItem;
 }
 
 export function VehicleActions({ vehicle }: VehicleActionsProps) {

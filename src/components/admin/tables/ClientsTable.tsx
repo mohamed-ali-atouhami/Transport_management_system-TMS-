@@ -1,7 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { ClientActions, Client } from "@/components/admin/tables/ClientActions";
+import { ClientActions } from "@/components/admin/tables/ClientActions";
+import type { ClientListItem } from "@/types/entities";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
 
 type ClientsTableProps = {
-  clients: Client[];
+  clients: ClientListItem[];
   columns: TableColumn[];
 };
 
@@ -23,7 +24,7 @@ const getInitials = (name: string) => {
 };
 
 export function ClientsTable({ clients, columns }: ClientsTableProps) {
-  const renderRow = (client: Client) => {
+  const renderRow = (client: ClientListItem) => {
     return (
       <TableRow key={client.id} className="hover:bg-gray-50">
         <TableCell>

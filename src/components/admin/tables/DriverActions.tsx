@@ -9,25 +9,10 @@ import { MoreHorizontal, Settings, User } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DriverProfileSchema } from "@/lib/FormValidationSchema";
-
-export type Driver = {
-  id: string;
-  userId: string;
-  licenseNumber: string;
-  experienceYears: number;
-  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
-  createdAt: Date;
-  user: {
-    id: string;
-    name: string;
-    email: string | null;
-    phone: string | null;
-    image: string | null;
-  };
-};
+import type { DriverListItem } from "@/types/entities";
 
 interface DriverActionsProps {
-  driver: Driver;
+  driver: DriverListItem;
 }
 
 export function DriverActions({ driver }: DriverActionsProps) {

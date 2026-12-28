@@ -15,37 +15,13 @@ import {
   requirePageActor,
 } from "@/lib/rbac";
 import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
-
-type Shipment = {
-  id: string;
-  tripId: string | null;
-  clientId: string;
-  trackingNumber: string;
-  description: string;
-  weight: number | null;
-  volume: number | null;
-  price: number;
-  pickupAddress: string;
-  deliveryAddress: string;
-  priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
-  status: "PENDING" | "ASSIGNED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
-  pickupDate: Date | null;
-  deliveryDate: Date | null;
-  createdAt: Date;
-  client: {
-    id: string;
-    companyName: string;
-    user: {
-      id: string;
-      name: string;
-    };
-  };
-  trip: {
-    id: string;
-    departure: string;
-    destination: string;
-  } | null;
-};
+import {
+  shipmentAdminClientInclude,
+  shipmentListInclude,
+  type ShipmentAdminClientOption,
+  type ShipmentAdminTripOption,
+  type ShipmentListItem,
+} from "@/types/entities";
 
 const getColumns = (isAdmin: boolean, isDriver: boolean): TableColumn[] => {
   const baseColumns: TableColumn[] = [
@@ -226,27 +202,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
         take: ITEMS_PER_PAGE,
         skip: (pageNumber - 1) * ITEMS_PER_PAGE,
         orderBy,
-        include: {
-          client: {
-            select: {
-              id: true,
-              companyName: true,
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                },
-              },
-            },
-          },
-          trip: {
-            select: {
-              id: true,
-              departure: true,
-              destination: true,
-            },
-          },
-        },
+        include: shipmentListInclude,
       }),
       prisma.shipment.count({
         where: query,
@@ -254,14 +210,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
       // Only fetch clients and trips if admin (clients don't need this data)
       isAdmin
         ? prisma.clientProfile.findMany({
-            include: {
-              user: {
-                select: {
-                  name: true,
-                  email: true,
-                },
-              },
-            },
+            include: shipmentAdminClientInclude,
           })
         : Promise.resolve([]),
       isAdmin
@@ -288,28 +237,34 @@ export default async function ShipmentsPage({ searchParams }: Props) {
     weight: shipment.weight ? Number(shipment.weight) : null,
     volume: shipment.volume ? Number(shipment.volume) : null,
     price: Number(shipment.price),
-  })) as Shipment[];
+  })) satisfies ShipmentListItem[];
 
-  const clientsData = Array.isArray(clients) && clients.length > 0
-    ? clients.map((client: any) => ({
-        id: client.id,
-        companyName: client.companyName,
-        user: {
-          name: client.user.name,
-          email: client.user.email,
-        },
-      }))
-    : [];
+  const clientsData: Array<{
+    id: string;
+    companyName: string;
+    user: { name: string; email: string };
+  }> =
+    Array.isArray(clients) && clients.length > 0
+      ? (clients as ShipmentAdminClientOption[]).map((client) => ({
+          id: client.id,
+          companyName: client.companyName,
+          user: {
+            name: client.user.name,
+            email: client.user.email ?? "",
+          },
+        }))
+      : [];
 
-  const tripsData = Array.isArray(trips) && trips.length > 0
-    ? trips.map((trip: any) => ({
-        id: trip.id,
-        departure: trip.departure,
-        destination: trip.destination,
-        dateStart: trip.dateStart,
-        status: trip.status,
-      }))
-    : [];
+  const tripsData: ShipmentAdminTripOption[] =
+    Array.isArray(trips) && trips.length > 0
+      ? trips.map((trip) => ({
+          id: trip.id,
+          departure: trip.departure,
+          destination: trip.destination,
+          dateStart: trip.dateStart,
+          status: trip.status,
+        }))
+      : [];
 
   return (
     <div className="space-y-6">

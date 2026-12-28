@@ -14,22 +14,7 @@ import { availableVehicleWhere } from "@/lib/vehicle-availability";
 import { Badge } from "@/components/ui/badge";
 import { VehicleActions } from "@/components/admin/tables/VehicleActions";
 import { TableRow, TableCell } from "@/components/ui/table";
-
-type Vehicle = {
-  id: string;
-  plateNumber: string;
-  type: string;
-  brand: string;
-  model: string;
-  status: "ACTIVE" | "IN_MAINTENANCE" | "INACTIVE";
-  image: string | null;
-  mileage: number;
-  purchaseDate: Date | null;
-  lastServiceDate: Date | null;
-  capacityWeight: number | null;
-  capacityVolume: number | null;
-  createdAt: Date;
-};
+import type { VehicleListItem } from "@/types/entities";
 
 const getColumns = (): TableColumn[] => [
   {
@@ -130,7 +115,7 @@ export default async function VehiclesPage({ searchParams }: Props) {
     ...vehicle,
     capacityWeight: vehicle.capacityWeight ? Number(vehicle.capacityWeight) : null,
     capacityVolume: vehicle.capacityVolume ? Number(vehicle.capacityVolume) : null,
-  })) as Vehicle[];
+  })) satisfies VehicleListItem[];
 
   return (
     <div className="space-y-6">
