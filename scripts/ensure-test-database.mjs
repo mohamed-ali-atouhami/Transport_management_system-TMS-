@@ -4,7 +4,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import postgres from "postgres";
+import pg from "pg";
+
+const { Pool } = pg;
 
 const TEST_DB = "tms_db_test";
 
@@ -28,24 +30,20 @@ function readDatabaseUrlFromEnvFile() {
 function maintenanceUrl(devUrl) {
   const url = new URL(devUrl);
   url.pathname = "/postgres";
-  // Prisma uses ?schema=public; postgres.js treats unknown query params as GUCs.
   url.search = "";
   return url.toString();
 }
 
-const devUrl = readDatabaseUrlFromEnvFile();
-const sql = postgres(maintenanceUrl(devUrl), { max: 1 });
+const pool = new Pool({ connectionString: maintenanceUrl(readDatabaseUrlFromEnvFile()), max: 1 });
 
 try {
-  const existing = await sql`
-    SELECT 1 FROM pg_database WHERE datname = ${TEST_DB}
-  `;
-  if (existing.length === 0) {
-    await sql.unsafe(`CREATE DATABASE ${TEST_DB}`);
+  const existing = await pool.query("SELECT 1 FROM pg_database WHERE datname = $1", [TEST_DB]);
+  if (existing.rowCount === 0) {
+    await pool.query(`CREATE DATABASE "${TEST_DB}"`);
     console.log(`Created database ${TEST_DB}`);
   } else {
     console.log(`Database ${TEST_DB} already exists`);
   }
 } finally {
-  await sql.end();
+  await pool.end();
 }
