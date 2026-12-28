@@ -1,8 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { IssueActions } from "@/components/admin/tables/IssueActions";
+import { StatusBadge } from "@/components/StatusBadge";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -43,36 +43,6 @@ type IssuesTableProps = {
   columns: TableColumn[];
 };
 
-const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (status) {
-    case "OPEN":
-      return "destructive";
-    case "IN_PROGRESS":
-      return "default";
-    case "RESOLVED":
-      return "secondary";
-    case "CLOSED":
-      return "outline";
-    default:
-      return "default";
-  }
-};
-
-const getSeverityBadgeVariant = (severity: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (severity) {
-    case "URGENT":
-      return "destructive";
-    case "HIGH":
-      return "destructive";
-    case "NORMAL":
-      return "default";
-    case "LOW":
-      return "secondary";
-    default:
-      return "default";
-  }
-};
-
 const getTypeLabel = (type: string): string => {
   const labels: Record<string, string> = {
     VEHICLE_BREAKDOWN: "Vehicle Breakdown",
@@ -98,10 +68,10 @@ export function IssuesTable({ issues, columns }: IssuesTableProps) {
             </div>
           </TableCell>
           <TableCell>
-            <Badge variant={getSeverityBadgeVariant(issue.severity)}>{issue.severity}</Badge>
+            <StatusBadge domain="issue-severity" value={issue.severity} display="shadcn" />
           </TableCell>
           <TableCell>
-            <Badge variant={getStatusBadgeVariant(issue.status)}>{issue.status}</Badge>
+            <StatusBadge domain="issue" value={issue.status} display="shadcn" />
           </TableCell>
           <TableCell>
             <div className="max-w-[300px]">

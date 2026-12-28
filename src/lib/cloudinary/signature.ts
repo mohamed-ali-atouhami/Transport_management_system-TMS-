@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
-import { CLOUDINARY_ALLOWED_FORMATS_PARAM } from "@/lib/cloudinary-upload";
+import { CLOUDINARY_ALLOWED_FORMATS_PARAM } from "@/lib/cloudinary/upload-policy";
 
 // ⚠️ IMPORTANT: This file should ONLY be imported in server-side code (API routes, server actions, server components)
 
@@ -9,27 +9,27 @@ import { CLOUDINARY_ALLOWED_FORMATS_PARAM } from "@/lib/cloudinary-upload";
  */
 function configureCloudinary() {
   const cloudinaryUrl = process.env.CLOUDINARY_URL;
-  
+
   if (!cloudinaryUrl) {
-    throw new Error('CLOUDINARY_URL environment variable is not set');
+    throw new Error("CLOUDINARY_URL environment variable is not set");
   }
-  
+
   // Parse CLOUDINARY_URL: cloudinary://api_key:api_secret@cloud_name
   const match = cloudinaryUrl.match(/cloudinary:\/\/([^:]+):([^@]+)@(.+)/);
-  
+
   if (!match || match.length !== 4) {
-    throw new Error('Invalid CLOUDINARY_URL format. Expected: cloudinary://api_key:api_secret@cloud_name');
+    throw new Error("Invalid CLOUDINARY_URL format. Expected: cloudinary://api_key:api_secret@cloud_name");
   }
-  
+
   const [, apiKey, apiSecret, cloudName] = match;
-  
+
   // Configure Cloudinary with explicit values
   cloudinary.config({
     cloud_name: cloudName,
     api_key: apiKey,
     api_secret: apiSecret,
   });
-  
+
   return { cloudName, apiKey, apiSecret };
 }
 
@@ -85,4 +85,3 @@ export function generateUploadSignature(params: {
     allowedFormats: CLOUDINARY_ALLOWED_FORMATS_PARAM,
   };
 }
-
