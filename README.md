@@ -17,8 +17,8 @@ A comprehensive transport management system built with Next.js, TypeScript, and 
 
 ## 📋 Prerequisites
 
-- Node.js 18+ 
-- PostgreSQL (Docker or hosted)
+- Node.js 20+ (22 in CI)
+- PostgreSQL (Docker Compose below, existing install, or hosted)
 - Clerk account (for authentication)
 - Cloudinary account (for image uploads)
 - Resend account (for emails - optional)
@@ -44,15 +44,23 @@ cp .env.example .env.local
 Edit `.env.local` with your actual values (see [Environment Variables](#environment-variables) section).
 
 4. **Set up the database:**
+
+**Option A — Docker Compose (recommended for new clones, includes pgvector):**
 ```bash
-# New empty local DB (tms_db):
+docker compose up -d
+# Uses credentials in .env.example (tms / tms / tms_db + tms_db_test)
 npm run prisma:migrate
-
-# Existing DB already matched via db push (M0b baseline bookkeeping only):
-npm run prisma:migrate:resolve-init
-
-# Prisma client is generated on npm install (postinstall)
 ```
+
+**Option B — existing local Postgres:**
+```bash
+npm run db:ensure-test-db   # creates tms_db_test if missing
+npm run prisma:migrate
+# If DB already matched schema via db push (M0b baseline only):
+# npm run prisma:migrate:resolve-init
+```
+
+Prisma client is generated on `npm install` (postinstall).
 
 5. **Run the development server:**
 ```bash

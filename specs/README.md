@@ -5,3 +5,5 @@ Short milestone specs live here. Each spec is written just before work starts on
 See `_template.md` for the structure.
 
 Future `src/lib` subfolders (`auth/`, `domain/`, `list/`, `notifications/`, …) are scheduled in **`m2-foundation.md` → “`src/lib` layout (planned)”**.
+
+Active milestone: **`m3-docker.md`** (Compose, health route, optional Dockerfile).

@@ -19,7 +19,7 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | (e) | Prisma-derived entity types + `ActionResult` | Merged (#34) |
 | (f) | Dead code + stale generated client + `lib/auth`, `lib/domain` | Merged (#35) |
 | (g) | Dependency removals | Merged (#36) |
-| (h) | Next.js patch | Ready for PR (`v2/m2-next-patch`) |
+| (h) | Next.js patch | Merged (#37) |
 
 ## PR (a) acceptance
 
