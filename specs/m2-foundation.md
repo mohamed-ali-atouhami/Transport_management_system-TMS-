@@ -18,8 +18,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 | (d) | `lib/display/*`, `StatusBadge` | Merged (#33) |
 | (e) | Prisma-derived entity types + `ActionResult` | Merged (#34) |
 | (f) | Dead code + stale generated client + `lib/auth`, `lib/domain` | Merged (#35) |
-| (g) | Dependency removals | Ready for PR (`v2/m2-deps-cleanup`) |
-| (h) | Next.js patch | Pending |
+| (g) | Dependency removals | Merged (#36) |
+| (h) | Next.js patch | Ready for PR (`v2/m2-next-patch`) |
 
 ## PR (a) acceptance
 
@@ -89,3 +89,13 @@ Existing: `actions/`, `services/` — unchanged. Orchestration stays in `service
 - [x] `AppProviders` — `ThemeProvider` + `Toaster` only (no React Query)
 - [x] `scripts/ensure-test-database.mjs` uses `pg` (already a dependency); remove root `neon.ts` tied to `@neon/config`
 - [x] `npm test` and production `npm run build` green
+
+## PR (h) acceptance
+
+- [x] `next` and `eslint-config-next` **16.0.10 → 16.0.11** (latest `16.0.x` patch; stays within `@clerk/nextjs` peer range)
+- [x] `npm test` (**109**) and `npm run build` green
+- Note: **16.5.x** fails Turbopack build with current `@clerk/nextjs` (`Server Actions must be async` in Clerk’s bundle); revisit with a Clerk bump outside M2
+
+## M2 complete (after PR h merges)
+
+Roadmap bundles **(a)–(h)** done when **(h)** is on `tms_v2`. Next milestone: **M3** (Docker) per plan.
