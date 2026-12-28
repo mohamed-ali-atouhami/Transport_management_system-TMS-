@@ -1,8 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { TripActions } from "@/components/admin/tables/TripActions";
+import { StatusBadge } from "@/components/StatusBadge";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -51,21 +51,6 @@ type TripsTableProps = {
   isAdmin?: boolean;
 };
 
-const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (status) {
-    case "PLANNED":
-      return "outline";
-    case "ONGOING":
-      return "default";
-    case "COMPLETED":
-      return "secondary";
-    case "CANCELLED":
-      return "destructive";
-    default:
-      return "default";
-  }
-};
-
 const formatDate = (date: Date | null) => {
   if (!date) return "-";
   return new Date(date).toLocaleString("en-US", {
@@ -103,7 +88,7 @@ export function TripsTable({ trips, drivers, vehicles, columns, isAdmin = false 
         </TableCell>
         <TableCell className="hidden lg:table-cell">{formatDate(trip.dateStart)}</TableCell>
         <TableCell>
-          <Badge variant={getStatusBadgeVariant(trip.status)}>{trip.status}</Badge>
+          <StatusBadge domain="trip" value={trip.status} display="shadcn" />
         </TableCell>
         {columns.some((column) => column.accessor === "cost") && (
           <TableCell className="hidden lg:table-cell">${trip.totalCost.toFixed(2)}</TableCell>

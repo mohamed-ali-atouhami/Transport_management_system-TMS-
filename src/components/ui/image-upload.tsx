@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, X, Image as ImageIcon } from "lucide-react";
-import { validateImageFile } from "@/lib/image-validation";
+import { validateImageFile } from "@/lib/cloudinary/image-validation";
 import { toast } from "sonner";
 
 interface ImageUploadProps {

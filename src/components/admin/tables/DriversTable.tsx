@@ -1,8 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { DriverActions, Driver } from "@/components/admin/tables/DriverActions";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
@@ -12,19 +12,6 @@ import { Eye } from "lucide-react";
 type DriversTableProps = {
   drivers: Driver[];
   columns: TableColumn[];
-};
-
-const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (status) {
-    case "ACTIVE":
-      return "default";
-    case "INACTIVE":
-      return "secondary";
-    case "SUSPENDED":
-      return "destructive";
-    default:
-      return "default";
-  }
 };
 
 const getInitials = (name: string) => {
@@ -68,9 +55,7 @@ export function DriversTable({ drivers, columns }: DriversTableProps) {
           <div className="font-medium">{driver.experienceYears} years</div>
         </TableCell>
         <TableCell>
-          <Badge variant={getStatusBadgeVariant(driver.status)}>
-            {driver.status}
-          </Badge>
+          <StatusBadge domain="driver" value={driver.status} display="shadcn" />
         </TableCell>
         <TableCell>
           <div className="flex items-center gap-2">

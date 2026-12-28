@@ -3,7 +3,7 @@ import {
   canRequestUploadSignature,
   isCloudinaryImageUrlForAccount,
   isValidUploadFolderPath,
-} from "@/lib/cloudinary-upload";
+} from "@/lib/cloudinary/upload-policy";
 
 describe("cloudinary-upload (M1 PR8)", () => {
   it("validates folder paths under transport-management", () => {

@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Package, MapPin, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -44,23 +44,6 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
     );
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "PENDING":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "ASSIGNED":
-        return "bg-blue-100 text-blue-800 border-blue-200";
-      case "IN_TRANSIT":
-        return "bg-orange-100 text-orange-800 border-orange-200";
-      case "DELIVERED":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "CANCELLED":
-        return "bg-red-100 text-red-800 border-red-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
   return (
     <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-white">
       <CardHeader>
@@ -91,9 +74,7 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className={getStatusColor(shipment.status)}>
-                      {shipment.status.replace("_", " ")}
-                    </Badge>
+                    <StatusBadge domain="shipment" value={shipment.status} />
                     <span className="text-xs text-muted-foreground font-mono">
                       {shipment.trackingNumber}
                     </span>

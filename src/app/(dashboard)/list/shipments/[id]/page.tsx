@@ -32,65 +32,12 @@ import { format } from "date-fns";
 import FormModal from "@/components/admin/forms/FormModal";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatCurrency } from "@/lib/display/format";
+import { shipmentStatusIcon } from "@/lib/display/status";
 
 interface Props {
   params: Promise<{ id: string }>;
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case "PENDING":
-      return "bg-gray-100 text-gray-800 border-gray-200";
-    case "ASSIGNED":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "IN_TRANSIT":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "DELIVERED":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "CANCELLED":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function getPriorityColor(priority: string) {
-  switch (priority) {
-    case "LOW":
-      return "bg-gray-100 text-gray-800 border-gray-200";
-    case "NORMAL":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "HIGH":
-      return "bg-orange-100 text-orange-800 border-orange-200";
-    case "URGENT":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function getStatusIcon(status: string) {
-  switch (status) {
-    case "PENDING":
-      return Clock;
-    case "ASSIGNED":
-      return Package;
-    case "IN_TRANSIT":
-      return Truck;
-    case "DELIVERED":
-      return CheckCircle;
-    case "CANCELLED":
-      return XCircle;
-    default:
-      return Package;
-  }
-}
-
-function formatCurrency(amount: number | string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(amount));
 }
 
 export default async function ShipmentDetailPage({ params }: Props) {
@@ -241,7 +188,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
     },
   ];
 
-  const StatusIcon = getStatusIcon(shipment.status);
+  const StatusIcon = shipmentStatusIcon(shipment.status);
 
   return (
     <div className="space-y-6">
@@ -322,16 +269,13 @@ export default async function ShipmentDetailPage({ params }: Props) {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Status</p>
-                  <Badge className={getStatusColor(shipment.status)}>
+                  <StatusBadge domain="shipment" value={shipment.status} className="gap-1">
                     <StatusIcon className="mr-1 h-3 w-3" />
-                    {shipment.status.replace("_", " ")}
-                  </Badge>
+                  </StatusBadge>
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Priority</p>
-                  <Badge className={getPriorityColor(shipment.priority)}>
-                    {shipment.priority}
-                  </Badge>
+                  <StatusBadge domain="priority" value={shipment.priority} />
                 </div>
                 {shipment.weight && (
                   <div>
@@ -412,7 +356,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
             <CardContent>
               <div className="space-y-4">
                 {statusTimeline.map((item, index) => {
-                  const Icon = getStatusIcon(item.status);
+                  const Icon = shipmentStatusIcon(item.status);
                   const isLast = index === statusTimeline.length - 1;
                   return (
                     <div key={item.status} className="flex gap-4">
@@ -568,17 +512,14 @@ export default async function ShipmentDetailPage({ params }: Props) {
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Status</p>
-                <Badge className={getStatusColor(shipment.status)}>
+                <StatusBadge domain="shipment" value={shipment.status}>
                   <StatusIcon className="mr-1 h-3 w-3" />
-                  {shipment.status.replace("_", " ")}
-                </Badge>
+                </StatusBadge>
               </div>
               <Separator />
               <div>
                 <p className="text-sm text-gray-600 mb-1">Priority</p>
-                <Badge className={getPriorityColor(shipment.priority)}>
-                  {shipment.priority}
-                </Badge>
+                <StatusBadge domain="priority" value={shipment.priority} />
               </div>
               {showPrice && (
                 <>

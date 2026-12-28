@@ -1,8 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { ShipmentActions } from "@/components/admin/tables/ShipmentActions";
+import { StatusBadge } from "@/components/StatusBadge";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -47,38 +47,6 @@ type ShipmentsTableProps = {
   isAdmin?: boolean; // Whether to show action buttons
 };
 
-const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (status) {
-    case "PENDING":
-      return "outline";
-    case "ASSIGNED":
-      return "default";
-    case "IN_TRANSIT":
-      return "default";
-    case "DELIVERED":
-      return "secondary";
-    case "CANCELLED":
-      return "destructive";
-    default:
-      return "default";
-  }
-};
-
-const getPriorityBadgeVariant = (priority: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (priority) {
-    case "LOW":
-      return "outline";
-    case "NORMAL":
-      return "secondary";
-    case "HIGH":
-      return "default";
-    case "URGENT":
-      return "destructive";
-    default:
-      return "default";
-  }
-};
-
 const formatDate = (date: Date | null) => {
   if (!date) return "-";
   return new Date(date).toLocaleString("en-US", {
@@ -110,10 +78,10 @@ export function ShipmentsTable({ shipments, clients, trips, columns, isAdmin = t
           <div className="max-w-[200px] truncate">{shipment.description}</div>
         </TableCell>
         <TableCell>
-          <Badge variant={getStatusBadgeVariant(shipment.status)}>{shipment.status}</Badge>
+          <StatusBadge domain="shipment" value={shipment.status} display="shadcn" />
         </TableCell>
         <TableCell className="hidden lg:table-cell">
-          <Badge variant={getPriorityBadgeVariant(shipment.priority)}>{shipment.priority}</Badge>
+          <StatusBadge domain="priority" value={shipment.priority} display="shadcn" />
         </TableCell>
         <TableCell className="hidden lg:table-cell">
           {shipment.price === 0 && shipment.status === "PENDING" ? "Not set" : `$${shipment.price.toFixed(2)}`}

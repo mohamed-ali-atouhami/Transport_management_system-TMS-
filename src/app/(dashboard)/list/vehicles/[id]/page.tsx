@@ -25,57 +25,11 @@ import {
 import { format } from "date-fns";
 import FormModal from "@/components/admin/forms/FormModal";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatCurrency } from "@/lib/display/format";
 
 interface Props {
   params: Promise<{ id: string }>;
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case "ACTIVE":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "IN_MAINTENANCE":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "INACTIVE":
-      return "bg-gray-100 text-gray-800 border-gray-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function getTripStatusColor(status: string) {
-  switch (status) {
-    case "PLANNED":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "ONGOING":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "COMPLETED":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "CANCELLED":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function getMaintenanceTypeColor(type: string) {
-  switch (type) {
-    case "SERVICE":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "REPAIR":
-      return "bg-red-100 text-red-800 border-red-200";
-    case "INSPECTION":
-      return "bg-green-100 text-green-800 border-green-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function formatCurrency(amount: number | string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(amount));
 }
 
 export default async function VehicleDetailPage({ params }: Props) {
@@ -226,9 +180,7 @@ export default async function VehicleDetailPage({ params }: Props) {
                       </div>
                     )}
                     <div className="absolute -bottom-1 -right-1">
-                      <Badge className={getStatusColor(vehicle.status)}>
-                        {vehicle.status.replace("_", " ")}
-                      </Badge>
+                      <StatusBadge domain="vehicle" value={vehicle.status} />
                     </div>
                   </div>
                   <div className="flex-1">
@@ -368,12 +320,11 @@ export default async function VehicleDetailPage({ params }: Props) {
                           <span className="font-semibold">
                             {trip.departure} → {trip.destination}
                           </span>
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${getTripStatusColor(trip.status)}`}
-                          >
-                            {trip.status}
-                          </Badge>
+                          <StatusBadge
+                            domain="trip"
+                            value={trip.status}
+                            className="text-xs"
+                          />
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
                           <div>
@@ -435,12 +386,11 @@ export default async function VehicleDetailPage({ params }: Props) {
                         <div className="flex items-center gap-2 mb-2">
                           <Wrench className="h-4 w-4 text-gray-400" />
                           <span className="font-semibold">{maintenance.type}</span>
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${getMaintenanceTypeColor(maintenance.type)}`}
-                          >
-                            {maintenance.type}
-                          </Badge>
+                          <StatusBadge
+                            domain="maintenance-type"
+                            value={maintenance.type}
+                            className="text-xs"
+                          />
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
                           <div>
@@ -514,9 +464,7 @@ export default async function VehicleDetailPage({ params }: Props) {
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Status</p>
-                <Badge className={getStatusColor(vehicle.status)}>
-                  {vehicle.status.replace("_", " ")}
-                </Badge>
+                <StatusBadge domain="vehicle" value={vehicle.status} />
               </div>
               <div className="border-t pt-4">
                 <p className="text-sm text-gray-600 mb-1">Plate Number</p>

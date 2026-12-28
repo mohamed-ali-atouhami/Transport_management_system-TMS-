@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isCloudinaryImageUrlForAccount } from "@/lib/cloudinary-upload";
+import { isCloudinaryImageUrlForAccount } from "@/lib/cloudinary/upload-policy";
 
 function optionalCloudinaryImageUrl() {
   return z

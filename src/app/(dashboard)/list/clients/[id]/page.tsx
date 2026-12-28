@@ -26,26 +26,11 @@ import { format } from "date-fns";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import EditClientButton from "./EditClientButton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatCurrency } from "@/lib/display/format";
 
 interface Props {
   params: Promise<{ id: string }>;
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case "PENDING":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "ASSIGNED":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "IN_TRANSIT":
-      return "bg-purple-100 text-purple-800 border-purple-200";
-    case "DELIVERED":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "CANCELLED":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
 }
 
 function getInitials(name: string) {
@@ -55,13 +40,6 @@ function getInitials(name: string) {
     .join("")
     .toUpperCase()
     .slice(0, 2);
-}
-
-function formatCurrency(amount: number | string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(amount));
 }
 
 export default async function ClientDetailPage({ params }: Props) {
@@ -336,12 +314,11 @@ export default async function ClientDetailPage({ params }: Props) {
                         <div className="flex items-center gap-2 mb-2">
                           <Package className="h-4 w-4 text-gray-400" />
                           <span className="font-semibold">{shipment.trackingNumber}</span>
-                          <Badge
-                            variant="outline"
-                            className={`text-xs ${getStatusColor(shipment.status)}`}
-                          >
-                            {shipment.status.replace("_", " ")}
-                          </Badge>
+                          <StatusBadge
+                            domain="shipment"
+                            value={shipment.status}
+                            className="text-xs"
+                          />
                         </div>
                         <p className="text-sm text-gray-600 mb-1">{shipment.description}</p>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">

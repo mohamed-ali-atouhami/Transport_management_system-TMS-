@@ -14,8 +14,8 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 |----|--------|--------|
 | (a) | Shared profile guards + dashboard/list pages use them | Merged (#30) |
 | (b) | `transitionTrip` service | Merged (#31) |
-| (c) | Shipment assignment + `notifyAdmins` | Ready for PR (`v2/m2-assignment-notify`) |
-| (d) | `status.ts`, `format.ts`, `StatusBadge` | Pending |
+| (c) | Shipment assignment + `notifyAdmins` | Merged (#32) |
+| (d) | `lib/display/*`, `StatusBadge` | Ready for PR (`v2/m2-status-format`) |
 | (e) | Prisma-derived entity types + `ActionResult` | Pending |
 | (f) | Dead code + stale generated client | Pending |
 | (g) | Dependency removals | Pending |
@@ -42,3 +42,30 @@ Remove duplication and dead weight without behaviour changes. Lifecycle and auth
 - [x] `notifyAdmins` in `create-notification.ts`; used in trip status, issue report, shipment request
 - [x] `assignShipmentToTrip` action delegates to service + client notification
 - [x] `test/Units/notify-admins.test.ts`; full `npm test` green
+
+## PR (d) acceptance
+
+- [x] `src/lib/display/status.ts` — domains (trip, shipment, vehicle, driver, issue, priority, issue-severity); tailwind + shadcn mappings; `formatStatusLabel`, `shipmentStatusIcon`
+- [x] `src/lib/display/format.ts` — `formatCurrency`, `formatDurationMinutes`
+- [x] `src/components/StatusBadge.tsx` — `display: "tailwind" | "shadcn"`
+- [x] Detail pages and client cards use shared helpers; admin list tables use `StatusBadge` (no local `getStatusBadgeVariant`)
+- [x] `test/Units/status.test.ts`; full `npm test` green
+- [x] `src/lib/display/` + `src/lib/cloudinary/` (move-only for Cloudinary modules; same logic)
+
+## `src/lib` layout (planned)
+
+Keep at **`lib/` root:** `prisma.ts`, `utils.ts` (Next/shadcn convention).
+
+| When | Folder | Move from `lib/` root (move + update imports; no behaviour change) |
+|------|--------|----------------------------------------------------------------------|
+| **M2 (d)** — done on `v2/m2-status-format` | `display/` | `status.ts`, `format.ts` → `display/`; + `StatusBadge` in `components/` |
+| **M2 (d)** — done | `cloudinary/` | `cloudinary.ts` → `signature.ts`; `cloudinary-upload.ts` → `upload-policy.ts`; `image-validation.ts` |
+| **M2 (f)** | `auth/` | `rbac.ts`, `policies.ts`, `driver-policy.ts`, `temporary-password.ts` |
+| **M2 (f)** | `domain/` | `trip-rules.ts`, `shipment-status.ts`, `issue-rules.ts`, `shipment-capacity.ts`, `vehicle-availability.ts`, `tracking-number.ts`, `trip-wizard-suggestions.ts`, `trip-client-notifications.ts` |
+| **M2 (e)** (optional, with types/`ActionResult`) | `actions-core/` | `safe-action.ts`, `parse-action-input.ts`, `action-throttle.ts`, `FormValidationSchema.ts` |
+| **M4** | `list/` | `list-query.ts`, `dashboard-profiles.ts`, `settings.ts`; consider `date-input.ts` → `display/` |
+| **M5** | `notifications/` | `create-notification.ts`, `email.ts`, `escape-html.ts` |
+
+Existing: `actions/`, `services/` — unchanged. Orchestration stays in `services/`; pure rules in `domain/` after (f).
+
+**PR (f) acceptance (add when doing layout):** `npm test` green; no duplicate modules at old paths; grep/update any docs that cite old `@/lib/...` paths.

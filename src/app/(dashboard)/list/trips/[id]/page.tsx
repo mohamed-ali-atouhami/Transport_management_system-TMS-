@@ -29,41 +29,11 @@ import { Separator } from "@/components/ui/separator";
 import TripStatusActions from "@/components/driver/TripStatusActions";
 import IssueReportForm from "@/components/driver/IssueReportForm";
 import LocalDateTime from "@/components/LocalDateTime";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatCurrency, formatDurationMinutes } from "@/lib/display/format";
 
 interface Props {
   params: Promise<{ id: string }>;
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case "PLANNED":
-      return "bg-blue-100 text-blue-800 border-blue-200";
-    case "ONGOING":
-      return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case "COMPLETED":
-      return "bg-green-100 text-green-800 border-green-200";
-    case "CANCELLED":
-      return "bg-red-100 text-red-800 border-red-200";
-    default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
-  }
-}
-
-function formatCurrency(amount: number | string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(Number(amount));
-}
-
-function formatDuration(minutes: number | null) {
-  if (!minutes) return "N/A";
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours > 0) {
-    return `${hours}h ${mins}m`;
-  }
-  return `${mins}m`;
 }
 
 export default async function TripDetailPage({ params }: Props) {
@@ -335,13 +305,13 @@ export default async function TripDetailPage({ params }: Props) {
                 {trip.estimatedDuration && (
                   <div>
                     <p className="text-sm text-gray-600 mb-1">Estimated Duration</p>
-                    <p className="font-medium">{formatDuration(trip.estimatedDuration)}</p>
+                    <p className="font-medium">{formatDurationMinutes(trip.estimatedDuration)}</p>
                   </div>
                 )}
                 {trip.actualDuration && (
                   <div>
                     <p className="text-sm text-gray-600 mb-1">Actual Duration</p>
-                    <p className="font-medium">{formatDuration(trip.actualDuration)}</p>
+                    <p className="font-medium">{formatDurationMinutes(trip.actualDuration)}</p>
                   </div>
                 )}
                 {trip.distance && (
@@ -470,12 +440,11 @@ export default async function TripDetailPage({ params }: Props) {
                           <div className="flex items-center gap-2 mb-2">
                             <Package className="h-4 w-4 text-gray-400" />
                             <span className="font-semibold">{shipment.trackingNumber}</span>
-                            <Badge
-                              variant="outline"
-                              className={`text-xs ${getStatusColor(shipment.status)}`}
-                            >
-                              {shipment.status.replace("_", " ")}
-                            </Badge>
+                            <StatusBadge
+                              domain="shipment"
+                              value={shipment.status}
+                              className="text-xs"
+                            />
                           </div>
                           <p className="text-sm text-gray-600 mb-1">{shipment.description}</p>
                           <p className="text-xs text-gray-500">
@@ -578,7 +547,7 @@ export default async function TripDetailPage({ params }: Props) {
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Status</p>
-                <Badge className={getStatusColor(trip.status)}>{trip.status}</Badge>
+                <StatusBadge domain="trip" value={trip.status} />
               </div>
               {showFinancials && (
                 <>

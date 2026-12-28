@@ -1,8 +1,8 @@
 "use client";
 
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { VehicleActions } from "@/components/admin/tables/VehicleActions";
+import { StatusBadge } from "@/components/StatusBadge";
 import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -27,19 +27,6 @@ type Vehicle = {
 type VehiclesTableProps = {
   vehicles: Vehicle[];
   columns: TableColumn[];
-};
-
-const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-  switch (status) {
-    case "ACTIVE":
-      return "default";
-    case "IN_MAINTENANCE":
-      return "secondary";
-    case "INACTIVE":
-      return "destructive";
-    default:
-      return "default";
-  }
 };
 
 export function VehiclesTable({ vehicles, columns }: VehiclesTableProps) {
@@ -78,7 +65,7 @@ export function VehiclesTable({ vehicles, columns }: VehiclesTableProps) {
           </div>
         </TableCell>
         <TableCell>
-          <Badge variant={getStatusBadgeVariant(vehicle.status)}>{vehicle.status}</Badge>
+          <StatusBadge domain="vehicle" value={vehicle.status} display="shadcn" />
         </TableCell>
         <TableCell className="hidden lg:table-cell">{vehicle.mileage.toLocaleString("en-US")} km</TableCell>
         <TableCell>
