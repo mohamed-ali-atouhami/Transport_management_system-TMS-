@@ -14,8 +14,8 @@ Professional, consistent TMS UI on shadcn/ui: responsive shell, tokens, route st
 
 | PR | Scope | Status |
 |----|--------|--------|
-| (a) | shadcn primitives (sidebar, sheet, skeleton, tooltip, breadcrumb, pagination, alert, checkbox, radio-group, popover) + sidebar CSS vars; layout/stats/header token pass start | Ready for PR (`v2/m4-tokens-components`) |
-| (b) | Dashboard shell: shadcn sidebar + mobile sheet, header breadcrumbs | |
+| (a) | shadcn primitives (sidebar, sheet, skeleton, tooltip, breadcrumb, pagination, alert, checkbox, radio-group, popover) + sidebar CSS vars; layout/stats/header token pass start | Merged (#39) |
+| (b) | Dashboard shell: shadcn sidebar + mobile sheet, header breadcrumbs | In progress (`v2/m4-shell`) |
 | (c) | `loading.tsx`, `error.tsx`, `not-found.tsx`, skeletons | |
 | (d) | Tables: windowed pagination (page size 10), `TableSearch`, row-actions shell | |
 | (e) | Forms: invite, assign role, change password, account/onboarding — RHF + Zod | |
