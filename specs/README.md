@@ -6,4 +6,4 @@ See `_template.md` for the structure.
 
 Future `src/lib` subfolders (`auth/`, `domain/`, `list/`, `notifications/`, …) are scheduled in **`m2-foundation.md` → “`src/lib` layout (planned)”**.
 
-Active milestone: **`m3-docker.md`** (Compose, health route, optional Dockerfile).
+Active milestone: **`m4-frontend.md`** (shadcn shell, tables, forms, TMS visual polish).

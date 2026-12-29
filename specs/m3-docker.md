@@ -52,5 +52,4 @@ Build uses a throwaway `DATABASE_URL`; runtime must supply real Clerk/DB secrets
 
 ## Status
 
-- [ ] In progress (`v2/m3-docker`)
-- [ ] Done (merged to `tms_v2`)
+- [x] Done (merged to `tms_v2`)

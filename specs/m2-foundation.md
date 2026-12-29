@@ -98,4 +98,4 @@ Existing: `actions/`, `services/` — unchanged. Orchestration stays in `service
 
 ## M2 complete (after PR h merges)
 
-Roadmap bundles **(a)–(h)** done when **(h)** is on `tms_v2`. Next milestone: **M3** (Docker) per plan.
+Roadmap bundles **(a)–(h)** on `tms_v2`. **M3** done. Next: **M4** — see `m4-frontend.md`.
