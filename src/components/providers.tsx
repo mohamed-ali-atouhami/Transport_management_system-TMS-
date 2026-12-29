@@ -10,7 +10,12 @@ type ProvidersProps = {
 
 export function AppProviders({ children }: ProvidersProps) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      forcedTheme="light"
+    >
       {children}
       <Toaster />
     </ThemeProvider>
