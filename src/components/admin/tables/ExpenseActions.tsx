@@ -1,9 +1,8 @@
 "use client";
 
 import FormModal from "@/components/admin/forms/FormModal";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -66,13 +65,7 @@ export function ExpenseActions({ expense, trips, vehicles }: ExpenseActionsProps
   };
 
   return (
-    <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <MoreHorizontal className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+    <TableRowActions open={dropdownOpen} onOpenChange={setDropdownOpen} label="">
         <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
           <FormModal 
             table="expenses" 
@@ -97,8 +90,7 @@ export function ExpenseActions({ expense, trips, vehicles }: ExpenseActionsProps
             }}
           />
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </TableRowActions>
   );
 }
 

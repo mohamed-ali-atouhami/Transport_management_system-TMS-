@@ -1,16 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, CheckCircle, XCircle, Clock, FileText } from "lucide-react";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { CheckCircle, XCircle, Clock, FileText } from "lucide-react";
 import { updateIssueStatus } from "@/lib/actions/issue-management";
 import { allowedIssueTransitions } from "@/lib/domain/issue-rules";
 import { toast } from "sonner";
@@ -77,16 +71,7 @@ export function IssueActions({ issue }: IssueActionsProps) {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
+      <TableRowActions>
           {allowed.has("IN_PROGRESS") && (
             <DropdownMenuItem onClick={() => handleStatusChange("IN_PROGRESS")}>
               <Clock className="mr-2 h-4 w-4" />
@@ -117,8 +102,7 @@ export function IssueActions({ issue }: IssueActionsProps) {
               Reopen Issue
             </DropdownMenuItem>
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>

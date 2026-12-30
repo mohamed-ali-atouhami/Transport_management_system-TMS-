@@ -2,9 +2,9 @@
 
 import FormModal from "@/components/admin/forms/FormModal";
 import { ChangeUserStatusDialog } from "@/components/admin/dialogs/change-user-status-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { KeyRound, MoreHorizontal, UserX } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { KeyRound, UserX } from "lucide-react";
 import { ResetUserPasswordDialog } from "@/components/admin/dialogs/reset-user-password-dialog";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -71,13 +71,7 @@ export function UserActions({ user }: UserActionsProps) {
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+      <TableRowActions open={dropdownOpen} onOpenChange={setDropdownOpen} label="">
           <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
             <FormModal 
               table="users" 
@@ -121,8 +115,7 @@ export function UserActions({ user }: UserActionsProps) {
               }}
             />
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
       <ResetUserPasswordDialog
         user={{ id: user.id, name: user.name }}
         open={resetPasswordOpen}

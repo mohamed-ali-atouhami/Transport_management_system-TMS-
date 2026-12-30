@@ -2,9 +2,9 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ClientProfileForm from "@/components/admin/forms/ClientProfileForm";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, User } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { User } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClientProfileSchema } from "@/lib/FormValidationSchema";
@@ -30,13 +30,11 @@ export function ClientActions({ client }: ClientActionsProps) {
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+      <TableRowActions
+        label=""
+        open={dropdownOpen}
+        onOpenChange={setDropdownOpen}
+      >
           <DropdownMenuItem
             onClick={() => {
               setEditDialogOpen(true);
@@ -45,8 +43,7 @@ export function ClientActions({ client }: ClientActionsProps) {
             <User className="mr-2 h-4 w-4" />
             Edit Profile
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
       
       {/* Edit Profile Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

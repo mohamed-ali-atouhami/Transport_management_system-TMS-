@@ -1,4 +1,4 @@
-export const ITEMS_PER_PAGE = 5;
+export const ITEMS_PER_PAGE = 10;
 
 /** Notifications page size (matches `notificationFiltersSchema` default). */
 export const NOTIFICATIONS_PER_PAGE = 20;
