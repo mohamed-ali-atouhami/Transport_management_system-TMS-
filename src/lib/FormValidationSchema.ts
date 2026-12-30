@@ -318,7 +318,7 @@ export const inviteUserInputSchema = z
     role: z.enum(["ADMIN", "DRIVER", "CLIENT"]),
     phone: z.string().optional(),
     licenseNumber: z.string().optional(),
-    experienceYears: z.coerce.number().min(0).optional(),
+    experienceYears: z.number().min(0).optional(),
     companyName: z.string().optional(),
     address: z.string().optional(),
     vatNumber: z.string().optional(),
@@ -330,7 +330,7 @@ export const assignUserRoleInputSchema = z
     identifier: z.string().trim().min(1, { message: "Email or username is required" }),
     role: z.enum(["ADMIN", "DRIVER", "CLIENT"]),
     licenseNumber: z.string().optional(),
-    experienceYears: z.coerce.number().min(0).optional(),
+    experienceYears: z.number().min(0).optional(),
     companyName: z.string().optional(),
     address: z.string().optional(),
     vatNumber: z.string().optional(),
@@ -346,3 +346,23 @@ export const changePasswordInputSchema = z
     message: "New password must be different from the current password",
     path: ["newPassword"],
   });
+
+/** Client-only confirmation field (M4 e); API uses `changePasswordInputSchema`. */
+export const changePasswordFormSchema = z
+  .object({
+    currentPassword: z.string().min(1, { message: "Current password is required" }),
+    newPassword: z.string().min(8, { message: "New password must be at least 8 characters" }),
+    confirmPassword: z.string().min(1, { message: "Confirm your new password" }),
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "New password must be different from the current password",
+    path: ["newPassword"],
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirmation do not match",
+    path: ["confirmPassword"],
+  });
+
+export type InviteUserFormValues = z.infer<typeof inviteUserInputSchema>;
+export type AssignUserRoleFormValues = z.infer<typeof assignUserRoleInputSchema>;
+export type ChangePasswordFormValues = z.infer<typeof changePasswordFormSchema>;
