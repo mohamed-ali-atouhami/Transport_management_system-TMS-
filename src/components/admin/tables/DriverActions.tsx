@@ -3,9 +3,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusFormModal } from "@/components/admin/forms/StatusFormModal";
 import DriverProfileForm from "@/components/admin/forms/DriverProfileForm";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Settings, User } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { Settings, User } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DriverProfileSchema } from "@/lib/FormValidationSchema";
@@ -32,13 +32,7 @@ export function DriverActions({ driver }: DriverActionsProps) {
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+      <TableRowActions open={dropdownOpen} onOpenChange={setDropdownOpen} label="">
           <DropdownMenuItem
             onClick={() => {
               setEditDialogOpen(true);
@@ -55,8 +49,7 @@ export function DriverActions({ driver }: DriverActionsProps) {
             <Settings className="mr-2 h-4 w-4" />
             Change Status
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
       
       {/* Edit Profile Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

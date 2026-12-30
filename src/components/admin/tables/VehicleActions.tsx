@@ -2,9 +2,9 @@
 
 import FormModal from "@/components/admin/forms/FormModal";
 import { StatusFormModal } from "@/components/admin/forms/StatusFormModal";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Settings } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { Settings } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { VehicleListItem } from "@/types/entities";
@@ -36,13 +36,7 @@ export function VehicleActions({ vehicle }: VehicleActionsProps) {
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+      <TableRowActions open={dropdownOpen} onOpenChange={setDropdownOpen} label="">
           <DropdownMenuItem asChild onSelect={(e) => e.preventDefault()}>
             <FormModal 
               table="vehicles" 
@@ -74,8 +68,7 @@ export function VehicleActions({ vehicle }: VehicleActionsProps) {
               }}
             />
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
       <StatusFormModal
         table="vehicles"
         id={vehicle.id}

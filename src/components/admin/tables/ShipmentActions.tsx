@@ -3,9 +3,9 @@
 import FormModal from "@/components/admin/forms/FormModal";
 import { StatusFormModal } from "@/components/admin/forms/StatusFormModal";
 import AssignShipmentToTrip from "@/components/admin/forms/AssignShipmentToTrip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Settings, Package } from "lucide-react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { TableRowActions } from "@/components/admin/tables/TableRowActions";
+import { Settings, Package } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ShipmentListItem } from "@/types/entities";
@@ -47,13 +47,7 @@ export function ShipmentActions({ shipment, clients, trips }: ShipmentActionsPro
 
   return (
     <>
-      <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+      <TableRowActions open={dropdownOpen} onOpenChange={setDropdownOpen} label="">
           {shipment.status === "PENDING" && (
             <DropdownMenuItem
               onClick={() => {
@@ -97,8 +91,7 @@ export function ShipmentActions({ shipment, clients, trips }: ShipmentActionsPro
               }}
             />
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      </TableRowActions>
       <StatusFormModal
         table="shipments"
         id={shipment.id}
