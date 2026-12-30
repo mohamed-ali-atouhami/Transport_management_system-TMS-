@@ -3,6 +3,8 @@
 import { SignedIn, SignedOut, SignInButton, UserButton, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -17,8 +19,6 @@ export default function OnboardingPage() {
     }
   }, [isLoaded, isSignedIn, user, router]);
 
-  // The page told people they would be redirected once an admin set their role,
-  // but nothing read the role again after the first render.
   useEffect(() => {
     if (!isSignedIn || !user) return;
     const interval = setInterval(() => {
@@ -28,30 +28,36 @@ export default function OnboardingPage() {
   }, [isSignedIn, user]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gray-50 px-4 text-center text-gray-900">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-8 text-center">
       <SignedOut>
-        <div className="space-y-4 rounded-xl bg-white p-10 shadow-lg">
-          <h1 className="text-2xl font-semibold">Please sign in</h1>
-          <p className="text-sm text-gray-600">
-            You need to sign in before we can complete your account setup.
-          </p>
-          <SignInButton mode="modal">
-            <button className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow hover:bg-gray-800">
-              Sign In
-            </button>
-          </SignInButton>
-        </div>
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Please sign in</CardTitle>
+            <CardDescription>
+              Sign in before we can complete your account setup.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SignInButton mode="modal">
+              <Button className="w-full">Sign in</Button>
+            </SignInButton>
+          </CardContent>
+        </Card>
       </SignedOut>
 
       <SignedIn>
-        <div className="space-y-4 rounded-xl bg-white p-10 shadow-lg">
-          <h1 className="text-2xl font-semibold">We’re almost ready</h1>
-          <p className="text-sm text-gray-600">
-            Your account is missing a role assignment. Please contact an administrator
-            so they can update your profile. This page moves to your dashboard as soon as the role is set.
-          </p>
-        </div>
-        <UserButton/>
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>We&apos;re almost ready</CardTitle>
+            <CardDescription>
+              Your account is missing a role. Contact an administrator — you&apos;ll be
+              redirected to your dashboard as soon as a role is assigned.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-center">
+            <UserButton />
+          </CardContent>
+        </Card>
       </SignedIn>
     </div>
   );
