@@ -60,7 +60,10 @@ export default function ImageUpload({
       );
 
       if (!signatureResponse.ok) {
-        throw new Error("Failed to get upload signature");
+        const body = (await signatureResponse.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+        throw new Error(body?.error || "Failed to get upload signature");
       }
 
       const {
@@ -210,7 +213,7 @@ export default function ImageUpload({
       </div>
       
       <p className="text-xs text-muted-foreground">
-        Supported formats: JPEG, PNG, WebP. Max size: 10MB
+        Supported formats: JPEG, PNG, JPG, WebP. Max size: 10MB
       </p>
     </div>
   );

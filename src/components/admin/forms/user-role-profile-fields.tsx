@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RoleProfileSectionCard } from "@/components/admin/forms/role-profile-section-card";
 
 type RoleProfileRole = "ADMIN" | "DRIVER" | "CLIENT";
 
@@ -28,8 +29,7 @@ export function UserRoleProfileFields() {
 
   if (role === "DRIVER") {
     return (
-      <div className="space-y-4 rounded-lg border bg-muted/40 p-4">
-        <p className="text-sm font-medium">Driver information</p>
+      <RoleProfileSectionCard title="Driver information">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <FormField
             control={form.control}
@@ -66,14 +66,13 @@ export function UserRoleProfileFields() {
             )}
           />
         </div>
-      </div>
+      </RoleProfileSectionCard>
     );
   }
 
   if (role === "CLIENT") {
     return (
-      <div className="space-y-4 rounded-lg border bg-muted/40 p-4">
-        <p className="text-sm font-medium">Client information</p>
+      <RoleProfileSectionCard title="Client information">
         <FormField
           control={form.control}
           name="companyName"
@@ -113,7 +112,7 @@ export function UserRoleProfileFields() {
             </FormItem>
           )}
         />
-      </div>
+      </RoleProfileSectionCard>
     );
   }
 

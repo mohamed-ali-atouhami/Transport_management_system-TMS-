@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from "@/components/ui/select";
 import ImageUpload from "@/components/ui/image-upload";
+import { RoleProfileSectionCard } from "@/components/admin/forms/role-profile-section-card";
 import { userSchema, UserSchema } from "@/lib/FormValidationSchema";
 import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
@@ -130,7 +131,7 @@ export default function UserForm({
                   />
                 </FormControl>
                 <FormMessage />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Optional. Leave empty if not needed.
                 </p>
               </FormItem>
@@ -153,7 +154,7 @@ export default function UserForm({
                   />
                 </FormControl>
                 <FormMessage />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Leave empty to remove username. Used for username/password sign-in.
                 </p>
               </FormItem>
@@ -217,8 +218,7 @@ export default function UserForm({
         />
 
         {role === "DRIVER" && (
-          <div className="space-y-4 p-4 bg-gray-50 rounded-md">
-            <h3 className="font-medium">Driver Information</h3>
+          <RoleProfileSectionCard title="Driver Information">
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -253,12 +253,11 @@ export default function UserForm({
                 )}
               />
             </div>
-          </div>
+          </RoleProfileSectionCard>
         )}
 
         {role === "CLIENT" && (
-          <div className="space-y-4 p-4 bg-gray-50 rounded-md">
-            <h3 className="font-medium">Client Information</h3>
+          <RoleProfileSectionCard title="Client Information">
             <FormField
               control={form.control}
               name="companyName"
@@ -298,7 +297,7 @@ export default function UserForm({
                 </FormItem>
               )}
             />
-          </div>
+          </RoleProfileSectionCard>
         )}
 
         <div className="flex justify-end gap-2 pt-4">

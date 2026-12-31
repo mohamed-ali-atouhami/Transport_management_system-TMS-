@@ -8,6 +8,7 @@ export const CLOUDINARY_ALLOWED_FORMATS_PARAM = CLOUDINARY_ALLOWED_IMAGE_FORMATS
 const ADMIN_UPLOAD_PREFIXES = [
   "transport-management/users",
   "transport-management/vehicles",
+  "transport-management/expenses",
 ] as const;
 
 const FOLDER_PATTERN = /^transport-management(\/[a-z0-9_-]+)*$/i;
@@ -16,7 +17,7 @@ export function isValidUploadFolderPath(folder: string): boolean {
   return FOLDER_PATTERN.test(folder);
 }
 
-/** Only admins may upload today (user/vehicle admin forms). Folder must match allowlist. */
+/** Only admins may upload; folder must match allowlist (user/vehicle/expense forms). */
 export function canRequestUploadSignature(role: UserRole, folder: string): boolean {
   if (role !== "admin") return false;
   if (!isValidUploadFolderPath(folder)) return false;

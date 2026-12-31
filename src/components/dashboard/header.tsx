@@ -1,11 +1,24 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { DashboardBreadcrumb } from "@/components/dashboard/dashboard-breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeModeToggle } from "@/components/theme-mode-toggle";
+
+const UserButton = dynamic(
+  () => import("@clerk/nextjs").then((mod) => mod.UserButton),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="size-8 shrink-0 animate-pulse rounded-full bg-muted"
+        aria-hidden
+      />
+    ),
+  }
+);
 
 export function Header() {
   return (
