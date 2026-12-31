@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import { Upload, X, Image as ImageIcon } from "lucide-react";
 import { validateImageFile } from "@/lib/cloudinary/image-validation";
 import { toast } from "sonner";
@@ -137,10 +138,12 @@ export default function ImageUpload({
         {/* Preview */}
         {preview ? (
           <div className="relative">
-            <img
+            <CloudinaryImage
               src={preview}
               alt="Preview"
-              className="h-24 w-24 rounded-md object-cover border border-input"
+              width={96}
+              height={96}
+              className="h-24 w-24 rounded-md border border-input"
             />
             {!disabled && (
               <button
