@@ -4,6 +4,9 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ExpenseActions } from "@/components/admin/tables/ExpenseActions";
 import Table, { TableColumn } from "./Table";
+import { CloudinaryImage } from "@/components/cloudinary-image";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 
 type Expense = {
   id: string;
@@ -102,6 +105,29 @@ export function ExpensesTable({ expenses, trips, vehicles, columns }: ExpensesTa
         <TableCell className="hidden lg:table-cell">
           {expense.note ? (
             <div className="max-w-[200px] truncate">{expense.note}</div>
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          )}
+        </TableCell>
+        <TableCell className="hidden md:table-cell">
+          {expense.receiptUrl ? (
+            <Link
+              href={expense.receiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2"
+              title="View receipt"
+            >
+              <CloudinaryImage
+                src={expense.receiptUrl}
+                alt="Receipt"
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded-md border border-input object-cover"
+                sizes="40px"
+              />
+              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            </Link>
           ) : (
             <span className="text-muted-foreground">-</span>
           )}

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useActionState, useEffect, useTransition } from "react";
 import { createExpense, updateExpense } from "@/lib/actions/expense-management";
 import { useRouter } from "next/navigation";
+import ImageUpload from "@/components/ui/image-upload";
 
 type RelatedData = {
   trips?: { id: string; departure: string; destination: string; dateStart: Date }[];
@@ -237,6 +238,24 @@ export default function ExpenseForm({
                   placeholder="Add any additional notes..."
                   {...field}
                   value={field.value || ""}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="receiptUrl"
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <ImageUpload
+                  value={field.value}
+                  onChange={field.onChange}
+                  folder="transport-management/expenses"
+                  label="Receipt (optional)"
                 />
               </FormControl>
               <FormMessage />

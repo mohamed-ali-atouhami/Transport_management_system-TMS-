@@ -140,7 +140,7 @@ export const expenseSchema = z.object({
   amount: z.coerce.number().positive({ message: "Amount must be greater than 0!" }),
   date: z.coerce.date({ message: "Date is required!" }),
   note: z.string().optional().nullable(),
-  receiptUrl: z.string().optional().nullable(),
+  receiptUrl: optionalCloudinaryImageUrl(),
 });
 
 export type ExpenseSchema = z.infer<typeof expenseSchema>;
