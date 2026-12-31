@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MapPin, Package, Truck, Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import LocalDateTime from "@/components/LocalDateTime";
 
 type ActiveShipment = {
   id: string;
@@ -40,7 +40,7 @@ interface ActiveShipmentsCardProps {
 export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardProps) {
   if (shipments.length === 0) {
     return (
-      <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white">
+      <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Package className="h-5 w-5 text-blue-600" />
@@ -60,7 +60,7 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
   }
 
   return (
-    <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white shadow-lg">
+    <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-card shadow-lg">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -77,7 +77,7 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
           <Link
             key={shipment.id}
             href={`/list/shipments/${shipment.id}`}
-            className="block p-4 rounded-lg border bg-white hover:border-blue-300 hover:shadow-md transition-all group"
+            className="group block rounded-lg border bg-card p-4 transition-all hover:border-blue-300 hover:shadow-md"
           >
             <div className="space-y-3">
               {/* Header */}
@@ -90,7 +90,7 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
                       {shipment.trackingNumber}
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-gray-900 line-clamp-2">
+                  <p className="line-clamp-2 text-sm font-medium text-foreground">
                     {shipment.description}
                   </p>
                 </div>
@@ -102,8 +102,8 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
                 <div className="flex items-start gap-2 text-sm">
                   <MapPin className="h-3.5 w-3.5 text-blue-600 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-gray-900 font-medium">Pickup:</span>
-                    <span className="text-gray-600 ml-1 truncate block">{shipment.pickupAddress}</span>
+                    <span className="font-medium text-foreground">Pickup:</span>
+                    <span className="ml-1 block truncate text-muted-foreground">{shipment.pickupAddress}</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-center py-1">
@@ -112,15 +112,15 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
                 <div className="flex items-start gap-2 text-sm">
                   <MapPin className="h-3.5 w-3.5 text-green-600 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-gray-900 font-medium">Delivery:</span>
-                    <span className="text-gray-600 ml-1 truncate block">{shipment.deliveryAddress}</span>
+                    <span className="font-medium text-foreground">Delivery:</span>
+                    <span className="ml-1 block truncate text-muted-foreground">{shipment.deliveryAddress}</span>
                   </div>
                 </div>
               </div>
 
               {/* Trip Info (if assigned) */}
               {shipment.trip && (
-                <div className="pt-2 border-t border-gray-200 space-y-1.5">
+                <div className="space-y-1.5 border-t border-border pt-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Truck className="h-3 w-3" />
                     <span>
@@ -137,17 +137,21 @@ export default function ActiveShipmentsCard({ shipments }: ActiveShipmentsCardPr
               )}
 
               {/* Dates */}
-              <div className="flex items-center gap-4 text-xs text-muted-foreground pt-2 border-t border-gray-200">
+              <div className="flex items-center gap-4 border-t border-border pt-2 text-xs text-muted-foreground">
                 {shipment.pickupDate && (
                   <div className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    <span>Pickup: {format(new Date(shipment.pickupDate), "MMM dd, yyyy")}</span>
+                    <Clock className="h-3 w-3" aria-hidden />
+                    <span>
+                      Pickup: <LocalDateTime value={shipment.pickupDate} withTime={false} />
+                    </span>
                   </div>
                 )}
                 {shipment.deliveryDate && (
                   <div className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    <span>Delivery: {format(new Date(shipment.deliveryDate), "MMM dd, yyyy")}</span>
+                    <Clock className="h-3 w-3" aria-hidden />
+                    <span>
+                      Delivery: <LocalDateTime value={shipment.deliveryDate} withTime={false} />
+                    </span>
                   </div>
                 )}
               </div>

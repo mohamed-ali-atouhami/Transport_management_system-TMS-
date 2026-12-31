@@ -66,7 +66,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
 
   if (!trip) {
     return (
-      <Card className="border-green-200 bg-gradient-to-br from-green-50 to-white">
+      <Card className="border-green-200 bg-gradient-to-br from-green-50 to-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Truck className="h-5 w-5 text-green-600" />
@@ -114,8 +114,8 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
     <Card
       className={`${
         isOngoing
-          ? "border-green-200 bg-gradient-to-br from-green-50 to-white"
-          : "border-blue-200 bg-gradient-to-br from-blue-50 to-white"
+          ? "border-green-200 bg-gradient-to-br from-green-50 to-card"
+          : "border-blue-200 bg-gradient-to-br from-blue-50 to-card"
       } shadow-lg`}
     >
       <CardHeader>
@@ -150,7 +150,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
         {/* Trip Details */}
         <div className="space-y-3">
           <div
-            className={`flex items-start gap-3 p-3 rounded-lg bg-white border ${
+            className={`flex items-start gap-3 p-3 rounded-lg bg-card border ${
               isOngoing ? "border-green-100" : "border-blue-100"
             }`}
           >
@@ -160,7 +160,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
               } flex-shrink-0 mt-0.5`}
             />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-gray-900 truncate">
+              <div className="text-sm font-medium text-foreground truncate">
                 {trip.departure}
               </div>
               <div className="text-xs text-muted-foreground mt-1">Departure</div>
@@ -172,7 +172,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
             ></div>
           </div>
           <div
-            className={`flex items-start gap-3 p-3 rounded-lg bg-white border ${
+            className={`flex items-start gap-3 p-3 rounded-lg bg-card border ${
               isOngoing ? "border-green-100" : "border-blue-100"
             }`}
           >
@@ -182,7 +182,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
               } flex-shrink-0 mt-0.5`}
             />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-gray-900 truncate">
+              <div className="text-sm font-medium text-foreground truncate">
                 {trip.destination}
               </div>
               <div className="text-xs text-muted-foreground mt-1">Destination</div>
@@ -193,7 +193,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
         {/* Trip Info */}
         <div className="grid grid-cols-2 gap-3">
           <div
-            className={`p-3 rounded-lg bg-white border ${
+            className={`p-3 rounded-lg bg-card border ${
               isOngoing ? "border-green-100" : "border-blue-100"
             }`}
           >
@@ -203,12 +203,12 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
               />
               <span className="text-xs text-muted-foreground">Shipments</span>
             </div>
-            <div className="text-lg font-semibold text-gray-900">
+            <div className="text-lg font-semibold text-foreground">
               {trip._count.shipments}
             </div>
           </div>
           <div
-            className={`p-3 rounded-lg bg-white border ${
+            className={`p-3 rounded-lg bg-card border ${
               isOngoing ? "border-green-100" : "border-blue-100"
             }`}
           >
@@ -218,7 +218,7 @@ export default function CurrentTripCard({ trip: initialTrip }: CurrentTripCardPr
               />
               <span className="text-xs text-muted-foreground">Vehicle</span>
             </div>
-            <div className="text-sm font-semibold text-gray-900 truncate">
+            <div className="text-sm font-semibold text-foreground truncate">
               {trip.vehicle.plateNumber}
             </div>
             <div className="text-xs text-muted-foreground truncate">
