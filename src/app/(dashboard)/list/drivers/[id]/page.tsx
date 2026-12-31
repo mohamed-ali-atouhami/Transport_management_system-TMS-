@@ -3,6 +3,7 @@ import { canViewDriverProfile } from "@/lib/auth/policies";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { DetailShortcutLink } from "@/components/dashboard/detail-shortcut-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -362,35 +363,29 @@ export default async function DriverDetailPage({ params }: Props) {
             <CardTitle>Shortcuts</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-2 flex-wrap text-xs">
-              <Link
-                className="p-3 rounded-md bg-blue-50 hover:bg-blue-100 transition-colors"
-                href={`/list/trips?driverId=${driver.id}`}
-              >
-                <Route className="w-4 h-4 inline mr-1" />
+            <div className="flex flex-wrap gap-2">
+              <DetailShortcutLink tone="blue" href={`/list/trips?driverId=${driver.id}`}>
+                <Route className="mr-1 inline h-4 w-4" />
                 All Trips
-              </Link>
-              <Link
-                className="p-3 rounded-md bg-yellow-50 hover:bg-yellow-100 transition-colors"
+              </DetailShortcutLink>
+              <DetailShortcutLink
+                tone="amber"
                 href={`/list/trips?driverId=${driver.id}&status=ONGOING`}
               >
-                <Clock className="w-4 h-4 inline mr-1" />
+                <Clock className="mr-1 inline h-4 w-4" />
                 Active Trips
-              </Link>
-              <Link
-                className="p-3 rounded-md bg-green-50 hover:bg-green-100 transition-colors"
+              </DetailShortcutLink>
+              <DetailShortcutLink
+                tone="green"
                 href={`/list/trips?driverId=${driver.id}&status=COMPLETED`}
               >
-                <CheckCircle className="w-4 h-4 inline mr-1" />
+                <CheckCircle className="mr-1 inline h-4 w-4" />
                 Completed Trips
-              </Link>
-              <Link
-                className="p-3 rounded-md bg-purple-50 hover:bg-purple-100 transition-colors"
-                href={`/list/trips?driverId=${driver.id}`}
-              >
-                <Package className="w-4 h-4 inline mr-1" />
+              </DetailShortcutLink>
+              <DetailShortcutLink tone="purple" href={`/list/trips?driverId=${driver.id}`}>
+                <Package className="mr-1 inline h-4 w-4" />
                 Trips with Shipments
-              </Link>
+              </DetailShortcutLink>
             </div>
           </CardContent>
         </Card>
