@@ -20,6 +20,7 @@ import { deleteVehicle } from "@/lib/actions/vehicle-management";
 import { deleteShipment } from "@/lib/actions/shipment-management";
 import { deleteUser } from "@/lib/actions/user-management";
 import { deleteExpense } from "@/lib/actions/expense-management";
+import { deleteMaintenance } from "@/lib/actions/maintenance-management";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { FormContainerProps } from "./FormContainer";
@@ -79,6 +80,15 @@ const ExpenseForm = dynamic(() => import("./ExpenseForm"), {
   ),
 });
 
+const MaintenanceForm = dynamic(() => import("./MaintenanceForm"), {
+  ssr: false,
+  loading: () => (
+    <span className="text-center flex justify-center items-center">
+      <Loader className="w-8 h-8 animate-spin" />
+    </span>
+  ),
+});
+
 type RelatedData = {
   drivers?: { id: string; name: string; email: string; licenseNumber: string }[];
   vehicles?: { id: string; label: string; plateNumber: string; brand: string; model: string; type: string }[];
@@ -126,6 +136,12 @@ const formMap: Record<
     setOpen: (open: boolean) => void;
     relatedData?: RelatedData;
   }>,
+  maintenances: MaintenanceForm as React.ComponentType<{
+    type: "create" | "edit" | "change-status";
+    data?: Record<string, unknown> | null;
+    setOpen: (open: boolean) => void;
+    relatedData?: RelatedData;
+  }>,
 };
 
 type DeleteResult = boolean | { success: boolean; error?: string };
@@ -140,12 +156,15 @@ function deleteFailureMessage(result: DeleteResult, table: string) {
   return `Failed to delete ${table}`;
 }
 
-const deleteMap: Partial<Record<"trips" | "users" | "vehicles" | "shipments" | "expenses", DeleteFunction>> = {
+const deleteMap: Partial<
+  Record<"trips" | "users" | "vehicles" | "shipments" | "expenses" | "maintenances", DeleteFunction>
+> = {
   trips: deleteTrip,
   vehicles: deleteVehicle,
   shipments: deleteShipment,
   users: deleteUser,
   expenses: deleteExpense,
+  maintenances: deleteMaintenance,
 };
 
 function defaultDeleteDescription(table: FormContainerProps["table"]) {

@@ -8,6 +8,7 @@ import {
   Package,
   Route,
   ScrollText,
+  Wrench,
   Truck,
   UserCheck,
   Users,
@@ -33,6 +34,7 @@ export const dashboardNavigation: DashboardNavItem[] = [
   { name: "Drivers", href: "/list/drivers", icon: UserCheck, visible: ["admin"] },
   { name: "Clients", href: "/list/clients", icon: Building2, visible: ["admin"] },
   { name: "Vehicles", href: "/list/vehicles", icon: Truck, visible: ["admin"] },
+  { name: "Maintenance", href: "/list/maintenance", icon: Wrench, visible: ["admin"] },
   { name: "Trips", href: "/list/trips", icon: Route, visible: ["admin", "driver", "client"] },
   {
     name: "Shipments",
@@ -74,6 +76,7 @@ const LIST_RESOURCE_LABELS: Record<string, string> = {
   drivers: "Drivers",
   clients: "Clients",
   vehicles: "Vehicles",
+  maintenance: "Maintenance",
   trips: "Trips",
   shipments: "Shipments",
   issues: "Issues",

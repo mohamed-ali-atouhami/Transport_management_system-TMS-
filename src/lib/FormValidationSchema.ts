@@ -145,6 +145,20 @@ export const expenseSchema = z.object({
 
 export type ExpenseSchema = z.infer<typeof expenseSchema>;
 
+// Maintenance Schemas
+export const maintenanceSchema = z.object({
+  id: z.string().optional(),
+  vehicleId: z.string().min(1, { message: "Vehicle is required!" }),
+  date: z.coerce.date({ message: "Date is required!" }),
+  cost: z.coerce.number().nonnegative({ message: "Cost must be 0 or greater!" }),
+  description: z.string().optional().nullable(),
+  type: z.enum(["SERVICE", "REPAIR", "INSPECTION"], {
+    message: "Maintenance type is required!",
+  }),
+});
+
+export type MaintenanceSchema = z.infer<typeof maintenanceSchema>;
+
 // Driver Profile Schemas
 export const driverProfileSchema = z.object({
   id: z.string(),
@@ -184,6 +198,10 @@ export const updateVehicleInputSchema = vehicleSchema.extend({
 });
 
 export const updateExpenseInputSchema = expenseSchema.extend({
+  id: entityIdSchema,
+});
+
+export const updateMaintenanceInputSchema = maintenanceSchema.extend({
   id: entityIdSchema,
 });
 
