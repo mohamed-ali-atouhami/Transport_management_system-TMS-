@@ -88,6 +88,11 @@ const getColumns = (): TableColumn[] => [
     className: "hidden lg:table-cell",
   },
   {
+    header: "Receipt",
+    accessor: "receipt",
+    className: "hidden md:table-cell",
+  },
+  {
     header: "Actions",
     accessor: "actions",
   },
