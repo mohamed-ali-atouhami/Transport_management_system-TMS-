@@ -8,6 +8,7 @@ import {
   DRIVER_CANNOT_CANCEL_TRIP_MESSAGE,
 } from "@/lib/auth/driver-policy";
 import type { ClientShipmentMoveKind } from "@/lib/domain/trip-client-notifications";
+import { AUDIT_ACTION, recordAuditEvent } from "@/lib/audit";
 
 const ADMIN_ALLOWED_TRIP_TRANSITIONS: Record<TripStatus, TripStatus[]> = {
   PLANNED: ["ONGOING", "CANCELLED"],
@@ -99,6 +100,7 @@ async function applyShipmentWorkflow(
   tx: Prisma.TransactionClient,
   trip: TripWithShipments,
   status: TripStatus,
+  actor: Actor,
 ): Promise<ShipmentWorkflowResult> {
   const now = new Date();
   let clientShipmentIds: string[] = [];
@@ -127,6 +129,21 @@ async function applyShipmentWorkflow(
 
       clientShipmentIds = assignedShipments.map((s) => s.id);
       clientShipmentMove = "IN_TRANSIT";
+
+      for (const shipment of assignedShipments) {
+        await recordAuditEvent(
+          {
+            actor,
+            entityType: "SHIPMENT",
+            entityId: shipment.id,
+            action: AUDIT_ACTION.STATUS_CHANGE,
+            fromValue: "ASSIGNED",
+            toValue: "IN_TRANSIT",
+            detail: { tripId: trip.id, source: "trip_transition" },
+          },
+          tx,
+        );
+      }
     }
   } else if (status === "COMPLETED" && trip.status === "ONGOING") {
     const deliverableShipments = trip.shipments.filter(
@@ -153,6 +170,25 @@ async function applyShipmentWorkflow(
 
       clientShipmentIds = deliverableShipments.map((s) => s.id);
       clientShipmentMove = "DELIVERED";
+
+      for (const shipment of deliverableShipments) {
+        const fromStatus =
+          shipment.status === "ASSIGNED" || shipment.status === "IN_TRANSIT"
+            ? shipment.status
+            : "IN_TRANSIT";
+        await recordAuditEvent(
+          {
+            actor,
+            entityType: "SHIPMENT",
+            entityId: shipment.id,
+            action: AUDIT_ACTION.STATUS_CHANGE,
+            fromValue: fromStatus,
+            toValue: "DELIVERED",
+            detail: { tripId: trip.id, source: "trip_transition" },
+          },
+          tx,
+        );
+      }
     }
   } else if (status === "CANCELLED") {
     const cancellableShipments = trip.shipments.filter(
@@ -170,6 +206,21 @@ async function applyShipmentWorkflow(
 
       clientShipmentIds = cancellableShipments.map((s) => s.id);
       clientShipmentMove = "CANCELLED";
+
+      for (const shipment of cancellableShipments) {
+        await recordAuditEvent(
+          {
+            actor,
+            entityType: "SHIPMENT",
+            entityId: shipment.id,
+            action: AUDIT_ACTION.STATUS_CHANGE,
+            fromValue: shipment.status,
+            toValue: "CANCELLED",
+            detail: { tripId: trip.id, source: "trip_transition" },
+          },
+          tx,
+        );
+      }
     }
 
     await syncTripTotalCost(trip.id, tx);
@@ -269,7 +320,20 @@ export async function transitionTrip(
       data: updateData,
     });
 
-    const workflow = await applyShipmentWorkflow(tx, tripSnapshot, status);
+    await recordAuditEvent(
+      {
+        actor,
+        entityType: "TRIP",
+        entityId: tripId,
+        action: AUDIT_ACTION.STATUS_CHANGE,
+        fromValue: previousStatus,
+        toValue: status,
+        detail: { initiatedBy },
+      },
+      tx,
+    );
+
+    const workflow = await applyShipmentWorkflow(tx, tripSnapshot, status, actor);
     clientShipmentIds = workflow.clientShipmentIds;
     clientShipmentMove = workflow.clientShipmentMove;
   });

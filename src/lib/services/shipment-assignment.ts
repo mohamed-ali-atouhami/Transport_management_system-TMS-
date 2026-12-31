@@ -2,6 +2,8 @@ import type { ShipmentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { syncTripTotalCost } from "@/lib/domain/trip-rules";
 import { capacityExceededMessage } from "@/lib/domain/shipment-capacity";
+import type { Actor } from "@/lib/auth/rbac";
+import { AUDIT_ACTION, recordAuditEvent } from "@/lib/audit";
 
 export type AssignShipmentToTripResult =
   | {
@@ -25,6 +27,7 @@ function toLoadLine(line: { weight: unknown; volume: unknown }) {
  * Assign a PENDING shipment to a PLANNED/ONGOING trip and sync trip total cost (transaction).
  */
 export async function assignPendingShipmentToTrip(
+  actor: Actor,
   shipmentId: string,
   tripId: string,
 ): Promise<AssignShipmentToTripResult> {
@@ -98,6 +101,19 @@ export async function assignPendingShipmentToTrip(
     });
 
     await syncTripTotalCost(tripId, tx);
+
+    await recordAuditEvent(
+      {
+        actor,
+        entityType: "SHIPMENT",
+        entityId: shipmentId,
+        action: AUDIT_ACTION.STATUS_CHANGE,
+        fromValue: "PENDING",
+        toValue: assignedStatus,
+        detail: { tripId, source: "assign_to_trip" },
+      },
+      tx,
+    );
   });
 
   return {

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Package,
   Route,
+  ScrollText,
   Truck,
   UserCheck,
   Users,
@@ -41,6 +42,7 @@ export const dashboardNavigation: DashboardNavItem[] = [
   },
   { name: "Issues", href: "/list/issues", icon: AlertCircle, visible: ["admin"] },
   { name: "Expenses", href: "/list/expenses", icon: DollarSign, visible: ["admin"] },
+  { name: "Audit log", href: "/list/audit", icon: ScrollText, visible: ["admin"] },
   {
     name: "Notifications",
     href: "/notifications",
@@ -76,6 +78,7 @@ const LIST_RESOURCE_LABELS: Record<string, string> = {
   shipments: "Shipments",
   issues: "Issues",
   expenses: "Expenses",
+  audit: "Audit log",
 };
 
 export type BreadcrumbItem = { label: string; href?: string };

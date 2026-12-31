@@ -22,4 +22,5 @@ export const routeAccessMap: RouteAccessMap = {
   "/list/expenses(.*)": ["admin"],
   "/notifications(.*)": ["admin", "driver", "client"],
   "/list/maintenance(.*)": ["admin"],
+  "/list/audit(.*)": ["admin"],
 };

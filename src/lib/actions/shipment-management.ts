@@ -2,7 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { requireRole } from "@/lib/auth/rbac";
+import { getActor, requireRole } from "@/lib/auth/rbac";
+import { AUDIT_ACTION, recordAuditEvent } from "@/lib/audit";
 import {
   assignShipmentToTripInputSchema,
   clientShipmentRequestSchema,
@@ -93,6 +94,8 @@ export async function createShipment(currentState: FormActionState, formData: Sh
       };
     }
 
+    const actor = await getActor();
+
     const shipment = await prisma.shipment.create({
       data: {
         clientId: formData.clientId,
@@ -112,6 +115,16 @@ export async function createShipment(currentState: FormActionState, formData: Sh
             : formData.pickupDate || null,
         deliveryDate: formData.deliveryDate || null,
       },
+    });
+
+    await recordAuditEvent({
+      actor,
+      entityType: "SHIPMENT",
+      entityId: shipment.id,
+      action: AUDIT_ACTION.CREATED,
+      fromValue: null,
+      toValue: initialStatus.status,
+      detail: { trackingNumber: shipment.trackingNumber },
     });
 
     if (shipment.tripId) {
@@ -279,10 +292,24 @@ export async function updateShipment(currentState: FormActionState, formData: Sh
     // Check if status is changing
     const statusChanged = resolvedStatus.status !== existingShipment.status;
 
+    const actor = await getActor();
+
     await prisma.shipment.update({
       where: { id: processedFormData.id },
       data: updateData,
     });
+
+    if (statusChanged) {
+      await recordAuditEvent({
+        actor,
+        entityType: "SHIPMENT",
+        entityId: existingShipment.id,
+        action: AUDIT_ACTION.STATUS_CHANGE,
+        fromValue: existingShipment.status,
+        toValue: resolvedStatus.status,
+        detail: { source: "admin_update" },
+      });
+    }
 
     await syncTripTotalCost(existingShipment.tripId);
     if (nextTripId !== existingShipment.tripId) {
@@ -389,6 +416,7 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
 
   try {
     await requireRole("admin");
+    const actor = await getActor();
 
     const shipment = await prisma.shipment.findUnique({
       where: { id: shipmentId },
@@ -442,6 +470,16 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
     await prisma.shipment.update({
       where: { id: shipmentId },
       data: updateData,
+    });
+
+    await recordAuditEvent({
+      actor,
+      entityType: "SHIPMENT",
+      entityId: shipmentId,
+      action: AUDIT_ACTION.STATUS_CHANGE,
+      fromValue: shipment.status,
+      toValue: status,
+      detail: { source: "admin_status_update" },
     });
 
     await syncTripTotalCost(shipment.tripId);
@@ -605,9 +643,10 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
   ({ shipmentId, tripId } = parsed.data);
 
   try {
+    const actor = await getActor();
     await requireRole("admin");
 
-    const assigned = await assignPendingShipmentToTrip(shipmentId, tripId);
+    const assigned = await assignPendingShipmentToTrip(actor, shipmentId, tripId);
     if (!assigned.ok) {
       return { success: false, error: assigned.error };
     }
