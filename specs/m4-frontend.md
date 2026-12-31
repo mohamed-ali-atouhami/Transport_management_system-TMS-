@@ -18,8 +18,8 @@ Professional, consistent TMS UI on shadcn/ui: responsive shell, tokens, route st
 | (b) | Dashboard shell: shadcn sidebar + mobile sheet, header breadcrumbs | Merged (#40) |
 | (c) | `loading.tsx`, `error.tsx`, `not-found.tsx`, skeletons | Merged (#41) |
 | (d) | Tables: windowed pagination (page size 10), `TableSearch`, row-actions shell | Merged (#42) |
-| (e) | Forms: invite, assign role, change password, account/onboarding — RHF + Zod | In progress (`v2/m4-forms`) |
-| (f) | Trip creation wizard: radio semantics, dialog a11y, validated submit | |
+| (e) | Forms: invite, assign role, change password, account/onboarding — RHF + Zod | Merged (#43) |
+| (f) | Trip creation wizard: radio semantics, dialog a11y, validated submit | PR ready (`v2/m4-wizard` → `tms_v2`) |
 | (g) | Accessibility + consistency: stats card, notifications dates, driver/client components | |
 | (i) | **TMS visual polish** — admin/driver/client dashboards + all detail/list pages (final design pass) | |
 | (h) | Optional: dark mode, `next/image`, catch-all 404 — only if approved | |

@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowRight, ArrowLeft, CheckCircle2, User, Truck, Route, Calendar, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { suggestionDateKey } from "@/lib/domain/trip-wizard-suggestions";
+import { WizardSelectionField } from "@/components/admin/forms/wizard-selection-field";
 
 interface TripCreationWizardProps {
   setOpen: (open: boolean) => void;
@@ -237,24 +238,20 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
     }
   };
 
-  const handleSubmit = () => {
-    const values = form.getValues();
-    // Convert form values to TripSchema format
+  const onCreateTrip = (values: TripSchema) => {
+    if (values.dateEnd && values.dateStart && values.dateEnd < values.dateStart) {
+      form.setError("dateEnd", { message: "End date must be after the start date" });
+      setCurrentStep(1);
+      return;
+    }
+
     const tripData: TripSchema = {
-      id: values.id as string | undefined,
-      driverId: values.driverId as string,
-      vehicleId: values.vehicleId as string,
-      departure: values.departure as string,
-      destination: values.destination as string,
-      dateStart: values.dateStart as Date,
-      dateEnd: (values.dateEnd as Date | null) || null,
-      estimatedDuration: (values.estimatedDuration as number | null) || null,
-      actualDuration: (values.actualDuration as number | null) || null,
-      distance: (values.distance as number | null) || null,
-      totalCost: (values.totalCost as number) || 0,
-      notes: (values.notes as string | null) || null,
+      ...values,
       status: "PLANNED",
+      totalCost: values.totalCost ?? 0,
+      notes: values.notes?.trim() ? values.notes.trim() : null,
     };
+
     startTransition(() => {
       formAction(tripData);
     });
@@ -263,13 +260,16 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
   const selectedDriver = drivers.find((d) => d.id === form.watch("driverId"));
   const selectedVehicle = vehicles.find((v) => v.id === form.watch("vehicleId"));
 
+  const stepTitle = STEPS.find((s) => s.id === currentStep)?.title ?? "Create trip";
+
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      {/* Progress Steps */}
-      <div className="mb-10 px-4">
-        <div className="flex items-center justify-between relative">
-          {/* Background connector line */}
-          <div className="absolute top-7 left-0 right-0 h-1 bg-gray-200 -z-10 rounded-full" />
+    <div className="mx-auto w-full max-w-4xl">
+      <p className="sr-only" aria-live="polite">
+        Step {currentStep} of {STEPS.length}: {stepTitle}
+      </p>
+      <nav className="mb-10 px-4" aria-label="Trip creation progress">
+        <ol className="relative flex items-center justify-between">
+          <div className="absolute top-7 left-0 right-0 -z-10 h-1 rounded-full bg-muted" aria-hidden />
           
           {STEPS.map((step, index) => {
             const Icon = step.icon;
@@ -278,8 +278,12 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
             const isPending = currentStep < step.id;
             
             return (
-              <div key={step.id} className="flex items-center flex-1 relative z-10">
-                <div className="flex flex-col items-center flex-1">
+              <li
+                key={step.id}
+                className="relative z-10 flex flex-1 list-none items-center"
+                aria-current={isActive ? "step" : undefined}
+              >
+                <div className="flex flex-1 flex-col items-center">
                   {/* Step Circle */}
                   <div
                     className={cn(
@@ -288,7 +292,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                         ? "bg-primary text-primary-foreground border-primary shadow-md scale-110 ring-4 ring-primary/20"
                         : isCompleted
                         ? "bg-green-500 text-white border-green-500 shadow-sm"
-                        : "bg-white text-gray-400 border-gray-300"
+                        : "border-border bg-background text-muted-foreground"
                     )}
                   >
                     {isCompleted ? (
@@ -296,43 +300,47 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     ) : (
                       <Icon className={cn(
                         "h-7 w-7",
-                        isActive ? "text-primary-foreground" : "text-gray-400"
+                        isActive ? "text-primary-foreground" : "text-muted-foreground"
                       )} />
                     )}
                   </div>
                   
-                  {/* Step Title */}
-                  <p className={cn(
+                  <p
+                    className={cn(
                     "mt-3 text-sm font-semibold transition-colors",
                     isActive 
                       ? "text-primary" 
                       : isCompleted 
                       ? "text-green-600" 
-                      : "text-gray-500"
-                  )}>
+                      : "text-muted-foreground"
+                  )}
+                  >
                     {step.title}
                   </p>
                   
-                  {/* Step Number Badge */}
-                  <div className={cn(
-                    "mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors",
+                  <div
+                    className={cn(
+                    "mt-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
                     isActive
                       ? "bg-primary/10 text-primary"
                       : isCompleted
                       ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-500"
-                  )}>
+                      : "bg-muted text-muted-foreground"
+                  )}
+                  >
                     Step {step.id}
                   </div>
                 </div>
                 
-                {/* Connector Line */}
                 {index < STEPS.length - 1 && (
-                  <div className="absolute top-7 left-[calc(50%+28px)] right-[calc(-50%+28px)] h-1 -z-0">
+                  <div
+                    className="absolute top-7 left-[calc(50%+28px)] right-[calc(-50%+28px)] -z-0 h-1"
+                    aria-hidden
+                  >
                     <div
                       className={cn(
-                        "h-full transition-all duration-500 rounded-full",
-                        isCompleted ? "bg-green-500" : "bg-gray-200"
+                        "h-full rounded-full transition-all duration-500",
+                        isCompleted ? "bg-green-500" : "bg-muted"
                       )}
                       style={{
                         width: isCompleted ? "100%" : "0%",
@@ -340,14 +348,14 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     />
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ol>
+      </nav>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)}>
+        <form onSubmit={form.handleSubmit(onCreateTrip)} noValidate>
           {/* Step 1: Route & Dates */}
           {currentStep === 1 && (
             <Card>
@@ -491,69 +499,52 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     <p className="text-sm">No drivers available for the selected dates.</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <FormField
-                      control={form.control}
-                      name="driverId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="space-y-3">
-                              {drivers.map((driver) => (
-                                <div
-                                  key={driver.id}
-                                  onClick={() => field.onChange(driver.id)}
-                                  className={cn(
-                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
-                                    field.value === driver.id
-                                      ? "border-primary bg-primary/5"
-                                      : "border-gray-200 hover:border-gray-300"
-                                  )}
-                                >
-                                  <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                      <div className="flex items-center gap-2">
-                                        <h4 className="font-semibold">{driver.name}</h4>
-                                        {driver.availabilityStatus === "Available" && (
-                                          <Badge variant="secondary" className="bg-green-100 text-green-800">
-                                            Available
-                                          </Badge>
-                                        )}
-                                        {driver.availabilityStatus === "Unavailable" && (
-                                          <Badge variant="destructive">Unavailable</Badge>
-                                        )}
-                                      </div>
-                                      <p className="text-sm text-gray-600 mt-1">
-                                        License: {driver.licenseNumber} • {driver.experienceYears} years experience
-                                      </p>
-                                      <div className="mt-2 flex flex-wrap gap-1">
-                                        {driver.reasons.map((reason, idx) => (
-                                          <Badge key={idx} variant="outline" className="text-xs">
-                                            {reason}
-                                          </Badge>
-                                        ))}
-                                      </div>
-                                    </div>
-                                    <div className={cn(
-                                      "w-5 h-5 rounded-full border-2 flex items-center justify-center",
-                                      field.value === driver.id
-                                        ? "border-primary bg-primary"
-                                        : "border-gray-300"
-                                    )}>
-                                      {field.value === driver.id && (
-                                        <Check className="h-3 w-3 text-white" />
-                                      )}
-                                    </div>
+                  <FormField
+                    control={form.control}
+                    name="driverId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="sr-only">Select driver</FormLabel>
+                        <FormControl>
+                          <WizardSelectionField
+                            name="trip-driver"
+                            label="Select driver"
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            options={drivers.map((driver) => ({
+                              id: driver.id,
+                              content: (
+                                <>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">{driver.name}</span>
+                                    {driver.availabilityStatus === "Available" ? (
+                                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                        Available
+                                      </Badge>
+                                    ) : null}
+                                    {driver.availabilityStatus === "Unavailable" ? (
+                                      <Badge variant="destructive">Unavailable</Badge>
+                                    ) : null}
                                   </div>
-                                </div>
-                              ))}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                                  <p className="mt-1 text-sm text-muted-foreground">
+                                    License: {driver.licenseNumber} • {driver.experienceYears} years experience
+                                  </p>
+                                  <div className="mt-2 flex flex-wrap gap-1">
+                                    {driver.reasons.map((reason, idx) => (
+                                      <Badge key={idx} variant="outline" className="text-xs">
+                                        {reason}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </>
+                              ),
+                            }))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -577,74 +568,59 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     <p className="text-sm">No vehicles available for the selected dates.</p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <FormField
-                      control={form.control}
-                      name="vehicleId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="space-y-3">
-                              {vehicles.map((vehicle) => (
-                                <div
-                                  key={vehicle.id}
-                                  onClick={() => field.onChange(vehicle.id)}
-                                  className={cn(
-                                    "p-4 border-2 rounded-lg cursor-pointer transition-all",
-                                    field.value === vehicle.id
-                                      ? "border-primary bg-primary/5"
-                                      : "border-gray-200 hover:border-gray-300"
-                                  )}
-                                >
-                                  <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                      <div className="flex items-center gap-2">
-                                        <h4 className="font-semibold">
-                                          {vehicle.brand} {vehicle.model}
-                                        </h4>
-                                        <Badge variant="outline">{vehicle.type}</Badge>
-                                        {vehicle.availabilityStatus === "Available" && (
-                                          <Badge variant="secondary" className="bg-green-100 text-green-800">
-                                            Available
-                                          </Badge>
-                                        )}
-                                        {vehicle.availabilityStatus === "Unavailable" && (
-                                          <Badge variant="destructive">Unavailable</Badge>
-                                        )}
-                                      </div>
-                                      <p className="text-sm text-gray-600 mt-1">
-                                        Plate: {vehicle.plateNumber}
-                                        {vehicle.mileage && ` • ${vehicle.mileage.toLocaleString()} km`}
-                                        {vehicle.capacityWeight && ` • ${vehicle.capacityWeight} kg capacity`}
-                                      </p>
-                                      <div className="mt-2 flex flex-wrap gap-1">
-                                        {vehicle.reasons.map((reason, idx) => (
-                                          <Badge key={idx} variant="outline" className="text-xs">
-                                            {reason}
-                                          </Badge>
-                                        ))}
-                                      </div>
-                                    </div>
-                                    <div className={cn(
-                                      "w-5 h-5 rounded-full border-2 flex items-center justify-center",
-                                      field.value === vehicle.id
-                                        ? "border-primary bg-primary"
-                                        : "border-gray-300"
-                                    )}>
-                                      {field.value === vehicle.id && (
-                                        <Check className="h-3 w-3 text-white" />
-                                      )}
-                                    </div>
+                  <FormField
+                    control={form.control}
+                    name="vehicleId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="sr-only">Select vehicle</FormLabel>
+                        <FormControl>
+                          <WizardSelectionField
+                            name="trip-vehicle"
+                            label="Select vehicle"
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            options={vehicles.map((vehicle) => ({
+                              id: vehicle.id,
+                              content: (
+                                <>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">
+                                      {vehicle.brand} {vehicle.model}
+                                    </span>
+                                    <Badge variant="outline">{vehicle.type}</Badge>
+                                    {vehicle.availabilityStatus === "Available" ? (
+                                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                        Available
+                                      </Badge>
+                                    ) : null}
+                                    {vehicle.availabilityStatus === "Unavailable" ? (
+                                      <Badge variant="destructive">Unavailable</Badge>
+                                    ) : null}
                                   </div>
-                                </div>
-                              ))}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                                  <p className="mt-1 text-sm text-muted-foreground">
+                                    Plate: {vehicle.plateNumber}
+                                    {vehicle.mileage != null ? ` • ${vehicle.mileage.toLocaleString()} km` : ""}
+                                    {vehicle.capacityWeight != null
+                                      ? ` • ${vehicle.capacityWeight} kg capacity`
+                                      : ""}
+                                  </p>
+                                  <div className="mt-2 flex flex-wrap gap-1">
+                                    {vehicle.reasons.map((reason, idx) => (
+                                      <Badge key={idx} variant="outline" className="text-xs">
+                                        {reason}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </>
+                              ),
+                            }))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
               </CardContent>
             </Card>
