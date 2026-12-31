@@ -95,6 +95,12 @@ enum IssueStatus {
   CLOSED
 }
 
+enum AuditEntityType {
+  TRIP
+  SHIPMENT
+  USER
+}
+
 model User {
   id              String         @id @default(cuid())
   name            String
@@ -113,6 +119,7 @@ model User {
   clientProfile   ClientProfile?
   notifications   Notification[]
   expensesCreated Expense[]      @relation("UserExpenses")
+  auditEvents     AuditEvent[]   @relation("AuditActor")
 
   @@index([role])
   @@index([username])
@@ -291,5 +298,22 @@ model Issue {
   @@index([driverId])
   @@index([status])
   @@index([severity])
+  @@index([createdAt])
+}
+
+model AuditEvent {
+  id          String           @id @default(cuid())
+  actorUserId String?
+  actorRole   UserRole?
+  entityType  AuditEntityType
+  entityId    String
+  action      String
+  fromValue   String?
+  toValue     String?
+  detail      Json?
+  createdAt   DateTime         @default(now())
+  actor       User?            @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
   @@index([createdAt])
 }

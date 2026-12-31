@@ -3,6 +3,7 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { getActor, requireRole } from "@/lib/auth/rbac";
+import { AUDIT_ACTION, recordAuditEvent } from "@/lib/audit";
 import {
   assignUserRoleInputSchema,
   entityIdSchema,
@@ -328,6 +329,18 @@ export async function deleteUser(formData: FormData) {
       return { success: false, error: clerkResult.error };
     }
 
+    const actor = await getActor();
+
+    await recordAuditEvent({
+      actor,
+      entityType: "USER",
+      entityId: id,
+      action: AUDIT_ACTION.DELETED,
+      fromValue: user.role,
+      toValue: null,
+      detail: { name: user.name },
+    });
+
     await prisma.user.delete({
       where: { id },
     });
@@ -365,9 +378,20 @@ export async function deactivateUser(formData: FormData) {
       return { success: false, error: "You cannot deactivate your own account" };
     }
 
+    const actor = await getActor();
+
     await prisma.user.update({
       where: { id },
       data: { isActive: false },
+    });
+
+    await recordAuditEvent({
+      actor,
+      entityType: "USER",
+      entityId: id,
+      action: AUDIT_ACTION.DEACTIVATED,
+      fromValue: "active",
+      toValue: "inactive",
     });
 
     // The database flag alone does not stop Clerk from signing the user in.
@@ -487,6 +511,8 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
     const clerkUser = await clerk.users.createUser(userData);
     const prismaRole = input.role as UserRole;
 
+    const actor = await getActor();
+
     try {
       await prisma.$transaction(async (tx) => {
         await upsertProvisionedUser(
@@ -514,6 +540,18 @@ export async function inviteUser(input: InviteUserInput): Promise<InviteUserResu
                     vatNumber: input.vatNumber || null,
                   }
                 : undefined,
+          },
+          tx,
+        );
+
+        await recordAuditEvent(
+          {
+            actor,
+            entityType: "USER",
+            entityId: clerkUser.id,
+            action: AUDIT_ACTION.CREATED,
+            toValue: input.role,
+            detail: { invite: true, username: input.username.trim() },
           },
           tx,
         );
@@ -728,6 +766,16 @@ export async function assignUserRole(input: AssignUserRoleInput) {
               vatNumber: input.vatNumber || null,
             }
           : undefined,
+    });
+
+    const actor = await getActor();
+    await recordAuditEvent({
+      actor,
+      entityType: "USER",
+      entityId: target.id,
+      action: AUDIT_ACTION.ROLE_ASSIGNED,
+      fromValue: oldRole ?? null,
+      toValue: input.role,
     });
 
     return {

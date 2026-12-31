@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCurrency } from "@/lib/display/format";
 import { shipmentStatusIcon } from "@/lib/display/status";
+import { buildShipmentStatusTimeline } from "@/lib/display/shipment-timeline";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -93,6 +94,17 @@ export default async function ShipmentDetailPage({ params }: Props) {
   if (!canViewShipment(actor, shipment)) {
     notFound();
   }
+
+  const shipmentAuditEvents = await prisma.auditEvent.findMany({
+    where: { entityType: "SHIPMENT", entityId: id },
+    orderBy: { createdAt: "asc" },
+    select: {
+      action: true,
+      fromValue: true,
+      toValue: true,
+      createdAt: true,
+    },
+  });
 
   const isAdmin = actor.role === "admin";
   const showPrice = canSeeShipmentPrice(actor);
@@ -160,33 +172,16 @@ export default async function ShipmentDetailPage({ params }: Props) {
     deliveryDate: shipment.deliveryDate,
   };
 
-  // Status timeline
-  const statusTimeline = [
-    {
-      status: "PENDING",
-      label: "Pending",
-      date: shipment.createdAt,
-      completed: ["PENDING", "ASSIGNED", "IN_TRANSIT", "DELIVERED"].includes(shipment.status),
+  const statusTimeline = buildShipmentStatusTimeline({
+    currentStatus: shipment.status,
+    auditEvents: shipmentAuditEvents,
+    legacy: {
+      createdAt: shipment.createdAt,
+      tripDateStart: shipment.trip?.dateStart ?? null,
+      pickupDate: shipment.pickupDate,
+      deliveryDate: shipment.deliveryDate,
     },
-    {
-      status: "ASSIGNED",
-      label: "Assigned to Trip",
-      date: shipment.trip ? shipment.trip.dateStart : null,
-      completed: ["ASSIGNED", "IN_TRANSIT", "DELIVERED"].includes(shipment.status),
-    },
-    {
-      status: "IN_TRANSIT",
-      label: "In Transit",
-      date: shipment.pickupDate,
-      completed: ["IN_TRANSIT", "DELIVERED"].includes(shipment.status),
-    },
-    {
-      status: "DELIVERED",
-      label: "Delivered",
-      date: shipment.deliveryDate,
-      completed: shipment.status === "DELIVERED",
-    },
-  ];
+  });
 
   const StatusIcon = shipmentStatusIcon(shipment.status);
 
