@@ -273,7 +273,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
           <h1 className="text-3xl font-bold">
             {isAdmin ? "Shipment Management" : isDriver ? "My Trip Shipments" : "My Shipments"}
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1 text-muted-foreground">
             {isAdmin ? "Manage shipments, track deliveries" : isDriver ? "View shipments assigned to your trips" : "Track your shipments"}
           </p>
         </div>
@@ -316,7 +316,7 @@ export default async function ShipmentsPage({ searchParams }: Props) {
       )}
 
       {/* Table */}
-      <div className="bg-white p-4 rounded-md flex-1">
+      <div className="flex-1 rounded-md border bg-card p-4">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="hidden md:block text-lg font-semibold">

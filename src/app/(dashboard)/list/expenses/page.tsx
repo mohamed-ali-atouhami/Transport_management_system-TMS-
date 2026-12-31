@@ -196,7 +196,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
       <div className="flex justify-between items-center mb-4">
         <div>
           <h1 className="text-3xl font-bold">Expense Management</h1>
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1 text-muted-foreground">
             {tripId ? "Expenses for the selected trip" : "Track and manage expenses"}
           </p>
         </div>
@@ -233,7 +233,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
       )}
 
       {/* Table */}
-      <div className="bg-white p-4 rounded-md flex-1">
+      <div className="flex-1 rounded-md border bg-card p-4">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="hidden md:block text-lg font-semibold">All Expenses</h2>

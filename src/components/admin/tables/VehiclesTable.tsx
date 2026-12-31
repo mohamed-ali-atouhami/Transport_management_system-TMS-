@@ -18,7 +18,7 @@ type VehiclesTableProps = {
 export function VehiclesTable({ vehicles, columns }: VehiclesTableProps) {
   const renderRow = (vehicle: VehicleListItem) => {
     return (
-      <TableRow key={vehicle.id} className="hover:bg-gray-50">
+      <TableRow key={vehicle.id}>
         <TableCell>
           <Link href={`/list/vehicles/${vehicle.id}`} className="block hover:text-primary transition-colors">
             <div className="flex items-center gap-3">

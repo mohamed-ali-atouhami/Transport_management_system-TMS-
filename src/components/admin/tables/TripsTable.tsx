@@ -32,7 +32,7 @@ const formatDate = (date: Date | null) => {
 export function TripsTable({ trips, drivers, vehicles, columns, isAdmin = false }: TripsTableProps) {
   const renderRow = (trip: TripListItem) => {
     return (
-      <TableRow key={trip.id} className="hover:bg-gray-50">
+      <TableRow key={trip.id}>
         <TableCell>
           <Link href={`/list/trips/${trip.id}`} className="block hover:text-primary transition-colors">
             <div>

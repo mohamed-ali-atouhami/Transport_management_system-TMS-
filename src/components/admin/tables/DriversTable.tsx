@@ -27,7 +27,7 @@ const getInitials = (name: string) => {
 export function DriversTable({ drivers, columns }: DriversTableProps) {
   const renderRow = (driver: DriverListItem) => {
     return (
-      <TableRow key={driver.id} className="hover:bg-gray-50">
+      <TableRow key={driver.id}>
         <TableCell>
           <Link href={`/list/drivers/${driver.id}`} className="block hover:text-primary transition-colors">
             <div className="flex items-center gap-3">

@@ -32,7 +32,7 @@ const formatDate = (date: Date | null) => {
 export function ShipmentsTable({ shipments, clients, trips, columns, isAdmin = true }: ShipmentsTableProps) {
   const renderRow = (shipment: ShipmentListItem) => {
     return (
-      <TableRow key={shipment.id} className="hover:bg-gray-50">
+      <TableRow key={shipment.id}>
         <TableCell>
           <Link href={`/list/shipments/${shipment.id}`} className="block hover:text-primary transition-colors">
             <div className="font-medium">{shipment.trackingNumber}</div>
