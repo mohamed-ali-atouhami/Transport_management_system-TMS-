@@ -160,3 +160,22 @@ export type ShipmentAdminTripOption = {
   dateStart: Date;
   status: string;
 };
+
+// —— Maintenance list ——
+
+export const maintenanceListInclude = {
+  vehicle: {
+    select: {
+      id: true,
+      plateNumber: true,
+      brand: true,
+      model: true,
+    },
+  },
+} satisfies Prisma.MaintenanceInclude;
+
+type MaintenanceListPayload = Prisma.MaintenanceGetPayload<{ include: typeof maintenanceListInclude }>;
+
+export type MaintenanceListItem = Omit<MaintenanceListPayload, "cost"> & {
+  cost: number;
+};

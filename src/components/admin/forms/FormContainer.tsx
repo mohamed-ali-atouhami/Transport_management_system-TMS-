@@ -9,7 +9,7 @@ type RelatedData = {
 };
 
 export type FormContainerProps = {
-  table: "trips" | "users" | "vehicles" | "shipments" | "expenses";
+  table: "trips" | "users" | "vehicles" | "shipments" | "expenses" | "maintenances";
   type: "create" | "edit" | "delete";
   data?: Record<string, unknown> | null;
   id?: string;
@@ -174,7 +174,26 @@ export default async function FormContainer({ table, type, data, id, relatedData
           type: vehicle.type,
         }));
         break;
-      // Add cases for users and vehicles later
+      case "maintenances":
+        const maintenanceVehicles = await prisma.vehicle.findMany({
+          select: {
+            id: true,
+            plateNumber: true,
+            brand: true,
+            model: true,
+            type: true,
+          },
+          orderBy: { plateNumber: "asc" },
+        });
+        fetchedRelatedData.vehicles = maintenanceVehicles.map((vehicle) => ({
+          id: vehicle.id,
+          label: `${vehicle.plateNumber} — ${vehicle.brand} ${vehicle.model}`,
+          plateNumber: vehicle.plateNumber,
+          brand: vehicle.brand,
+          model: vehicle.model,
+          type: vehicle.type,
+        }));
+        break;
       default:
         break;
     }
