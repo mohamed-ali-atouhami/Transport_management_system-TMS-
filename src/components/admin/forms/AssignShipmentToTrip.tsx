@@ -270,7 +270,10 @@ export default function AssignShipmentToTrip({
       <Dialog open={wizardOpen} onOpenChange={setWizardOpen}>
         <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Create New Trip</DialogTitle>
+            <DialogTitle>Create new trip</DialogTitle>
+            <DialogDescription>
+              Create a trip for this shipment, then assign it automatically when you finish.
+            </DialogDescription>
           </DialogHeader>
           <TripCreationWizard
             setOpen={(open) => {

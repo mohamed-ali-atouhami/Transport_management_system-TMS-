@@ -261,8 +261,10 @@ export default function FormModal({
             {table === "trips" && type === "create" ? (
               <>
                 <DialogHeader>
-                  <DialogTitle></DialogTitle>
-                  <DialogDescription></DialogDescription>
+                  <DialogTitle>Create new trip</DialogTitle>
+                  <DialogDescription>
+                    Step through route, driver, vehicle, and review before saving.
+                  </DialogDescription>
                 </DialogHeader>
                 <TripCreationWizard
                   setOpen={setDialogOpen}
