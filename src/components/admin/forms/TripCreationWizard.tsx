@@ -311,7 +311,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     isActive 
                       ? "text-primary" 
                       : isCompleted 
-                      ? "text-green-600" 
+                      ? "text-green-600 dark:text-green-400"
                       : "text-muted-foreground"
                   )}
                   >
@@ -324,7 +324,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     isActive
                       ? "bg-primary/10 text-primary"
                       : isCompleted
-                      ? "bg-green-100 text-green-700"
+                      ? "bg-green-500/15 text-green-700 dark:text-green-300"
                       : "bg-muted text-muted-foreground"
                   )}
                   >
@@ -491,11 +491,11 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
               <CardContent>
                 {loadingSuggestions ? (
                   <div className="flex items-center justify-center p-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-                    <span className="ml-2 text-sm text-gray-500">Loading driver suggestions...</span>
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-sm text-muted-foreground">Loading driver suggestions...</span>
                   </div>
                 ) : drivers.length === 0 ? (
-                  <div className="text-center p-8 text-gray-500">
+                  <div className="p-8 text-center text-muted-foreground">
                     <p className="text-sm">No drivers available for the selected dates.</p>
                   </div>
                 ) : (
@@ -518,7 +518,10 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-semibold">{driver.name}</span>
                                     {driver.availabilityStatus === "Available" ? (
-                                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                      <Badge
+                                        variant="secondary"
+                                        className="border border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-300"
+                                      >
                                         Available
                                       </Badge>
                                     ) : null}
@@ -560,11 +563,11 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
               <CardContent>
                 {loadingSuggestions ? (
                   <div className="flex items-center justify-center p-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-                    <span className="ml-2 text-sm text-gray-500">Loading vehicle suggestions...</span>
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-sm text-muted-foreground">Loading vehicle suggestions...</span>
                   </div>
                 ) : vehicles.length === 0 ? (
-                  <div className="text-center p-8 text-gray-500">
+                  <div className="p-8 text-center text-muted-foreground">
                     <p className="text-sm">No vehicles available for the selected dates.</p>
                   </div>
                 ) : (
@@ -590,7 +593,10 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                                     </span>
                                     <Badge variant="outline">{vehicle.type}</Badge>
                                     {vehicle.availabilityStatus === "Available" ? (
-                                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                      <Badge
+                                        variant="secondary"
+                                        className="border border-green-500/30 bg-green-500/10 text-green-800 dark:text-green-300"
+                                      >
                                         Available
                                       </Badge>
                                     ) : null}
@@ -635,22 +641,22 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Route Summary */}
-                <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="rounded-lg border bg-muted/40 p-4">
                   <h3 className="font-semibold mb-3 flex items-center gap-2">
                     <Route className="h-4 w-4" />
                     Route
                   </h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-sm text-gray-600">Departure</p>
+                      <p className="text-sm text-muted-foreground">Departure</p>
                       <p className="font-medium">{form.watch("departure")}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600">Destination</p>
+                      <p className="text-sm text-muted-foreground">Destination</p>
                       <p className="font-medium">{form.watch("destination")}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600">Start Date</p>
+                      <p className="text-sm text-muted-foreground">Start Date</p>
                       <p className="font-medium">
                         {form.watch("dateStart")
                           ? new Date(form.watch("dateStart") as Date).toLocaleString()
@@ -662,7 +668,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                       if (!dateEnd) return null;
                       return (
                         <div>
-                          <p className="text-sm text-gray-600">End Date</p>
+                          <p className="text-sm text-muted-foreground">End Date</p>
                           <p className="font-medium">
                             {(() => {
                               try {
@@ -681,13 +687,13 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
 
                 {/* Driver Summary */}
                 {selectedDriver && (
-                  <div className="bg-blue-50 p-4 rounded-lg">
+                  <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-4">
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
                       <User className="h-4 w-4" />
                       Driver
                     </h3>
                     <p className="font-medium">{selectedDriver.name}</p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground">
                       License: {selectedDriver.licenseNumber} • {selectedDriver.experienceYears} years experience
                     </p>
                   </div>
@@ -695,7 +701,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
 
                 {/* Vehicle Summary */}
                 {selectedVehicle && (
-                  <div className="bg-green-50 p-4 rounded-lg">
+                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
                     <h3 className="font-semibold mb-3 flex items-center gap-2">
                       <Truck className="h-4 w-4" />
                       Vehicle
@@ -703,7 +709,7 @@ export default function TripCreationWizard({ setOpen, onSuccess, prefillData }: 
                     <p className="font-medium">
                       {selectedVehicle.brand} {selectedVehicle.model}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground">
                       Plate: {selectedVehicle.plateNumber} • {selectedVehicle.type}
                       {selectedVehicle.mileage && ` • ${selectedVehicle.mileage.toLocaleString()} km`}
                     </p>

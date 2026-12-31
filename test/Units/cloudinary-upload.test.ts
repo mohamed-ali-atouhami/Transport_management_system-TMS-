@@ -15,6 +15,7 @@ describe("cloudinary-upload (M1 PR8)", () => {
   it("allows only admins to sign allowed folders", () => {
     expect(canRequestUploadSignature("admin", "transport-management/users")).toBe(true);
     expect(canRequestUploadSignature("admin", "transport-management/vehicles")).toBe(true);
+    expect(canRequestUploadSignature("admin", "transport-management/expenses")).toBe(true);
     expect(canRequestUploadSignature("driver", "transport-management/users")).toBe(false);
     expect(canRequestUploadSignature("client", "transport-management/users")).toBe(false);
     expect(canRequestUploadSignature("admin", "transport-management/secrets")).toBe(false);

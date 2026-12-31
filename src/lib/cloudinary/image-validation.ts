@@ -19,7 +19,7 @@ export function validateImageFile(file: File): { valid: boolean; error?: string 
   if (!allowedTypes.includes(file.type)) {
     return {
       valid: false,
-      error: "Invalid file type. Only JPEG, PNG, and WebP images are allowed.",
+      error: "Invalid file type. Only JPEG, PNG, JPG, and WebP images are allowed.",
     };
   }
 

@@ -101,10 +101,7 @@ export function InviteUserForm() {
         <CardContent>
           {banner ? <FormActionAlert variant={banner.type} message={banner.text} /> : null}
           <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="mt-4 space-y-4"
-            >
+            <form onSubmit={form.handleSubmit(onSubmit)} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <FormField
                   control={form.control}
