@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin, Package, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import LocalDateTime from "@/components/LocalDateTime";
 import type { Trip } from "@prisma/client";
 
 type UpcomingTrip = Trip & {
@@ -26,7 +26,7 @@ interface UpcomingTripsCardProps {
 export default function UpcomingTripsCard({ trips }: UpcomingTripsCardProps) {
   if (trips.length === 0) {
     return (
-      <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white">
+      <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5 text-blue-600" />
@@ -45,7 +45,7 @@ export default function UpcomingTripsCard({ trips }: UpcomingTripsCardProps) {
   }
 
   return (
-    <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white">
+    <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-card">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -69,7 +69,7 @@ export default function UpcomingTripsCard({ trips }: UpcomingTripsCardProps) {
             <Link
               key={trip.id}
               href={`/list/trips/${trip.id}`}
-              className="block p-4 rounded-lg border bg-white hover:border-blue-300 hover:shadow-md transition-all group"
+              className="group block rounded-lg border bg-card p-4 transition-all hover:border-blue-300 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -78,7 +78,7 @@ export default function UpcomingTripsCard({ trips }: UpcomingTripsCardProps) {
                       {trip.status.replace("_", " ")}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {format(new Date(trip.dateStart), "MMM dd, yyyy")}
+                      <LocalDateTime value={trip.dateStart} withTime={false} />
                     </span>
                   </div>
                   <div className="space-y-1.5">

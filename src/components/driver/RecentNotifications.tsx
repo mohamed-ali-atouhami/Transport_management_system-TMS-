@@ -1,9 +1,11 @@
 "use client";
 
+import LocalDateTime from "@/components/LocalDateTime";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bell, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface RecentNotificationsProps {
   notifications: Array<{
@@ -18,7 +20,7 @@ interface RecentNotificationsProps {
 export default function RecentNotifications({ notifications }: RecentNotificationsProps) {
   if (notifications.length === 0) {
     return (
-      <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+      <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5 text-purple-600" />
@@ -38,7 +40,7 @@ export default function RecentNotifications({ notifications }: RecentNotificatio
   }
 
   return (
-    <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+    <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-card">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -61,28 +63,30 @@ export default function RecentNotifications({ notifications }: RecentNotificatio
           {notifications.slice(0, 5).map((notification) => (
             <div
               key={notification.id}
-              className={`p-3 rounded-lg border bg-white transition-all ${
+              className={cn(
+                "rounded-lg border bg-card p-3 transition-all",
                 !notification.read
-                  ? "border-purple-300 shadow-sm bg-purple-50/50"
-                  : "border-gray-200"
-              }`}
+                  ? "border-purple-300 bg-purple-50/50 shadow-sm"
+                  : "border-border"
+              )}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h4 className="text-sm font-semibold text-gray-900">{notification.title}</h4>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-foreground">{notification.title}</h4>
                     {!notification.read && (
-                      <span className="h-2 w-2 rounded-full bg-purple-600 flex-shrink-0"></span>
+                      <>
+                        <span
+                          className="h-2 w-2 flex-shrink-0 rounded-full bg-purple-600"
+                          aria-hidden
+                        />
+                        <span className="sr-only">Unread</span>
+                      </>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{notification.message}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(notification.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                  <p className="line-clamp-2 text-xs text-muted-foreground">{notification.message}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <LocalDateTime value={notification.createdAt} />
                   </p>
                 </div>
               </div>

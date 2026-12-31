@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Package, MapPin, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import LocalDateTime from "@/components/LocalDateTime";
 
 type RecentShipment = {
   id: string;
@@ -25,7 +25,7 @@ interface RecentShipmentsCardProps {
 export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardProps) {
   if (shipments.length === 0) {
     return (
-      <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+      <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Package className="h-5 w-5 text-purple-600" />
@@ -45,7 +45,7 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
   }
 
   return (
-    <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-white">
+    <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-card">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -69,7 +69,7 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
             <Link
               key={shipment.id}
               href={`/list/shipments/${shipment.id}`}
-              className="block p-4 rounded-lg border bg-white hover:border-purple-300 hover:shadow-md transition-all group"
+              className="group block rounded-lg border bg-card p-4 transition-all hover:border-purple-300 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -79,10 +79,10 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
                       {shipment.trackingNumber}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {format(new Date(shipment.createdAt), "MMM dd, yyyy")}
+                      <LocalDateTime value={shipment.createdAt} withTime={false} />
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-gray-900 line-clamp-1 mb-1">
+                  <p className="mb-1 line-clamp-1 text-sm font-medium text-foreground">
                     {shipment.description}
                   </p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -96,7 +96,7 @@ export default function RecentShipmentsCard({ shipments }: RecentShipmentsCardPr
                       <Clock className="h-3 w-3" />
                       <span>
                         {shipment.status === "DELIVERED" ? "Delivered" : "Delivery"}:{" "}
-                        {format(new Date(shipment.deliveryDate), "MMM dd, yyyy")}
+                        <LocalDateTime value={shipment.deliveryDate} withTime={false} />
                       </span>
                     </div>
                   )}

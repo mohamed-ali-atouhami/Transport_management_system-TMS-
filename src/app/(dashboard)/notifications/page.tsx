@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -10,26 +10,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import {
   getNotifications,
   markAsRead,
   markAllAsRead,
   deleteNotification,
 } from "@/lib/actions/notification-management";
-import { Bell, Check, CheckCheck, Trash2, ExternalLink } from "lucide-react";
-import { formatDistanceToNow, format, isToday, isYesterday, isThisWeek } from "date-fns";
+import { Bell, CheckCheck } from "lucide-react";
+import { isToday, isYesterday, isThisWeek } from "date-fns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { NOTIFICATIONS_PER_PAGE } from "@/lib/settings";
 import Pagination from "@/components/admin/tables/Pagination";
 import { hrefIfPagePastEnd, listPage } from "@/lib/list-query";
-
-type NotificationStatus = "UNREAD" | "READ";
-type NotificationType = "SYSTEM" | "TRIP_UPDATE" | "SHIPMENT" | "PAYMENT" | "GENERAL";
+import {
+  NotificationDateSections,
+  type NotificationDateGroupKey,
+} from "@/components/notifications/notification-date-sections";
+import type {
+  NotificationRow,
+  NotificationStatus,
+  NotificationType,
+} from "@/components/notifications/notification-list-item";
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<NotificationStatus | "ALL">("ALL");
   const [typeFilter, setTypeFilter] = useState<NotificationType | "ALL">("ALL");
@@ -47,7 +53,12 @@ export default function NotificationsPage() {
 
   const fetchNotifications = async () => {
     setLoading(true);
-    const filters: any = {
+    const filters: {
+      page: number;
+      limit: number;
+      status?: NotificationStatus;
+      type?: NotificationType;
+    } = {
       page,
       limit: NOTIFICATIONS_PER_PAGE,
     };
@@ -75,7 +86,7 @@ export default function NotificationsPage() {
         setLoading(false);
         return;
       }
-      setNotifications(result.data || []);
+      setNotifications((result.data || []) as NotificationRow[]);
       setTotal(totalCount);
     } else {
       toast.error(result.error || "Failed to load notifications");
@@ -92,7 +103,7 @@ export default function NotificationsPage() {
     if (result.success) {
       setNotifications((prev) =>
         prev.map((n) =>
-          n.id === notificationId ? { ...n, status: "READ" as NotificationStatus, readAt: new Date() } : n
+          n.id === notificationId ? { ...n, status: "READ" as NotificationStatus } : n
         )
       );
       toast.success("Notification marked as read");
@@ -105,7 +116,7 @@ export default function NotificationsPage() {
     const result = await markAllAsRead();
     if (result.success) {
       setNotifications((prev) =>
-        prev.map((n) => ({ ...n, status: "READ" as NotificationStatus, readAt: new Date() }))
+        prev.map((n) => ({ ...n, status: "READ" as NotificationStatus }))
       );
       toast.success("All notifications marked as read");
       fetchNotifications();
@@ -125,7 +136,7 @@ export default function NotificationsPage() {
     }
   };
 
-  const handleNotificationClick = (notification: any) => {
+  const handleNotificationClick = (notification: NotificationRow) => {
     if (notification.status === "UNREAD") {
       handleMarkAsRead(notification.id);
     }
@@ -134,15 +145,15 @@ export default function NotificationsPage() {
     }
   };
 
-  const groupNotificationsByDate = (notifications: any[]) => {
-    const groups: { [key: string]: any[] } = {
+  const groupNotificationsByDate = (items: NotificationRow[]) => {
+    const groups: Record<NotificationDateGroupKey, NotificationRow[]> = {
       today: [],
       yesterday: [],
       thisWeek: [],
       older: [],
     };
 
-    notifications.forEach((notification) => {
+    items.forEach((notification) => {
       const date = new Date(notification.createdAt);
       if (isToday(date)) {
         groups.today.push(notification);
@@ -158,31 +169,14 @@ export default function NotificationsPage() {
     return groups;
   };
 
-  const getTypeBadgeVariant = (type: NotificationType) => {
-    switch (type) {
-      case "SYSTEM":
-        return "destructive";
-      case "TRIP_UPDATE":
-        return "default";
-      case "SHIPMENT":
-        return "secondary";
-      case "PAYMENT":
-        return "outline";
-      default:
-        return "outline";
-    }
-  };
-
   const groupedNotifications = groupNotificationsByDate(notifications);
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto space-y-6 py-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Notifications</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage and view all your notifications
-          </p>
+          <p className="mt-1 text-muted-foreground">Manage and view all your notifications</p>
         </div>
         <Button onClick={handleMarkAllAsRead} variant="outline">
           <CheckCheck className="mr-2 h-4 w-4" />
@@ -190,7 +184,6 @@ export default function NotificationsPage() {
         </Button>
       </div>
 
-      {/* Filters */}
       <Card>
         <CardHeader>
           <CardTitle>Filters</CardTitle>
@@ -198,7 +191,9 @@ export default function NotificationsPage() {
         <CardContent>
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="text-sm font-medium mb-2 block">Status</label>
+              <Label htmlFor="notification-status-filter" className="mb-2 block">
+                Status
+              </Label>
               <Select
                 value={statusFilter}
                 onValueChange={(value) => {
@@ -206,7 +201,7 @@ export default function NotificationsPage() {
                   goToFirstPage();
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger id="notification-status-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,7 +212,9 @@ export default function NotificationsPage() {
               </Select>
             </div>
             <div className="flex-1">
-              <label className="text-sm font-medium mb-2 block">Type</label>
+              <Label htmlFor="notification-type-filter" className="mb-2 block">
+                Type
+              </Label>
               <Select
                 value={typeFilter}
                 onValueChange={(value) => {
@@ -225,7 +222,7 @@ export default function NotificationsPage() {
                   goToFirstPage();
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger id="notification-type-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,7 +239,6 @@ export default function NotificationsPage() {
         </CardContent>
       </Card>
 
-      {/* Notifications List */}
       {loading ? (
         <Card>
           <CardContent className="py-12 text-center">
@@ -252,89 +248,17 @@ export default function NotificationsPage() {
       ) : notifications.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
-            <Bell className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+            <Bell className="mx-auto mb-4 h-12 w-12 text-muted-foreground opacity-50" />
             <p className="text-muted-foreground">No notifications found</p>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-6">
-          {/* Today */}
-          {groupedNotifications.today.length > 0 && (
-            <div>
-              <h2 className="text-lg font-semibold mb-3">Today</h2>
-              <div className="space-y-2">
-                {groupedNotifications.today.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    onMarkAsRead={handleMarkAsRead}
-                    onDelete={handleDelete}
-                    onClick={handleNotificationClick}
-                    getTypeBadgeVariant={getTypeBadgeVariant}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Yesterday */}
-          {groupedNotifications.yesterday.length > 0 && (
-            <div>
-              <h2 className="text-lg font-semibold mb-3">Yesterday</h2>
-              <div className="space-y-2">
-                {groupedNotifications.yesterday.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    onMarkAsRead={handleMarkAsRead}
-                    onDelete={handleDelete}
-                    onClick={handleNotificationClick}
-                    getTypeBadgeVariant={getTypeBadgeVariant}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* This Week */}
-          {groupedNotifications.thisWeek.length > 0 && (
-            <div>
-              <h2 className="text-lg font-semibold mb-3">This Week</h2>
-              <div className="space-y-2">
-                {groupedNotifications.thisWeek.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    onMarkAsRead={handleMarkAsRead}
-                    onDelete={handleDelete}
-                    onClick={handleNotificationClick}
-                    getTypeBadgeVariant={getTypeBadgeVariant}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Older */}
-          {groupedNotifications.older.length > 0 && (
-            <div>
-              <h2 className="text-lg font-semibold mb-3">Older</h2>
-              <div className="space-y-2">
-                {groupedNotifications.older.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    onMarkAsRead={handleMarkAsRead}
-                    onDelete={handleDelete}
-                    onClick={handleNotificationClick}
-                    getTypeBadgeVariant={getTypeBadgeVariant}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-        </div>
+        <NotificationDateSections
+          groups={groupedNotifications}
+          onMarkAsRead={handleMarkAsRead}
+          onDelete={handleDelete}
+          onClick={handleNotificationClick}
+        />
       )}
 
       {!loading && total > 0 && (
@@ -343,75 +267,3 @@ export default function NotificationsPage() {
     </div>
   );
 }
-
-function NotificationItem({
-  notification,
-  onMarkAsRead,
-  onDelete,
-  onClick,
-  getTypeBadgeVariant,
-}: {
-  notification: any;
-  onMarkAsRead: (id: string) => void;
-  onDelete: (id: string) => void;
-  onClick: (notification: any) => void;
-  getTypeBadgeVariant: (type: NotificationType) => "default" | "secondary" | "destructive" | "outline";
-}) {
-  return (
-    <Card
-      className={`cursor-pointer transition-all hover:shadow-md ${
-        notification.status === "UNREAD" ? "border-l-4 border-l-blue-600 bg-blue-50/50" : ""
-      }`}
-      onClick={() => onClick(notification)}
-    >
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <h3 className="font-semibold">{notification.title}</h3>
-              {notification.status === "UNREAD" && (
-                <span className="h-2 w-2 rounded-full bg-blue-600 flex-shrink-0" />
-              )}
-              <Badge variant={getTypeBadgeVariant(notification.type)} className="text-xs">
-                {notification.type.replace("_", " ")}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground mb-2">{notification.message}</p>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
-              <span>
-                {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-              </span>
-              {notification.link && (
-                <span className="flex items-center gap-1">
-                  <ExternalLink className="h-3 w-3" />
-                  Has link
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            {notification.status === "UNREAD" && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onMarkAsRead(notification.id)}
-                title="Mark as read"
-              >
-                <Check className="h-4 w-4" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onDelete(notification.id)}
-              title="Delete"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-

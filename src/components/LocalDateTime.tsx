@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDistanceToNow } from "date-fns";
 import { useEffect, useState } from "react";
 
 /**
@@ -10,9 +11,11 @@ import { useEffect, useState } from "react";
 export default function LocalDateTime({
   value,
   withTime = true,
+  relative = false,
 }: {
   value: Date | string | number;
   withTime?: boolean;
+  relative?: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
 
@@ -20,6 +23,10 @@ export default function LocalDateTime({
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) {
       setText(null);
+      return;
+    }
+    if (relative) {
+      setText(formatDistanceToNow(date, { addSuffix: true }));
       return;
     }
     setText(
@@ -30,7 +37,13 @@ export default function LocalDateTime({
         ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
       })
     );
-  }, [value, withTime]);
+  }, [value, withTime, relative]);
 
-  return <span>{text}</span>;
+  const iso =
+    typeof value === "string" || typeof value === "number" || value instanceof Date
+      ? new Date(value).toISOString()
+      : undefined;
+  const validIso = iso && !Number.isNaN(new Date(iso).getTime()) ? iso : undefined;
+
+  return <time dateTime={validIso}>{text}</time>;
 }
