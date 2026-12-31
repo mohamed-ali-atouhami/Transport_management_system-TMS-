@@ -25,6 +25,7 @@ import {
 import { format } from "date-fns";
 import FormModal from "@/components/admin/forms/FormModal";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCurrency } from "@/lib/display/format";
 
@@ -168,10 +169,13 @@ export default async function VehicleDetailPage({ params }: Props) {
                   <div className="relative">
                     {vehicle.image ? (
                       <div className="w-32 h-32 border-4 border-blue-100 shadow-md rounded-lg overflow-hidden">
-                        <img
+                        <CloudinaryImage
                           src={vehicle.image}
                           alt={`${vehicle.brand} ${vehicle.model}`}
-                          className="w-full h-full object-cover"
+                          width={128}
+                          height={128}
+                          className="h-full w-full"
+                          sizes="128px"
                         />
                       </div>
                     ) : (

@@ -4,6 +4,15 @@ import path from "path";
 const radixId = path.join(__dirname, "src/lib/radix-id.ts");
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/image/upload/**",
+      },
+    ],
+  },
   // Standalone output only for `DOCKER_BUILD=1` (see Dockerfile). Vercel builds stay default.
   ...(process.env.DOCKER_BUILD === "1" ? { output: "standalone" as const } : {}),
   turbopack: {

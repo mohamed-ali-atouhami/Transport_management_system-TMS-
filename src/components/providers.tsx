@@ -13,8 +13,9 @@ export function AppProviders({ children }: ProvidersProps) {
     <ThemeProvider
       attribute="class"
       defaultTheme="light"
-      enableSystem={false}
-      forcedTheme="light"
+      enableSystem
+      storageKey="tms-theme"
+      disableTransitionOnChange
     >
       {children}
       <Toaster />

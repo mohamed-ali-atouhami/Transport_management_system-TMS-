@@ -5,6 +5,7 @@ import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { DashboardBreadcrumb } from "@/components/dashboard/dashboard-breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ThemeModeToggle } from "@/components/theme-mode-toggle";
 
 export function Header() {
   return (
@@ -13,6 +14,7 @@ export function Header() {
       <Separator orientation="vertical" className="mr-2 h-4" />
       <DashboardBreadcrumb />
       <div className="ml-auto flex items-center gap-2">
+        <ThemeModeToggle />
         <NotificationBell />
         <UserButton />
       </div>

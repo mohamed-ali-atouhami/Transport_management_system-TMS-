@@ -7,6 +7,7 @@ import Table, { TableColumn } from "./Table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Eye, Truck } from "lucide-react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import type { VehicleListItem } from "@/types/entities";
 
 type VehiclesTableProps = {
@@ -23,10 +24,13 @@ export function VehiclesTable({ vehicles, columns }: VehiclesTableProps) {
             <div className="flex items-center gap-3">
               {vehicle.image ? (
                 <div className="w-10 h-10 rounded-md overflow-hidden border border-input flex-shrink-0">
-                  <img
+                  <CloudinaryImage
                     src={vehicle.image}
                     alt={`${vehicle.brand} ${vehicle.model}`}
-                    className="w-full h-full object-cover"
+                    width={40}
+                    height={40}
+                    className="h-full w-full"
+                    sizes="40px"
                   />
                 </div>
               ) : (
