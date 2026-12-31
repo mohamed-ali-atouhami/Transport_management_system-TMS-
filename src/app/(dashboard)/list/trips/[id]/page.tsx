@@ -187,7 +187,7 @@ export default async function TripDetailPage({ params }: Props) {
           </Link>
           <div>
             <h1 className="text-3xl font-bold">Trip Details</h1>
-            <p className="text-gray-500 mt-1">Trip ID: {trip.id.slice(0, 8)}</p>
+            <p className="text-muted-foreground mt-1">Trip ID: {trip.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -254,14 +254,14 @@ export default async function TripDetailPage({ params }: Props) {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 text-red-500" />
                     Departure
                   </div>
                   <p className="text-lg font-semibold">{trip.departure}</p>
                 </div>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 text-green-500" />
                     Destination
                   </div>
@@ -282,14 +282,14 @@ export default async function TripDetailPage({ params }: Props) {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Start Date</p>
+                  <p className="text-sm text-muted-foreground mb-1">Start Date</p>
                   <p className="font-medium">
                     <LocalDateTime value={trip.dateStart} />
                   </p>
                 </div>
                 {trip.dateEnd && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">End Date</p>
+                    <p className="text-sm text-muted-foreground mb-1">End Date</p>
                     <p className="font-medium">
                       <LocalDateTime value={trip.dateEnd} />
                     </p>
@@ -304,19 +304,19 @@ export default async function TripDetailPage({ params }: Props) {
                 )}
                 {trip.estimatedDuration && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Estimated Duration</p>
+                    <p className="text-sm text-muted-foreground mb-1">Estimated Duration</p>
                     <p className="font-medium">{formatDurationMinutes(trip.estimatedDuration)}</p>
                   </div>
                 )}
                 {trip.actualDuration && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Actual Duration</p>
+                    <p className="text-sm text-muted-foreground mb-1">Actual Duration</p>
                     <p className="font-medium">{formatDurationMinutes(trip.actualDuration)}</p>
                   </div>
                 )}
                 {trip.distance && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Distance</p>
+                    <p className="text-sm text-muted-foreground mb-1">Distance</p>
                     <p className="font-medium">{Number(trip.distance).toLocaleString()} km</p>
                   </div>
                 )}
@@ -339,9 +339,9 @@ export default async function TripDetailPage({ params }: Props) {
                     <p className="font-semibold text-lg">{trip.driver.user.name}</p>
                     {!isClient && (
                       <>
-                        <p className="text-sm text-gray-600">{trip.driver.user.email}</p>
+                        <p className="text-sm text-muted-foreground">{trip.driver.user.email}</p>
                         {trip.driver.user.phone && (
-                          <p className="text-sm text-gray-600">{trip.driver.user.phone}</p>
+                          <p className="text-sm text-muted-foreground">{trip.driver.user.phone}</p>
                         )}
                       </>
                     )}
@@ -350,7 +350,7 @@ export default async function TripDetailPage({ params }: Props) {
                     <>
                       <Separator />
                       <div>
-                        <p className="text-sm text-gray-600">License Number</p>
+                        <p className="text-sm text-muted-foreground">License Number</p>
                         <p className="font-medium">{trip.driver.licenseNumber}</p>
                       </div>
                     </>
@@ -380,16 +380,16 @@ export default async function TripDetailPage({ params }: Props) {
                     <p className="font-semibold text-lg">
                       {trip.vehicle.brand} {trip.vehicle.model}
                     </p>
-                    <p className="text-sm text-gray-600">{trip.vehicle.type}</p>
+                    <p className="text-sm text-muted-foreground">{trip.vehicle.type}</p>
                   </div>
                   <Separator />
                   <div>
-                    <p className="text-sm text-gray-600">Plate Number</p>
+                    <p className="text-sm text-muted-foreground">Plate Number</p>
                     <p className="font-medium">{trip.vehicle.plateNumber}</p>
                   </div>
                   {!isClient && trip.vehicle.mileage && (
                     <div>
-                      <p className="text-sm text-gray-600">Mileage</p>
+                      <p className="text-sm text-muted-foreground">Mileage</p>
                       <p className="font-medium">
                         {Number(trip.vehicle.mileage).toLocaleString()} km
                       </p>
@@ -427,18 +427,18 @@ export default async function TripDetailPage({ params }: Props) {
             </CardHeader>
             <CardContent>
               {visibleShipments.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No shipments assigned to this trip</p>
+                <p className="text-muted-foreground text-center py-4">No shipments assigned to this trip</p>
               ) : (
                 <div className="space-y-3">
                   {visibleShipments.map((shipment) => (
                     <div
                       key={shipment.id}
-                      className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                      className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
-                            <Package className="h-4 w-4 text-gray-400" />
+                            <Package className="h-4 w-4 text-muted-foreground" />
                             <span className="font-semibold">{shipment.trackingNumber}</span>
                             <StatusBadge
                               domain="shipment"
@@ -446,14 +446,14 @@ export default async function TripDetailPage({ params }: Props) {
                               className="text-xs"
                             />
                           </div>
-                          <p className="text-sm text-gray-600 mb-1">{shipment.description}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-sm text-muted-foreground mb-1">{shipment.description}</p>
+                          <p className="text-xs text-muted-foreground">
                             Client: {shipment.client.user.name}
                             {isDriver && shipment.client.user.phone
                               ? ` · ${shipment.client.user.phone}`
                               : ""}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-muted-foreground">
                             {shipment.pickupAddress} → {shipment.deliveryAddress}
                           </p>
                         </div>
@@ -490,26 +490,26 @@ export default async function TripDetailPage({ params }: Props) {
             </CardHeader>
             <CardContent>
               {trip.expenses.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No expenses recorded for this trip</p>
+                <p className="text-muted-foreground text-center py-4">No expenses recorded for this trip</p>
               ) : (
                 <div className="space-y-3">
                   {trip.expenses.map((expense) => (
                     <div
                       key={expense.id}
-                      className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                      className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
-                            <DollarSign className="h-4 w-4 text-gray-400" />
+                            <DollarSign className="h-4 w-4 text-muted-foreground" />
                             <span className="font-semibold">{expense.type}</span>
                           </div>
                           <p className="text-lg font-bold">{formatCurrency(Number(expense.amount))}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-muted-foreground">
                             {format(new Date(expense.date), "PPP")}
                           </p>
                           {expense.note && (
-                            <p className="text-sm text-gray-600 mt-1">{expense.note}</p>
+                            <p className="text-sm text-muted-foreground mt-1">{expense.note}</p>
                           )}
                         </div>
                       </div>
@@ -531,7 +531,7 @@ export default async function TripDetailPage({ params }: Props) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-700 whitespace-pre-wrap">{trip.notes}</p>
+                <p className="text-foreground whitespace-pre-wrap">{trip.notes}</p>
               </CardContent>
             </Card>
           )}
@@ -546,42 +546,42 @@ export default async function TripDetailPage({ params }: Props) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Status</p>
+                <p className="text-sm text-muted-foreground mb-1">Status</p>
                 <StatusBadge domain="trip" value={trip.status} />
               </div>
               {showFinancials && (
                 <>
                   <Separator />
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Total Cost</p>
+                    <p className="text-sm text-muted-foreground mb-1">Total Cost</p>
                     <p className="text-2xl font-bold">{formatCurrency(Number(trip.totalCost))}</p>
                   </div>
                 </>
               )}
               <Separator />
               <div>
-                <p className="text-sm text-gray-600 mb-1">Shipments</p>
+                <p className="text-sm text-muted-foreground mb-1">Shipments</p>
                 <p className="text-xl font-semibold">{visibleShipments.length} assigned</p>
               </div>
               {showFinancials && (
                 <>
                   <Separator />
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Expenses</p>
+                    <p className="text-sm text-muted-foreground mb-1">Expenses</p>
                     <p className="text-xl font-semibold">{formatCurrency(totalExpenses)}</p>
                   </div>
                 </>
               )}
               <Separator />
               <div>
-                <p className="text-sm text-gray-600 mb-1">Created</p>
+                <p className="text-sm text-muted-foreground mb-1">Created</p>
                 <p className="text-sm font-medium">
                   <LocalDateTime value={trip.createdAt} withTime={false} />
                 </p>
               </div>
               <Separator />
               <div>
-                <p className="text-sm text-gray-600 mb-1">Last Updated</p>
+                <p className="text-sm text-muted-foreground mb-1">Last Updated</p>
                 <p className="text-sm font-medium">
                   <LocalDateTime value={trip.updatedAt} />
                 </p>

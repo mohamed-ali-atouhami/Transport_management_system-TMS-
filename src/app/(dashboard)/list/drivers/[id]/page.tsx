@@ -139,7 +139,7 @@ export default async function DriverDetailPage({ params }: Props) {
           </Link>
           <div>
             <h1 className="text-3xl font-bold">Driver Details</h1>
-            <p className="text-gray-500 mt-1">Driver ID: {driver.id.slice(0, 8)}</p>
+            <p className="text-muted-foreground mt-1">Driver ID: {driver.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -186,10 +186,10 @@ export default async function DriverDetailPage({ params }: Props) {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <p className="text-2xl font-bold text-gray-900">
+                  <p className="text-2xl font-bold text-foreground">
                     {driver.user.name}
                   </p>
-                  {/* <p className="text-sm text-gray-500 mt-1">Professional Driver</p> */}
+                  {/* <p className="text-sm text-muted-foreground mt-1">Professional Driver</p> */}
                 </div>
               </div>
 
@@ -198,32 +198,32 @@ export default async function DriverDetailPage({ params }: Props) {
                 <div className="flex items-center gap-3 py-1">
                   <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs text-gray-500">License Number: </span>
-                    <span className="text-xs font-medium text-gray-900 pl-2">{driver.licenseNumber}</span>
+                    <span className="text-xs text-muted-foreground">License Number: </span>
+                    <span className="text-xs font-medium text-foreground pl-2">{driver.licenseNumber}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 py-1">
                   <Calendar className="w-4 h-4 text-green-600 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs text-gray-500">Experience: </span>
-                    <span className="text-sm font-medium text-gray-900 pl-2">{driver.experienceYears} years</span>
+                    <span className="text-xs text-muted-foreground">Experience: </span>
+                    <span className="text-sm font-medium text-foreground pl-2">{driver.experienceYears} years</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 py-1">
                   <Mail className="w-4 h-4 text-purple-600 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs text-gray-500">Email: </span>
-                    <span className="text-xs font-medium text-gray-900 break-words pl-2">{driver.user.email || "--"}</span>
+                    <span className="text-xs text-muted-foreground">Email: </span>
+                    <span className="text-xs font-medium text-foreground break-words pl-2">{driver.user.email || "--"}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 py-1">
                   <Phone className="w-4 h-4 text-orange-600 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs text-gray-500">Phone: </span>
-                    <span className="text-sm font-medium text-gray-900 pl-2">{driver.user.phone || "--"}</span>
+                    <span className="text-xs text-muted-foreground">Phone: </span>
+                    <span className="text-sm font-medium text-foreground pl-2">{driver.user.phone || "--"}</span>
                   </div>
                 </div>
               </div>
@@ -233,45 +233,45 @@ export default async function DriverDetailPage({ params }: Props) {
           {/* Right - Stat Cards */}
           <div className="flex-1 flex gap-4 justify-between flex-wrap">
             {/* Total Trips Card */}
-            <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+            <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
               <div className="flex items-center gap-2">
                 <Route className="w-6 h-6 text-blue-500" />
                 <div>
                   <p className="text-xl font-semibold">{totalTrips}</p>
-                  <span className="text-sm text-gray-400">Total Trips</span>
+                  <span className="text-sm text-muted-foreground">Total Trips</span>
                 </div>
               </div>
             </div>
 
             {/* Active Trips Card */}
-            <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+            <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
               <div className="flex items-center gap-2">
                 <Clock className="w-6 h-6 text-yellow-500" />
                 <div>
                   <p className="text-xl font-semibold">{activeTrips}</p>
-                  <span className="text-sm text-gray-400">Active Trips</span>
+                  <span className="text-sm text-muted-foreground">Active Trips</span>
                 </div>
               </div>
             </div>
 
             {/* Completed Trips Card */}
-            <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+            <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-6 h-6 text-green-500" />
                 <div>
                   <p className="text-xl font-semibold">{completedTrips}</p>
-                  <span className="text-sm text-gray-400">Completed</span>
+                  <span className="text-sm text-muted-foreground">Completed</span>
                 </div>
               </div>
             </div>
 
             {/* Cancelled Trips Card */}
-            <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+            <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
               <div className="flex items-center gap-2">
                 <XCircle className="w-6 h-6 text-red-500" />
                 <div>
                   <p className="text-xl font-semibold">{cancelledTrips}</p>
-                  <span className="text-sm text-gray-400">Cancelled</span>
+                  <span className="text-sm text-muted-foreground">Cancelled</span>
                 </div>
               </div>
             </div>
@@ -279,7 +279,7 @@ export default async function DriverDetailPage({ params }: Props) {
         </div>
 
         {/* Bottom - Trips List */}
-        <div className="mt-4 bg-white rounded-md p-4">
+        <div className="mt-4 rounded-md border bg-card p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Driver&apos;s Trips</h2>
             <Link href={`/list/trips?driverId=${driver.id}`}>
@@ -290,18 +290,18 @@ export default async function DriverDetailPage({ params }: Props) {
             </Link>
           </div>
           {driver.trips.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">No trips assigned to this driver</p>
+            <p className="text-muted-foreground text-center py-8">No trips assigned to this driver</p>
           ) : (
             <div className="space-y-3">
               {driver.trips.slice(0, 10).map((trip) => (
                 <div
                   key={trip.id}
-                  className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                  className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <Route className="h-4 w-4 text-gray-400" />
+                        <Route className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold">
                           {trip.departure} → {trip.destination}
                         </span>
@@ -311,7 +311,7 @@ export default async function DriverDetailPage({ params }: Props) {
                           className="text-xs"
                         />
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
                         <div>
                           <span className="font-medium">Start:</span>{" "}
                           {format(new Date(trip.dateStart), "MMM d, yyyy")}
@@ -402,19 +402,19 @@ export default async function DriverDetailPage({ params }: Props) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Status</p>
+              <p className="text-sm text-muted-foreground mb-1">Status</p>
               <StatusBadge domain="driver" value={driver.status} />
             </div>
             <div className="border-t pt-4">
-              <p className="text-sm text-gray-600 mb-1">License Number</p>
+              <p className="text-sm text-muted-foreground mb-1">License Number</p>
               <p className="font-medium">{driver.licenseNumber}</p>
             </div>
             <div className="border-t pt-4">
-              <p className="text-sm text-gray-600 mb-1">Experience</p>
+              <p className="text-sm text-muted-foreground mb-1">Experience</p>
               <p className="font-medium">{driver.experienceYears} years</p>
             </div>
             <div className="border-t pt-4">
-              <p className="text-sm text-gray-600 mb-1">Member Since</p>
+              <p className="text-sm text-muted-foreground mb-1">Member Since</p>
               <p className="font-medium">
                 {format(new Date(driver.createdAt), "MMM d, yyyy")}
               </p>

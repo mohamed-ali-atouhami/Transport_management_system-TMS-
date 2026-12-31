@@ -258,7 +258,7 @@ export default async function TripsPage({ searchParams }: Props) {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">{isAdmin ? "Trip Management" : isDriver ? "My Trips" : "My Shipment Trips"}</h1>
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1 text-muted-foreground">
             {isAdmin ? "Manage trips, assign drivers and vehicles" : isDriver ? "View and manage your assigned trips" : "View trips carrying your shipments"}
           </p>
         </div>
@@ -291,7 +291,7 @@ export default async function TripsPage({ searchParams }: Props) {
       )}
 
       {/* Table */}
-      <div className="bg-white p-4 rounded-md flex-1">
+      <div className="flex-1 rounded-md border bg-card p-4">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="hidden md:block text-lg font-semibold">{isAdmin ? "All Trips" : isDriver ? "My Trips" : "My Shipment Trips"}</h2>

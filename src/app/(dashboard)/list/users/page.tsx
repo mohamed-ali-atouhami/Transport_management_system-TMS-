@@ -167,8 +167,8 @@ export default async function UsersPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
-        <p className="text-gray-600 mt-1">Manage users, roles, and permissions</p>
+        <h1 className="text-3xl font-bold">User Management</h1>
+        <p className="mt-1 text-muted-foreground">Manage users, roles, and permissions</p>
       </div>
 
       <Tabs defaultValue={tab} key={tab} className="space-y-4">
@@ -179,7 +179,7 @@ export default async function UsersPage({ searchParams }: Props) {
         </TabsList>
         <TabsContent value="list" className="space-y-4">
           {/* Table */}
-          <div className="bg-white p-4 rounded-md flex-1">
+          <div className="flex-1 rounded-md border bg-card p-4">
             {/* top */}
             <div className="flex justify-between items-center mb-4">
               <h2 className="hidden md:block text-lg font-semibold">All Users</h2>

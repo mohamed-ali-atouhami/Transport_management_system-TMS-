@@ -26,7 +26,7 @@ const getInitials = (name: string) => {
 export function ClientsTable({ clients, columns }: ClientsTableProps) {
   const renderRow = (client: ClientListItem) => {
     return (
-      <TableRow key={client.id} className="hover:bg-gray-50">
+      <TableRow key={client.id}>
         <TableCell>
           <Link href={`/list/clients/${client.id}`} className="block hover:text-primary transition-colors">
             <div className="flex items-center gap-3">

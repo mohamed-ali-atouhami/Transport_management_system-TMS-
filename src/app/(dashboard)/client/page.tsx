@@ -190,7 +190,7 @@ export default async function ClientPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="rounded-lg border bg-white p-6">
+      <div className="rounded-lg border bg-card p-6">
         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <ShipmentRequestDialog variant="outline" />

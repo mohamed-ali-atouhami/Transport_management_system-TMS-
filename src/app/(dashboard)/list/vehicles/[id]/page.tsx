@@ -127,7 +127,7 @@ export default async function VehicleDetailPage({ params }: Props) {
           </Link>
           <div>
             <h1 className="text-3xl font-bold">Vehicle Details</h1>
-            <p className="text-gray-500 mt-1">Vehicle ID: {vehicle.id.slice(0, 8)}</p>
+            <p className="text-muted-foreground mt-1">Vehicle ID: {vehicle.id.slice(0, 8)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -188,11 +188,11 @@ export default async function VehicleDetailPage({ params }: Props) {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-2xl font-bold text-gray-900">
+                    <p className="text-2xl font-bold text-foreground">
                       {vehicle.brand} {vehicle.model}
                     </p>
-                    <p className="text-sm text-gray-500 mt-1">{vehicle.type}</p>
-                    <p className="text-lg font-semibold text-gray-700 mt-2">{vehicle.plateNumber}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{vehicle.type}</p>
+                    <p className="text-lg font-semibold text-foreground mt-2">{vehicle.plateNumber}</p>
                   </div>
                 </div>
 
@@ -201,8 +201,8 @@ export default async function VehicleDetailPage({ params }: Props) {
                   <div className="flex items-center gap-3 py-1">
                     <Gauge className="w-4 h-4 text-blue-600 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <span className="text-xs text-gray-500">Mileage: </span>
-                      <span className="text-xs font-medium text-gray-900 pl-2">{vehicle.mileage.toLocaleString()} km</span>
+                      <span className="text-xs text-muted-foreground">Mileage: </span>
+                      <span className="text-xs font-medium text-foreground pl-2">{vehicle.mileage.toLocaleString()} km</span>
                     </div>
                   </div>
 
@@ -210,8 +210,8 @@ export default async function VehicleDetailPage({ params }: Props) {
                     <div className="flex items-center gap-3 py-1">
                       <Calendar className="w-4 h-4 text-green-600 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs text-gray-500">Purchase Date: </span>
-                        <span className="text-xs font-medium text-gray-900 pl-2">{format(new Date(vehicle.purchaseDate), "MMM d, yyyy")}</span>
+                        <span className="text-xs text-muted-foreground">Purchase Date: </span>
+                        <span className="text-xs font-medium text-foreground pl-2">{format(new Date(vehicle.purchaseDate), "MMM d, yyyy")}</span>
                       </div>
                     </div>
                   )}
@@ -220,8 +220,8 @@ export default async function VehicleDetailPage({ params }: Props) {
                     <div className="flex items-center gap-3 py-1">
                       <Wrench className="w-4 h-4 text-orange-600 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs text-gray-500">Last Service: </span>
-                        <span className="text-xs font-medium text-gray-900 pl-2">{format(new Date(vehicle.lastServiceDate), "MMM d, yyyy")}</span>
+                        <span className="text-xs text-muted-foreground">Last Service: </span>
+                        <span className="text-xs font-medium text-foreground pl-2">{format(new Date(vehicle.lastServiceDate), "MMM d, yyyy")}</span>
                       </div>
                     </div>
                   )}
@@ -230,8 +230,8 @@ export default async function VehicleDetailPage({ params }: Props) {
                     <div className="flex items-center gap-3 py-1">
                       <Weight className="w-4 h-4 text-purple-600 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs text-gray-500">Weight Capacity: </span>
-                        <span className="text-xs font-medium text-gray-900 pl-2">{Number(vehicle.capacityWeight).toLocaleString()} kg</span>
+                        <span className="text-xs text-muted-foreground">Weight Capacity: </span>
+                        <span className="text-xs font-medium text-foreground pl-2">{Number(vehicle.capacityWeight).toLocaleString()} kg</span>
                       </div>
                     </div>
                   )}
@@ -240,8 +240,8 @@ export default async function VehicleDetailPage({ params }: Props) {
                     <div className="flex items-center gap-3 py-1">
                       <Box className="w-4 h-4 text-indigo-600 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs text-gray-500">Volume Capacity: </span>
-                        <span className="text-xs font-medium text-gray-900 pl-2">{Number(vehicle.capacityVolume).toLocaleString()} m³</span>
+                        <span className="text-xs text-muted-foreground">Volume Capacity: </span>
+                        <span className="text-xs font-medium text-foreground pl-2">{Number(vehicle.capacityVolume).toLocaleString()} m³</span>
                       </div>
                     </div>
                   )}
@@ -252,45 +252,45 @@ export default async function VehicleDetailPage({ params }: Props) {
             {/* Right - Stat Cards */}
             <div className="flex-1 flex gap-4 justify-between flex-wrap">
               {/* Total Trips Card */}
-              <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+              <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
                 <div className="flex items-center gap-2">
                   <Route className="w-6 h-6 text-blue-500" />
                   <div>
                     <p className="text-xl font-semibold">{totalTrips}</p>
-                    <span className="text-sm text-gray-400">Total Trips</span>
+                    <span className="text-sm text-muted-foreground">Total Trips</span>
                   </div>
                 </div>
               </div>
 
               {/* Active Trips Card */}
-              <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+              <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
                 <div className="flex items-center gap-2">
                   <Clock className="w-6 h-6 text-yellow-500" />
                   <div>
                     <p className="text-xl font-semibold">{activeTrips}</p>
-                    <span className="text-sm text-gray-400">Active Trips</span>
+                    <span className="text-sm text-muted-foreground">Active Trips</span>
                   </div>
                 </div>
               </div>
 
               {/* Completed Trips Card */}
-              <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+              <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-6 h-6 text-green-500" />
                   <div>
                     <p className="text-xl font-semibold">{completedTrips}</p>
-                    <span className="text-sm text-gray-400">Completed</span>
+                    <span className="text-sm text-muted-foreground">Completed</span>
                   </div>
                 </div>
               </div>
 
               {/* Maintenance Cost Card */}
-              <div className="bg-white rounded-md p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
+              <div className="rounded-md border bg-card p-4 flex gap-4 w-full md:w-[48%] lg:w-[45%] xl:w-[47%]">
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-6 h-6 text-green-500" />
                   <div>
                     <p className="text-xl font-semibold">{formatCurrency(totalMaintenanceCost)}</p>
-                    <span className="text-sm text-gray-400">Maintenance Cost</span>
+                    <span className="text-sm text-muted-foreground">Maintenance Cost</span>
                   </div>
                 </div>
               </div>
@@ -298,7 +298,7 @@ export default async function VehicleDetailPage({ params }: Props) {
           </div>
 
           {/* Trips List */}
-          <div className="mt-4 bg-white rounded-md p-4">
+          <div className="mt-4 rounded-md border bg-card p-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Vehicle&apos;s Trips</h2>
               <Link href={`/list/trips?vehicleId=${vehicle.id}`}>
@@ -309,18 +309,18 @@ export default async function VehicleDetailPage({ params }: Props) {
               </Link>
             </div>
             {vehicle.trips.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No trips assigned to this vehicle</p>
+              <p className="text-muted-foreground text-center py-8">No trips assigned to this vehicle</p>
             ) : (
               <div className="space-y-3">
                 {vehicle.trips.slice(0, 10).map((trip) => (
                   <div
                     key={trip.id}
-                    className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <Route className="h-4 w-4 text-gray-400" />
+                          <Route className="h-4 w-4 text-muted-foreground" />
                           <span className="font-semibold">
                             {trip.departure} → {trip.destination}
                           </span>
@@ -330,7 +330,7 @@ export default async function VehicleDetailPage({ params }: Props) {
                             className="text-xs"
                           />
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
                           <div>
                             <span className="font-medium">Driver:</span> {trip.driver.user.name}
                           </div>
@@ -371,24 +371,24 @@ export default async function VehicleDetailPage({ params }: Props) {
           </div>
 
           {/* Maintenance History */}
-          <div className="mt-4 bg-white rounded-md p-4">
+          <div className="mt-4 rounded-md border bg-card p-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Maintenance History</h2>
               <Badge variant="outline">{vehicle._count.maintenances} records</Badge>
             </div>
             {vehicle.maintenances.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No maintenance records for this vehicle</p>
+              <p className="text-muted-foreground text-center py-8">No maintenance records for this vehicle</p>
             ) : (
               <div className="space-y-3">
                 {vehicle.maintenances.slice(0, 10).map((maintenance) => (
                   <div
                     key={maintenance.id}
-                    className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                    className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <Wrench className="h-4 w-4 text-gray-400" />
+                          <Wrench className="h-4 w-4 text-muted-foreground" />
                           <span className="font-semibold">{maintenance.type}</span>
                           <StatusBadge
                             domain="maintenance-type"
@@ -396,7 +396,7 @@ export default async function VehicleDetailPage({ params }: Props) {
                             className="text-xs"
                           />
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-muted-foreground">
                           <div>
                             <span className="font-medium">Date:</span>{" "}
                             {format(new Date(maintenance.date), "MMM d, yyyy")}
@@ -416,7 +416,7 @@ export default async function VehicleDetailPage({ params }: Props) {
                 ))}
                 {vehicle.maintenances.length > 10 && (
                   <div className="text-center pt-2">
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                       Showing 10 of {vehicle.maintenances.length} maintenance records
                     </p>
                   </div>
@@ -467,31 +467,31 @@ export default async function VehicleDetailPage({ params }: Props) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Status</p>
+                <p className="text-sm text-muted-foreground mb-1">Status</p>
                 <StatusBadge domain="vehicle" value={vehicle.status} />
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Plate Number</p>
+                <p className="text-sm text-muted-foreground mb-1">Plate Number</p>
                 <p className="font-medium">{vehicle.plateNumber}</p>
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Mileage</p>
+                <p className="text-sm text-muted-foreground mb-1">Mileage</p>
                 <p className="font-medium">{vehicle.mileage.toLocaleString()} km</p>
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Total Trips</p>
+                <p className="text-sm text-muted-foreground mb-1">Total Trips</p>
                 <p className="font-medium">{totalTrips}</p>
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Maintenance Records</p>
+                <p className="text-sm text-muted-foreground mb-1">Maintenance Records</p>
                 <p className="font-medium">{vehicle._count.maintenances}</p>
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Total Maintenance Cost</p>
+                <p className="text-sm text-muted-foreground mb-1">Total Maintenance Cost</p>
                 <p className="font-medium">{formatCurrency(totalMaintenanceCost)}</p>
               </div>
               <div className="border-t pt-4">
-                <p className="text-sm text-gray-600 mb-1">Added to Fleet</p>
+                <p className="text-sm text-muted-foreground mb-1">Added to Fleet</p>
                 <p className="font-medium">
                   {format(new Date(vehicle.createdAt), "MMM d, yyyy")}
                 </p>

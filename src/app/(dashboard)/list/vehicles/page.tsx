@@ -122,7 +122,7 @@ export default async function VehiclesPage({ searchParams }: Props) {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Vehicle Management</h1>
-          <p className="text-gray-500 mt-1">Manage your fleet of vehicles</p>
+          <p className="mt-1 text-muted-foreground">Manage your fleet of vehicles</p>
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export default async function VehiclesPage({ searchParams }: Props) {
       </div>
 
       {/* Table */}
-      <div className="bg-white p-4 rounded-md flex-1">
+      <div className="flex-1 rounded-md border bg-card p-4">
         {/* top */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="hidden md:block text-lg font-semibold">All Vehicles</h2>

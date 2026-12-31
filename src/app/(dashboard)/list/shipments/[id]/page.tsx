@@ -198,7 +198,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
           </Link>
           <div>
             <h1 className="text-3xl font-bold">Shipment Details</h1>
-            <p className="text-gray-500 mt-1">Tracking Number: {shipment.trackingNumber}</p>
+            <p className="text-muted-foreground mt-1">Tracking Number: {shipment.trackingNumber}</p>
           </div>
         </div>
         {isAdmin && (
@@ -255,38 +255,38 @@ export default async function ShipmentDetailPage({ params }: Props) {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Tracking Number</p>
+                  <p className="text-sm text-muted-foreground mb-1">Tracking Number</p>
                   <p className="text-lg font-semibold">{shipment.trackingNumber}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Description</p>
+                  <p className="text-sm text-muted-foreground mb-1">Description</p>
                   <p className="text-lg font-medium">{shipment.description}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Status</p>
+                  <p className="text-sm text-muted-foreground mb-1">Status</p>
                   <StatusBadge domain="shipment" value={shipment.status} className="gap-1">
                     <StatusIcon className="mr-1 h-3 w-3" />
                   </StatusBadge>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Priority</p>
+                  <p className="text-sm text-muted-foreground mb-1">Priority</p>
                   <StatusBadge domain="priority" value={shipment.priority} />
                 </div>
                 {shipment.weight && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Weight</p>
+                    <p className="text-sm text-muted-foreground mb-1">Weight</p>
                     <p className="font-medium">{Number(shipment.weight).toLocaleString()} kg</p>
                   </div>
                 )}
                 {shipment.volume && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Volume</p>
+                    <p className="text-sm text-muted-foreground mb-1">Volume</p>
                     <p className="font-medium">{Number(shipment.volume).toLocaleString()} m³</p>
                   </div>
                 )}
                 {showPrice && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Price</p>
+                    <p className="text-sm text-muted-foreground mb-1">Price</p>
                     <p className="text-xl font-bold">
                       {Number(shipment.price) === 0 && shipment.status === "PENDING"
                         ? "Not set"
@@ -309,13 +309,13 @@ export default async function ShipmentDetailPage({ params }: Props) {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 text-red-500" />
                     Pickup Address
                   </div>
                   <p className="font-medium">{shipment.pickupAddress}</p>
                   {shipment.pickupDate && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       {shipment.status === "PENDING" || shipment.status === "ASSIGNED"
                         ? "Scheduled pickup: "
                         : "Picked up: "}
@@ -324,13 +324,13 @@ export default async function ShipmentDetailPage({ params }: Props) {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 text-green-500" />
                     Delivery Address
                   </div>
                   <p className="font-medium">{shipment.deliveryAddress}</p>
                   {shipment.deliveryDate && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       {shipment.status === "DELIVERED" ? "Delivered: " : "Scheduled delivery: "}
                       {format(new Date(shipment.deliveryDate), "PPP p")}
                     </p>
@@ -360,7 +360,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
                           className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
                             item.completed
                               ? "bg-green-500 text-white border-green-500"
-                              : "bg-gray-100 text-gray-400 border-gray-300"
+                              : "bg-gray-100 text-muted-foreground border-gray-300"
                           }`}
                         >
                           <Icon className="h-5 w-5" />
@@ -378,14 +378,14 @@ export default async function ShipmentDetailPage({ params }: Props) {
                           <div>
                             <p className="font-semibold">{item.label}</p>
                             {item.date && (
-                              <p className="text-sm text-gray-500">
+                              <p className="text-sm text-muted-foreground">
                                 {item.completed
                                   ? format(new Date(item.date), "PPP p")
                                   : `Scheduled for ${format(new Date(item.date), "PPP p")}`}
                               </p>
                             )}
                             {!item.date && !item.completed && item.status !== "PENDING" && (
-                              <p className="text-sm text-gray-400">Not yet</p>
+                              <p className="text-sm text-muted-foreground">Not yet</p>
                             )}
                           </div>
                           {item.completed && (
@@ -413,27 +413,27 @@ export default async function ShipmentDetailPage({ params }: Props) {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Route</p>
+                      <p className="text-sm text-muted-foreground mb-1">Route</p>
                       <p className="font-medium">
                         {shipment.trip.departure} → {shipment.trip.destination}
                       </p>
                     </div>
                     {shipment.trip.driver && (
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Driver</p>
+                        <p className="text-sm text-muted-foreground mb-1">Driver</p>
                         <p className="font-medium">{shipment.trip.driver.user.name}</p>
                         {actor.role !== "client" && shipment.trip.driver.user.email && (
-                          <p className="text-xs text-gray-500">{shipment.trip.driver.user.email}</p>
+                          <p className="text-xs text-muted-foreground">{shipment.trip.driver.user.email}</p>
                         )}
                       </div>
                     )}
                     {shipment.trip.vehicle && (
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Vehicle</p>
+                        <p className="text-sm text-muted-foreground mb-1">Vehicle</p>
                         <p className="font-medium">
                           {shipment.trip.vehicle.brand} {shipment.trip.vehicle.model}
                         </p>
-                        <p className="text-xs text-gray-500">{shipment.trip.vehicle.plateNumber}</p>
+                        <p className="text-xs text-muted-foreground">{shipment.trip.vehicle.plateNumber}</p>
                       </div>
                     )}
                   </div>
@@ -461,23 +461,23 @@ export default async function ShipmentDetailPage({ params }: Props) {
             <CardContent>
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Company Name</p>
+                  <p className="text-sm text-muted-foreground mb-1">Company Name</p>
                   <p className="font-semibold text-lg">{shipment.client.companyName}</p>
                 </div>
                 <Separator />
                 <div>
-                  <p className="text-sm text-gray-600 mb-1">Contact Person</p>
+                  <p className="text-sm text-muted-foreground mb-1">Contact Person</p>
                   <p className="font-medium">{shipment.client.user.name}</p>
                 </div>
                 {showClientEmail && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Email</p>
+                    <p className="text-sm text-muted-foreground mb-1">Email</p>
                     <p className="font-medium">{shipment.client.user.email}</p>
                   </div>
                 )}
                 {shipment.client.user.phone && (
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Phone</p>
+                    <p className="text-sm text-muted-foreground mb-1">Phone</p>
                     <p className="font-medium">{shipment.client.user.phone}</p>
                   </div>
                 )}
@@ -506,21 +506,21 @@ export default async function ShipmentDetailPage({ params }: Props) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Status</p>
+                <p className="text-sm text-muted-foreground mb-1">Status</p>
                 <StatusBadge domain="shipment" value={shipment.status}>
                   <StatusIcon className="mr-1 h-3 w-3" />
                 </StatusBadge>
               </div>
               <Separator />
               <div>
-                <p className="text-sm text-gray-600 mb-1">Priority</p>
+                <p className="text-sm text-muted-foreground mb-1">Priority</p>
                 <StatusBadge domain="priority" value={shipment.priority} />
               </div>
               {showPrice && (
                 <>
                   <Separator />
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Price</p>
+                    <p className="text-sm text-muted-foreground mb-1">Price</p>
                     <p className="text-2xl font-bold">
                       {Number(shipment.price) === 0 && shipment.status === "PENDING"
                         ? "Not set"
@@ -533,7 +533,7 @@ export default async function ShipmentDetailPage({ params }: Props) {
               {shipment.weight && (
                 <>
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Weight</p>
+                    <p className="text-sm text-muted-foreground mb-1">Weight</p>
                     <p className="text-xl font-semibold">{Number(shipment.weight).toLocaleString()} kg</p>
                   </div>
                   <Separator />
@@ -542,21 +542,21 @@ export default async function ShipmentDetailPage({ params }: Props) {
               {shipment.volume && (
                 <>
                   <div>
-                    <p className="text-sm text-gray-600 mb-1">Volume</p>
+                    <p className="text-sm text-muted-foreground mb-1">Volume</p>
                     <p className="text-xl font-semibold">{Number(shipment.volume).toLocaleString()} m³</p>
                   </div>
                   <Separator />
                 </>
               )}
               <div>
-                <p className="text-sm text-gray-600 mb-1">Created</p>
+                <p className="text-sm text-muted-foreground mb-1">Created</p>
                 <p className="text-sm font-medium">
                   {format(new Date(shipment.createdAt), "PPP")}
                 </p>
               </div>
               <Separator />
               <div>
-                <p className="text-sm text-gray-600 mb-1">Last Updated</p>
+                <p className="text-sm text-muted-foreground mb-1">Last Updated</p>
                 <p className="text-sm font-medium">
                   {format(new Date(shipment.updatedAt), "PPP p")}
                 </p>

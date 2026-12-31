@@ -133,8 +133,8 @@ export default async function DriversPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Driver Management</h1>
-        <p className="text-gray-600 mt-1">Manage driver profiles and status</p>
+        <h1 className="text-3xl font-bold">Driver Management</h1>
+        <p className="mt-1 text-muted-foreground">Manage driver profiles and status</p>
       </div>
 
       {/* Stats Cards */}
@@ -166,7 +166,7 @@ export default async function DriversPage({ searchParams }: Props) {
       </div>
 
       {/* Table */}
-      <div className="bg-white p-4 rounded-md flex-1">
+      <div className="flex-1 rounded-md border bg-card p-4">
         <div className="flex justify-between items-center mb-4">
           <h2 className="hidden md:block text-lg font-semibold">All Drivers</h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
