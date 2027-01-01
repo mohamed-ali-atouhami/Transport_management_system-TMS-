@@ -17,6 +17,10 @@ import { parseActionInput, parseFormDataId } from "@/lib/parse-action-input";
 import { shipmentRequestThrottleMessage } from "@/lib/action-throttle";
 import { auth } from "@clerk/nextjs/server";
 import { createNotification, notifyAdmins } from "@/lib/create-notification";
+import {
+  buildShipmentStatusChangeCopy,
+  notifyClientShipmentUpdate,
+} from "@/lib/domain/shipment-client-notifications";
 import { assignPendingShipmentToTrip } from "@/lib/services/shipment-assignment";
 import { revalidateTransportData, syncTripTotalCost } from "@/lib/domain/trip-rules";
 import {
@@ -324,7 +328,7 @@ export async function updateShipment(currentState: FormActionState, formData: Sh
           client: {
             include: {
               user: {
-                select: { id: true },
+                select: { id: true, name: true, email: true },
               },
             },
           },
@@ -332,20 +336,19 @@ export async function updateShipment(currentState: FormActionState, formData: Sh
       });
 
       if (updatedShipment) {
-        let title = "Shipment Status Updated";
-        let message = `Shipment ${updatedShipment.trackingNumber} is now ${resolvedStatus.status}`;
-
-        if (resolvedStatus.status === "DELIVERED") {
-          title = "Shipment Delivered";
-          message = `Your shipment ${updatedShipment.trackingNumber} has been delivered`;
-        }
-
-        await createNotification({
+        const copy = buildShipmentStatusChangeCopy(
+          updatedShipment.trackingNumber,
+          resolvedStatus.status,
+        );
+        await notifyClientShipmentUpdate({
           userId: updatedShipment.client.user.id,
-          title,
-          message,
-          type: "SHIPMENT",
-          link: `/list/shipments/${processedFormData.id}`,
+          shipmentId: existingShipment.id,
+          trackingNumber: updatedShipment.trackingNumber,
+          title: copy.title,
+          message: copy.message,
+          statusLabel: copy.statusLabel,
+          clientName: updatedShipment.client.user.name,
+          clientEmail: updatedShipment.client.user.email,
         });
       }
     }
@@ -491,7 +494,7 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
         client: {
           include: {
             user: {
-              select: { id: true },
+              select: { id: true, name: true, email: true },
             },
           },
         },
@@ -499,20 +502,16 @@ export async function updateShipmentStatus(shipmentId: string, status: ShipmentS
     });
 
     if (updatedShipment) {
-      let title = "Shipment Status Updated";
-      let message = `Shipment ${updatedShipment.trackingNumber} is now ${status}`;
-
-      if (status === "DELIVERED") {
-        title = "Shipment Delivered";
-        message = `Your shipment ${updatedShipment.trackingNumber} has been delivered`;
-      }
-
-      await createNotification({
+      const copy = buildShipmentStatusChangeCopy(updatedShipment.trackingNumber, status);
+      await notifyClientShipmentUpdate({
         userId: updatedShipment.client.user.id,
-        title,
-        message,
-        type: "SHIPMENT",
-        link: `/list/shipments/${shipmentId}`,
+        shipmentId,
+        trackingNumber: updatedShipment.trackingNumber,
+        title: copy.title,
+        message: copy.message,
+        statusLabel: copy.statusLabel,
+        clientName: updatedShipment.client.user.name,
+        clientEmail: updatedShipment.client.user.email,
       });
     }
 
@@ -651,13 +650,23 @@ export async function assignShipmentToTrip(shipmentId: string, tripId: string) {
       return { success: false, error: assigned.error };
     }
 
-    await createNotification({
-      userId: assigned.clientUserId,
-      title: "Shipment Assigned",
-      message: `Your shipment ${assigned.trackingNumber} has been assigned to a trip`,
-      type: "SHIPMENT",
-      link: `/list/shipments/${shipmentId}`,
+    const clientUser = await prisma.user.findUnique({
+      where: { id: assigned.clientUserId },
+      select: { name: true, email: true },
     });
+    if (clientUser) {
+      const copy = buildShipmentStatusChangeCopy(assigned.trackingNumber, assigned.assignedStatus);
+      await notifyClientShipmentUpdate({
+        userId: assigned.clientUserId,
+        shipmentId,
+        trackingNumber: assigned.trackingNumber,
+        title: copy.title,
+        message: copy.message,
+        statusLabel: copy.statusLabel,
+        clientName: clientUser.name,
+        clientEmail: clientUser.email,
+      });
+    }
 
     revalidateTransportData();
 
