@@ -61,6 +61,18 @@ export function canViewClientProfile(actor: Actor, clientProfileId: string): boo
   }
 }
 
+/** Admin sees all issues; drivers only their own reports (M5 e). */
+export function canViewIssue(actor: Actor, issue: { driverId: string }): boolean {
+  switch (actor.role) {
+    case "admin":
+      return true;
+    case "driver":
+      return actor.driverProfileId !== null && actor.driverProfileId === issue.driverId;
+    default:
+      return false;
+  }
+}
+
 /** Positive allow-list for internal fields (expenses, admin-only actions). */
 export function canSeeTripInternalDetails(actor: Actor): boolean {
   return actor.role === "admin";

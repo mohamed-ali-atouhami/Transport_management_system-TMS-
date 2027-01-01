@@ -2,8 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { clientErrorMessage } from "@/lib/safe-action";
-import { auth } from "@clerk/nextjs/server";
-import { requireRole } from "@/lib/auth/rbac";
+import { getActorForAction, requireRole } from "@/lib/auth/rbac";
+import { canViewIssue } from "@/lib/auth/policies";
 import {
   entityIdSchema,
   issueListFiltersSchema,
@@ -182,11 +182,12 @@ export async function updateIssueStatus(issueId: string, status: IssueStatus, re
         title: status === "CLOSED" ? "Issue Closed" : "Issue Resolved",
         message: status === "CLOSED" ? "Your reported issue has been closed" : "Your reported issue has been resolved",
         type: "SYSTEM",
-        link: `/list/trips/${issue.trip.id}`,
+        link: `/list/issues/${issueId}`,
       });
     }
 
     revalidatePath("/list/issues");
+    revalidatePath(`/list/issues/${issueId}`);
     revalidatePath("/admin");
 
     return {
@@ -211,13 +212,11 @@ export async function getIssueById(issueId: string) {
   issueId = idParsed.data;
 
   try {
-    const { userId } = await auth();
-    if (!userId) {
-      return {
-        success: false,
-        error: "Unauthorized",
-      };
+    const authResult = await getActorForAction();
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error, data: null };
     }
+    const { actor } = authResult;
 
     const issue = await prisma.issue.findUnique({
       where: { id: issueId },
@@ -251,19 +250,15 @@ export async function getIssueById(issueId: string) {
       return {
         success: false,
         error: "Issue not found",
+        data: null,
       };
     }
 
-    const currentUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    const isOwner = issue.driver.user.id === userId;
-    if (currentUser?.role !== "ADMIN" && !isOwner) {
+    if (!canViewIssue(actor, issue)) {
       return {
         success: false,
-        error: "Unauthorized",
+        error: "Forbidden",
+        data: null,
       };
     }
 

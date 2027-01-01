@@ -1,4 +1,7 @@
-import { requirePageActor } from "@/lib/auth/rbac";
+import {
+  requireDriverProfileId,
+  requirePageActor,
+} from "@/lib/auth/rbac";
 import { StatsCard } from "@/components/dashboard/stats-card";
 import { prisma } from "@/lib/prisma";
 import { AlertCircle, AlertTriangle, CheckCircle, Clock } from "lucide-react";
@@ -11,75 +14,84 @@ import { listPage, oneOf, redirectIfPagePastEnd } from "@/lib/list-query";
 import { IssuesTable } from "@/components/admin/tables/IssuesTable";
 import { issueListInclude, type IssueListItem } from "@/types/entities";
 
-const getColumns = (): TableColumn[] => [
-  {
-    header: "Type",
-    accessor: "type",
-    filter: {
-      type: "select",
-      options: [
-        { value: "", label: "All Types" },
-        { value: "VEHICLE_BREAKDOWN", label: "Vehicle Breakdown" },
-        { value: "ACCIDENT", label: "Accident" },
-        { value: "DELAY", label: "Delay" },
-        { value: "SHIPMENT_PROBLEM", label: "Shipment Problem" },
-        { value: "OTHER", label: "Other" },
-      ],
-      paramKey: "type",
+const getColumns = (isAdmin: boolean): TableColumn[] => {
+  const columns: TableColumn[] = [
+    {
+      header: "Type",
+      accessor: "type",
+      filter: {
+        type: "select",
+        options: [
+          { value: "", label: "All Types" },
+          { value: "VEHICLE_BREAKDOWN", label: "Vehicle Breakdown" },
+          { value: "ACCIDENT", label: "Accident" },
+          { value: "DELAY", label: "Delay" },
+          { value: "SHIPMENT_PROBLEM", label: "Shipment Problem" },
+          { value: "OTHER", label: "Other" },
+        ],
+        paramKey: "type",
+      },
     },
-  },
-  {
-    header: "Severity",
-    accessor: "severity",
-    filter: {
-      type: "select",
-      options: [
-        { value: "", label: "All Severities" },
-        { value: "LOW", label: "Low" },
-        { value: "NORMAL", label: "Normal" },
-        { value: "HIGH", label: "High" },
-        { value: "URGENT", label: "Urgent" },
-      ],
-      paramKey: "severity",
+    {
+      header: "Severity",
+      accessor: "severity",
+      filter: {
+        type: "select",
+        options: [
+          { value: "", label: "All Severities" },
+          { value: "LOW", label: "Low" },
+          { value: "NORMAL", label: "Normal" },
+          { value: "HIGH", label: "High" },
+          { value: "URGENT", label: "Urgent" },
+        ],
+        paramKey: "severity",
+      },
     },
-  },
-  {
-    header: "Status",
-    accessor: "status",
-    filter: {
-      type: "select",
-      options: [
-        { value: "", label: "All Statuses" },
-        { value: "OPEN", label: "Open" },
-        { value: "IN_PROGRESS", label: "In Progress" },
-        { value: "RESOLVED", label: "Resolved" },
-        { value: "CLOSED", label: "Closed" },
-      ],
-      paramKey: "status",
+    {
+      header: "Status",
+      accessor: "status",
+      filter: {
+        type: "select",
+        options: [
+          { value: "", label: "All Statuses" },
+          { value: "OPEN", label: "Open" },
+          { value: "IN_PROGRESS", label: "In Progress" },
+          { value: "RESOLVED", label: "Resolved" },
+          { value: "CLOSED", label: "Closed" },
+        ],
+        paramKey: "status",
+      },
     },
-  },
-  {
-    header: "Description",
-    accessor: "description",
-  },
-  {
-    header: "Trip",
-    accessor: "trip",
-  },
-  {
-    header: "Driver",
-    accessor: "driver",
-  },
-  {
+    {
+      header: "Description",
+      accessor: "description",
+    },
+    {
+      header: "Trip",
+      accessor: "trip",
+    },
+  ];
+
+  if (isAdmin) {
+    columns.push({
+      header: "Driver",
+      accessor: "driver",
+    });
+  }
+
+  columns.push({
     header: "Reported",
     accessor: "createdAt",
     sortable: true,
-  },
-  {
-    header: "Actions",
+  });
+
+  columns.push({
+    header: isAdmin ? "Actions" : "View",
     accessor: "actions",
-  },
-];
+  });
+
+  return columns;
+};
 
 interface Props {
   searchParams: Promise<{
@@ -92,7 +104,9 @@ interface Props {
 }
 
 export default async function IssuesPage({ searchParams }: Props) {
-  await requirePageActor(["admin"]);
+  const actor = await requirePageActor(["admin", "driver"]);
+  const isAdmin = actor.role === "admin";
+  const driverProfileId = !isAdmin ? requireDriverProfileId(actor) : null;
 
   const params = await searchParams;
   const pageNumber = listPage(params.page);
@@ -103,8 +117,11 @@ export default async function IssuesPage({ searchParams }: Props) {
 
   const skip = (pageNumber - 1) * ITEMS_PER_PAGE;
 
-  // Build query
   const query: Prisma.IssueWhereInput = {};
+
+  if (driverProfileId) {
+    query.driverId = driverProfileId;
+  }
 
   const issueStatus = oneOf(statusFilter, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const);
   if (issueStatus) {
@@ -116,13 +133,19 @@ export default async function IssuesPage({ searchParams }: Props) {
     query.severity = issueSeverity;
   }
 
-  const issueType = oneOf(typeFilter, ["VEHICLE_BREAKDOWN", "ACCIDENT", "DELAY", "SHIPMENT_PROBLEM", "OTHER"] as const);
+  const issueType = oneOf(typeFilter, [
+    "VEHICLE_BREAKDOWN",
+    "ACCIDENT",
+    "DELAY",
+    "SHIPMENT_PROBLEM",
+    "OTHER",
+  ] as const);
   if (issueType) {
     query.type = issueType;
   }
 
   if (search) {
-    query.OR = [
+    const searchOr: Prisma.IssueWhereInput[] = [
       { description: { contains: search, mode: "insensitive" } },
       {
         trip: {
@@ -132,7 +155,9 @@ export default async function IssuesPage({ searchParams }: Props) {
           ],
         },
       },
-      {
+    ];
+    if (isAdmin) {
+      searchOr.push({
         driver: {
           user: {
             OR: [
@@ -141,11 +166,11 @@ export default async function IssuesPage({ searchParams }: Props) {
             ],
           },
         },
-      },
-    ];
+      });
+    }
+    query.OR = searchOr;
   }
 
-  // Fetch issues and counts
   const [issuesData, count, openCount, inProgressCount, resolvedCount] = await Promise.all([
     prisma.issue.findMany({
       where: query,
@@ -169,53 +194,63 @@ export default async function IssuesPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Issue Management</h1>
-        <p className="mt-1 text-muted-foreground">View and manage reported issues from drivers</p>
+        <h1 className="text-3xl font-bold">{isAdmin ? "Issue Management" : "My reported issues"}</h1>
+        <p className="mt-1 text-muted-foreground">
+          {isAdmin
+            ? "View and manage reported issues from drivers"
+            : "Track issues you reported on your trips"}
+        </p>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <StatsCard
           title="Total Issues"
           value={count.toString()}
           icon={AlertCircle}
-          description="All reported issues"
+          description={isAdmin ? "All reported issues" : "Your reports"}
         />
         <StatsCard
           title="Open Issues"
           value={openCount.toString()}
           icon={AlertTriangle}
-          description="Requires attention"
-          className="border-red-200 bg-gradient-to-br from-red-50 to-white"
+          description="Awaiting response"
         />
         <StatsCard
           title="In Progress"
           value={inProgressCount.toString()}
           icon={Clock}
           description="Being handled"
-          className="border-blue-200 bg-gradient-to-br from-blue-50 to-white"
         />
         <StatsCard
           title="Resolved"
           value={resolvedCount.toString()}
           icon={CheckCircle}
-          description="Successfully resolved"
-          className="border-green-200 bg-gradient-to-br from-green-50 to-white"
+          description="Marked resolved"
         />
       </div>
 
-      {/* Table */}
       <div className="flex-1 rounded-md border bg-card p-4">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="hidden md:block text-lg font-semibold">All Issues</h2>
+          <h2 className="hidden md:block text-lg font-semibold">
+            {isAdmin ? "All Issues" : "Your issues"}
+          </h2>
           <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-            <TableSearch placeholder="Search by description, trip route, or driver..." />
+            <TableSearch
+              placeholder={
+                isAdmin
+                  ? "Search by description, trip route, or driver..."
+                  : "Search by description or trip route..."
+              }
+            />
           </div>
         </div>
-        <IssuesTable issues={serializedIssues} columns={getColumns()} />
+        <IssuesTable
+          issues={serializedIssues}
+          columns={getColumns(isAdmin)}
+          isAdmin={isAdmin}
+        />
         <Pagination page={pageNumber} totalCount={count} />
       </div>
     </div>
   );
 }
-

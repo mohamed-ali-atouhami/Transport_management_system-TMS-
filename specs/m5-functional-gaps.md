@@ -17,8 +17,8 @@ Close gaps between documented requirements and the app. **One PR per mandatory i
 | (a) | **AuditEvent** — schema, `recordAuditEvent`, trip/shipment/user writes; shipment timeline from events; `/list/audit` | Merged (#47) |
 | (b) | Maintenance CRUD + `/list/maintenance`; keep `lastServiceDate` current | Merged (#48) |
 | (c) | Expense receipts — `ImageUpload` on expense form; show in table | Merged (#51) |
-| (d) | Client self-service profile (address/contact whitelist) | In progress (`v2/m5-client-profile`) |
-| (e) | Driver scoped issues list + issue detail + policy | |
+| (d) | Client self-service profile (address/contact whitelist) | Merged (#53) |
+| (e) | Driver scoped issues list + issue detail + policy | In progress (`v2/m5-driver-issues`) |
 | (f) | Forgot-password on sign-in (email users) | |
 | (g) | Client email on shipment status change (with in-app notification) | |
 
@@ -44,5 +44,5 @@ Close gaps between documented requirements and the app. **One PR per mandatory i
 
 ## Status
 
-- [x] In progress — **(d)**
+- [x] In progress — **(e)**
 - [ ] Done (merged to `tms_v2`)

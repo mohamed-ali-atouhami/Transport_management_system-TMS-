@@ -13,6 +13,7 @@ import type { IssueListItem } from "@/types/entities";
 type IssuesTableProps = {
   issues: IssueListItem[];
   columns: TableColumn[];
+  isAdmin: boolean;
 };
 
 const getTypeLabel = (type: string): string => {
@@ -26,7 +27,7 @@ const getTypeLabel = (type: string): string => {
   return labels[type] || type;
 };
 
-export function IssuesTable({ issues, columns }: IssuesTableProps) {
+export function IssuesTable({ issues, columns, isAdmin }: IssuesTableProps) {
   return (
     <Table
       columns={columns}
@@ -58,23 +59,25 @@ export function IssuesTable({ issues, columns }: IssuesTableProps) {
               </div>
             </Link>
           </TableCell>
-          <TableCell>
-            <div className="text-sm">
-              <div className="font-medium">{issue.driver.user.name}</div>
-              <div className="text-muted-foreground text-xs">{issue.driver.user.email}</div>
-            </div>
-          </TableCell>
+          {isAdmin ? (
+            <TableCell>
+              <div className="text-sm">
+                <div className="font-medium">{issue.driver.user.name}</div>
+                <div className="text-muted-foreground text-xs">{issue.driver.user.email}</div>
+              </div>
+            </TableCell>
+          ) : null}
           <TableCell className="text-sm text-muted-foreground">
             {format(new Date(issue.createdAt), "MMM dd, yyyy HH:mm")}
           </TableCell>
           <TableCell>
             <div className="flex items-center gap-2">
-              <Link href={`/list/trips/${issue.tripId}`}>
-                <Button variant="ghost" size="sm">
+              <Link href={`/list/issues/${issue.id}`}>
+                <Button variant="ghost" size="sm" title="View issue">
                   <Eye className="h-4 w-4" />
                 </Button>
               </Link>
-              <IssueActions issue={issue} />
+              {isAdmin ? <IssueActions issue={issue} /> : null}
             </div>
           </TableCell>
         </TableRow>
@@ -82,4 +85,3 @@ export function IssuesTable({ issues, columns }: IssuesTableProps) {
     />
   );
 }
-
