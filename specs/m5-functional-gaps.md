@@ -18,8 +18,8 @@ Close gaps between documented requirements and the app. **One PR per mandatory i
 | (b) | Maintenance CRUD + `/list/maintenance`; keep `lastServiceDate` current | Merged (#48) |
 | (c) | Expense receipts — `ImageUpload` on expense form; show in table | Merged (#51) |
 | (d) | Client self-service profile (address/contact whitelist) | Merged (#53) |
-| (e) | Driver scoped issues list + issue detail + policy | In progress (`v2/m5-driver-issues`) |
-| (f) | Forgot-password on sign-in (email users) | |
+| (e) | Driver scoped issues list + issue detail + policy | Merged |
+| (f) | Forgot-password on sign-in (email users) | In progress (`v2/m5-forgot-password`) |
 | (g) | Client email on shipment status change (with in-app notification) | |
 
 **Optional (D17 — not started):** driver expense approval; client edit/cancel pending shipment; user detail page; vehicle expiry reminders; actual pickup/delivery timestamps; issue attachments.
@@ -44,5 +44,5 @@ Close gaps between documented requirements and the app. **One PR per mandatory i
 
 ## Status
 
-- [x] In progress — **(e)**
+- [x] In progress — **(f)**
 - [ ] Done (merged to `tms_v2`)

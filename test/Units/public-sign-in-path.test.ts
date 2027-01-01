@@ -6,6 +6,8 @@ describe("isPublicSignInPath", () => {
     expect(isPublicSignInPath("/")).toBe(true);
     expect(isPublicSignInPath("/sign-in")).toBe(true);
     expect(isPublicSignInPath("/sign-in/factor-one")).toBe(true);
+    expect(isPublicSignInPath("/reset-password")).toBe(true);
+    expect(isPublicSignInPath("/continue")).toBe(true);
   });
 
   it("rejects unknown paths that used to fall through to the catch-all", () => {
