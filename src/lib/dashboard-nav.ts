@@ -42,7 +42,7 @@ export const dashboardNavigation: DashboardNavItem[] = [
     icon: Package,
     visible: ["admin", "driver", "client"],
   },
-  { name: "Issues", href: "/list/issues", icon: AlertCircle, visible: ["admin"] },
+  { name: "Issues", href: "/list/issues", icon: AlertCircle, visible: ["admin", "driver"] },
   { name: "Expenses", href: "/list/expenses", icon: DollarSign, visible: ["admin"] },
   { name: "Audit log", href: "/list/audit", icon: ScrollText, visible: ["admin"] },
   {

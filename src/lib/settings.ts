@@ -18,7 +18,7 @@ export const routeAccessMap: RouteAccessMap = {
   "/list/vehicles(.*)": ["admin"],
   "/list/trips(.*)": ["admin", "driver", "client"],
   "/list/shipments(.*)": ["admin", "client", "driver"],
-  "/list/issues(.*)": ["admin"],
+  "/list/issues(.*)": ["admin", "driver"],
   "/list/expenses(.*)": ["admin"],
   "/notifications(.*)": ["admin", "driver", "client"],
   "/list/maintenance(.*)": ["admin"],

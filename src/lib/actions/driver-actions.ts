@@ -201,11 +201,13 @@ export async function reportTripIssue(
     });
 
     revalidatePath("/list/issues");
+    revalidatePath(`/list/issues/${issue.id}`);
     revalidatePath("/admin");
     revalidatePath(`/list/trips/${tripId}`);
 
     return {
       success: true,
+      issueId: issue.id,
     };
   } catch (error: unknown) {
     return {

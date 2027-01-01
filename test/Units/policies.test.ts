@@ -3,6 +3,7 @@ import type { Actor } from "@/lib/auth/rbac";
 import {
   canViewClientProfile,
   canViewDriverProfile,
+  canViewIssue,
   canViewShipment,
   canViewTrip,
 } from "@/lib/auth/policies";
@@ -47,6 +48,14 @@ describe("policies (M1 PR1)", () => {
         trip: null,
       }),
     ).toBe(false);
+  });
+
+  it("canViewIssue allows admin and owning driver only", () => {
+    const issue = { driverId: "drv-1" };
+    expect(canViewIssue(actor({ role: "admin" }), issue)).toBe(true);
+    expect(canViewIssue(actor({ role: "driver", driverProfileId: "drv-1" }), issue)).toBe(true);
+    expect(canViewIssue(actor({ role: "driver", driverProfileId: "drv-2" }), issue)).toBe(false);
+    expect(canViewIssue(actor({ role: "client" }), issue)).toBe(false);
   });
 
   it("canViewDriverProfile and canViewClientProfile default deny", () => {
