@@ -26,6 +26,7 @@ import {
 import { format } from "date-fns";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import EditClientButton from "./EditClientButton";
+import EditMyClientProfileButton from "./EditMyClientProfileButton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCurrency } from "@/lib/display/format";
@@ -145,6 +146,21 @@ export default async function ClientDetailPage({ params }: Props) {
             <p className="text-muted-foreground mt-1">Client ID: {client.id.slice(0, 8)}</p>
           </div>
         </div>
+        {isClient && (
+          <div className="flex items-center gap-2">
+            <EditMyClientProfileButton
+              initial={{
+                address: client.address,
+                phone: client.user.phone,
+                email: client.user.email,
+                companyName: client.companyName,
+              }}
+            />
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/client/profile">Full profile editor</Link>
+            </Button>
+          </div>
+        )}
         {isAdmin && (
           <div className="flex items-center gap-2">
             <EditClientButton clientData={clientData} />

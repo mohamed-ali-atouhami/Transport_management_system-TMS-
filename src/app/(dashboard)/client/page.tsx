@@ -5,7 +5,7 @@ import ClientStatsCards from "@/components/client/ClientStatsCards";
 import ActiveShipmentsCard from "@/components/client/ActiveShipmentsCard";
 import RecentShipmentsCard from "@/components/client/RecentShipmentsCard";
 import RecentNotifications from "@/components/driver/RecentNotifications";
-import { Package, MapPin } from "lucide-react";
+import { Package, MapPin, Building2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import ShipmentRequestDialog from "@/components/client/ShipmentRequestDialog";
@@ -121,10 +121,10 @@ export default async function ClientPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold">
             Welcome back, {clientProfile.user.name?.split(" ")[0] || "Client"}!
           </h1>
-          <p className="text-gray-600 mt-1">Here's your dashboard overview</p>
+          <p className="mt-1 text-muted-foreground">Here&apos;s your dashboard overview</p>
         </div>
         <div className="flex gap-2">
           <ShipmentRequestDialog />
@@ -200,10 +200,16 @@ export default async function ClientPage() {
               View All Shipments
             </Button>
           </Link>
-          <Link href={`/list/clients/${clientProfile.id}`}>
+          <Link href="/client/profile">
             <Button variant="outline" className="w-full justify-start">
               <MapPin className="mr-2 h-4 w-4" />
               My Profile
+            </Button>
+          </Link>
+          <Link href={`/list/clients/${clientProfile.id}`}>
+            <Button variant="outline" className="w-full justify-start">
+              <Building2 className="mr-2 h-4 w-4" />
+              Company overview
             </Button>
           </Link>
           <Link href="/notifications">

@@ -51,6 +51,12 @@ export const dashboardNavigation: DashboardNavItem[] = [
     icon: Bell,
     visible: ["admin", "driver", "client"],
   },
+  {
+    name: "My profile",
+    href: "/client/profile",
+    icon: Building2,
+    visible: ["client"],
+  },
 ];
 
 export function getDashboardTitle(role: DashboardRole | undefined) {
@@ -98,6 +104,12 @@ export function getDashboardBreadcrumbs(pathname: string): BreadcrumbItem[] {
   if (first === "admin" || first === "driver" || first === "client") {
     if (segments.length === 1) {
       return [{ label: "Dashboard", href: `/${first}` }];
+    }
+    if (first === "client" && second === "profile") {
+      return [
+        { label: "Dashboard", href: "/client" },
+        { label: "My profile" },
+      ];
     }
   }
 
