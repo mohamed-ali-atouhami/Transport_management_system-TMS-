@@ -66,3 +66,64 @@ export async function sendTemporaryPasswordEmail(
   }
 }
 
+export type ShipmentStatusEmailInput = {
+  to: string;
+  name: string;
+  trackingNumber: string;
+  title: string;
+  message: string;
+  statusLabel?: string;
+  shipmentUrl: string;
+};
+
+export async function sendShipmentStatusEmail(input: ShipmentStatusEmailInput) {
+  const safeName = escapeHtml(input.name);
+  const safeTracking = escapeHtml(input.trackingNumber);
+  const safeMessage = escapeHtml(input.message);
+  const safeTitle = escapeHtml(input.title);
+  const safeStatus = input.statusLabel ? escapeHtml(input.statusLabel) : null;
+  const safeUrl = escapeHtml(input.shipmentUrl);
+
+  const { data, error } = await resend.emails.send({
+    from: process.env.RESEND_FROM_EMAIL || "Transport Management System <onboarding@resend.dev>",
+    to: input.to,
+    subject: `${input.title} — ${input.trackingNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>${safeTitle}</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px;">
+            <h1 style="color: #1a1a1a; margin-bottom: 16px;">${safeTitle}</h1>
+            <p>Hello ${safeName},</p>
+            <p>${safeMessage}</p>
+            ${
+              safeStatus
+                ? `<p style="margin: 16px 0;"><strong>Status:</strong> ${safeStatus}</p>`
+                : ""
+            }
+            <p style="margin: 8px 0 0 0; font-size: 14px; color: #666;">Tracking: <strong>${safeTracking}</strong></p>
+            <p style="margin-top: 24px;">
+              <a href="${safeUrl}"
+                 style="display: inline-block; background-color: #1a1a1a; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                View shipment
+              </a>
+            </p>
+          </div>
+        </body>
+      </html>
+    `,
+  });
+
+  if (error) {
+    console.error("Error sending shipment status email:", error);
+    throw new Error(`Failed to send email: ${error.message}`);
+  }
+
+  return data;
+}
+
