@@ -181,6 +181,28 @@ export const clientProfileSchema = z.object({
 
 export type ClientProfileSchema = z.infer<typeof clientProfileSchema>;
 
+/** Whitelisted fields for client self-service (M5 d): address + contact only. */
+export const clientSelfServiceProfileSchema = z
+  .object({
+    address: z.string().trim().min(1, { message: "Address is required!" }),
+    phone: z.string().optional().nullable(),
+    email: z.union([z.string().email({ message: "Enter a valid email address" }), z.literal("")]).optional(),
+  })
+  .superRefine((val, ctx) => {
+    const email = val.email?.trim();
+    if (email && email.toLowerCase().includes("placeholder.local")) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Use a real email address, not a placeholder domain.",
+        path: ["email"],
+      });
+    }
+  });
+
+export type ClientSelfServiceProfileInput = z.infer<
+  typeof clientSelfServiceProfileSchema
+>;
+
 // --- M1 PR7: shared server-action inputs ---
 
 export const entityIdSchema = z.string().trim().min(1, { message: "ID is required" }).max(64);
