@@ -1,3 +1,4 @@
+import { isAllowedSignInCatchAllSegments } from "@/lib/auth/clerk-sign-in-catch-all";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -9,7 +10,7 @@ type SignInCatchAllLayoutProps = {
 export default async function SignInCatchAllLayout({ children, params }: SignInCatchAllLayoutProps) {
   const resolved = await params;
   const segments = resolved["sign-in"];
-  if (segments && segments.length > 0 && segments[0] !== "sign-in") {
+  if (!isAllowedSignInCatchAllSegments(segments)) {
     notFound();
   }
 
